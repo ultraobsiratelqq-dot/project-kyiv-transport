@@ -7,24 +7,40 @@ for(const [ci,cx] of cars.entries())for(const [j,door] of portals.entries()){
  seats.find(s=>s.x===sign*(Math.abs(door)>200?340:70)&&s.side===(ci%2?1:-1))
  riders.push({cx,door,place,standing,id:ci*4+j,walkway:cx+door})
 }
+// One slot per doorway. Through passengers retain their slot until their stop.
 const groups=new Map()
-function passengers(origin,dir){
- const key=origin+"/"+dir
- if(!groups.has(key))groups.set(key,riders.map(r=>({...r,origin,destination:origin+dir})))
- return groups.get(key)
+for(const dir of [1,-1]){
+ let through=[]
+ for(let s=dir===1?0:7;stations[s];s+=dir){
+  const leaving=through.filter(r=>r.destination===s)
+  through=through.filter(r=>r.destination!==s)
+  const target=terminal(s,dir)?0:Math.round(20*stations[s].load)
+  const available=riders.filter(r=>!through.some(v=>v.id===r.id))
+  available.sort((a,b)=>(a.id*7+3*s)%20-(b.id*7+3*s)%20)
+  const left=dir>0?7-s:s
+  const boarding=available.slice(0,Math.max(0,target-through.length)).map((r,i)=>({
+    ...r,origin:s,destination:s+dir*(1+(i%3===0?(r.id+s)%left:0))
+  }))
+  through=through.concat(boarding)
+  groups.set(s+'/'+dir,{boarding,leaving,through})
+ }
 }
+function passengers(s,d){return groups.get(s+'/'+d).boarding}
 function manifest(t){
- if(t.leg.kind==="turn")return []
- const origin=t.leg.kind==="stop"&&terminal(t.s,t.dir)?t.s-t.dir:t.s
- if(t.party?.[0]?.origin===origin)return t.party
- t.party=passengers(origin,t.dir).map(r=>{
-  if(ride!==t||!seat||car!==r.cx||r.standing||r.place.x!==player.x||r.place.y!==player.y)return r
-  return {...r,place:seats.find(s=>s.x===r.place.x&&s.y===-r.place.y)}
+ if(t.leg.kind==='turn')return []
+ const group=groups.get(t.s+'/'+t.dir)
+ const list=t.leg.kind==='stop'?group.through.concat(group.leaving):group.through
+ if(t.snapshot===t.leg&&t.party)return t.party
+ t.snapshot=t.leg
+ if(!t.swaps)t.swaps=new Set()
+ t.party=list.map(r=>{
+  if(!r.standing&&ride===t&&seat&&car===r.cx&&r.place.x===player.x&&r.place.y===player.y)t.swaps.add(r)
+  return !t.swaps.has(r)?r:{...r,place:seats.find(s=>s.x===r.place.x&&s.y===-r.place.y)}
  })
  return t.party
 }
 function occupied(t,cx,s){
- return manifest(t).some(r=>r.cx===cx&&!r.standing&&r.place===s&&!(t.leg.kind==="stop"&&r.destination===t.s&&t.t>5))
+ return manifest(t).some(r=>r.cx===cx&&!r.standing&&r.place===s&&!(t.leg.kind==='stop'&&r.destination===t.s&&t.t>5))
 }
 function onPath(points,seconds){
  for(let i=1;i<points.length;i++){
@@ -39,7 +55,7 @@ function platformPath(r,dir){
  return [[k*207,-dir*68],[k*207,-dir*148],[x+36*k,-dir*148],[x+36*k,-dir*175]]
 }
 function passenger(r,x,y,dir,walking,sitting=false){
- const color=colors[(r.id+(dir>0?2:0))%colors.length]
+ const color=colors[(r.id+r.origin+(dir>0?2:0))%colors.length]
  person(x,y,color,0,walking?state.clock*11+r.id:0,sitting,sitting?r.place.side:dir)
 }
 function crowd(s,dir){
@@ -68,15 +84,15 @@ function drawRiders(t,cx){
  const {dir,s,leg}=t
  if(leg.kind==='turn'||leg.kind==='stop'&&terminal(s,dir))return
  for(const r of manifest(t)){
-  if(r.cx!==cx)continue
+  if(r.cx!==cx||r.destination===s)continue
   const {place,door,standing}=r
 
   const path=platformPath(r,dir).map(([x,y])=>[x-cx,y+stations[s].platformY*dir])
   const inside=[[door,125*dir],[door,0],[place.x,0],[place.x,place.y]]
   let x=place.x,y=place.y,moving=false
-  if(leg.kind==='stop'){
+  if(leg.kind==='stop'&&r.origin===s){
 
-    const age=t.t-2-(r.id%4)*.48
+    const age=t.t-5-(r.id%4)*.48
     ;[x,y]=onPath([path.at(-1),...inside],Math.max(0,age))
     moving=age>0&&(x!==place.x||y!==place.y)
   }

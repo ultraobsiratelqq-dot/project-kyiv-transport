@@ -1,7 +1,7 @@
 // Web Audio. All buffers are bundled, including the Ukrainian PA voice.
 const soundscape=(()=>{
  let ctx,master,env,pa,voice,lastCall=-10,noise,wind,escalator,city,rumble
- let nextBird=0
+ let bed,hiss,nextBird=0
  const buffers={},levels=[.78,.74,.96],engines=new Map()
  const level=(p,v,t=.055)=>p.setTargetAtTime(v,ctx.currentTime,t)
  function gain(to,v=0){
@@ -45,12 +45,9 @@ const soundscape=(()=>{
  function osc(to,hz,type='sine'){
   const n=ctx.createOscillator();n.type=type;n.frequency.value=hz;n.connect(to);n.start();return n
  }
- function init(){
-  ctx=new (window.AudioContext||window.webkitAudioContext)()
-  const safety=ctx.createDynamicsCompressor()
-  safety.threshold.value=-12;safety.ratio.value=5;safety.connect(ctx.destination)
-  master=gain(safety);env=gain(master);pa=gain(master)
-  for(const [id,data] of Object.entries(samples)){
+ function sample(id){
+   if(buffers[id])return buffers[id]
+   const data=samples[id]
    const raw=Uint8Array.from(atob(data),c=>c.charCodeAt(0)),view=new DataView(raw.buffer)
    // Supplied files are mono, 16-bit PCM.
    let start=12
@@ -58,16 +55,26 @@ const soundscape=(()=>{
    const buf=ctx.createBuffer(1,view.getUint32(start+4,true)/2,view.getUint32(24,true))
    const channel=buf.getChannelData(0)
    for(let j=0;j<channel.length;j++)channel[j]=view.getInt16(start+8+j*2,true)/32768
-   buffers[id]=buf
-  }
+   if(id.startsWith('arr')||id.startsWith('next')){
+    const prior=Object.keys(buffers).filter(k=>/^(arr|next)/.test(k))
+    if(prior.length>=4)delete buffers[prior[0]]
+   }
+   return buffers[id]=buf
+ }
+ function init(){
+  ctx=new (window.AudioContext||window.webkitAudioContext)()
+  const safety=ctx.createDynamicsCompressor()
+  safety.threshold.value=-12;safety.ratio.value=5;safety.connect(ctx.destination)
+  master=gain(safety);env=gain(master);pa=gain(master)
+  for(const id of ['doors','rolling','ventilation'])sample(id)
   noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
   let data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
-  wind=gain(env);source(buffers.ventilation,wind,true)
+  bed=filter(gain(env,.058),580,"bandpass");source(noise,bed,true);hiss=gain(env);osc(hiss,84,"sine");wind=gain(env);source(buffers.ventilation,wind,true)
   city=gain(env);source(noise,filter(city,740),true);source(noise,filter(gain(city,.16),2400),true,.8)
   rumble=filter(gain(city,1.3),220);source(noise,rumble,true,.75)
   escalator=gain(env);source(noise,filter(escalator,460),true,.91)
   osc(gain(escalator,.14),93,'triangle')
-  for(const t of trains){
+  for(const t of [0,1]){
    const bus=gain(env),motor=gain(bus),brake=gain(bus),rolling=gain(bus)
    const drive=osc(motor,60,'triangle'),wheels=source(buffers.rolling,rolling,true)
    source(noise,filter(gain(bus,.26),680),true)
@@ -127,7 +134,7 @@ const soundscape=(()=>{
   lastCall=ctx.currentTime
   if(voice)voice.stop()
   const volume=preview||ride?1.03:zone==='platform'?.82:.68
-  voice=source(buffers[key+id],filter(gain(pa,volume),5800),false,1,preview?0:.52)
+  voice=source(sample(key+id),filter(gain(pa,volume),5800),false,1,preview?0:.52)
  }
  function door(t,opening){
   if(!ctx||muted)return
@@ -142,11 +149,14 @@ const soundscape=(()=>{
  function update(){
   if(!ctx)return
   const street=zone==='street',platform=zone==='platform',time=state.clock
+  const id=street?district(player.y):station
+  level(bed.frequency,(street?[540,890,1640,360,600,1080,2250,740]:[410,930,510,660,460,735,1000,345])[id]+34*Math.sin(time*(.51+id/16)))
+  level(hiss.gain,street||ride?0:.013+.008*Math.sin(time*.7+id))
   level(wind.gain,street?0:ride?.19:stations[station].ambience)
   level(city.gain,street?.145+.026*Math.sin(time*.6):0)
-  level(rumble.frequency,230+100*Math.sin(time*.66))
+  level(rumble.frequency,[190,270,120,350,230,285,156,322][id]+85*Math.sin(time*.66))
   if(street&&!paused&&time>nextBird){
-   nextBird=time+5+Math.random()*7
+   nextBird=time+[5,9,2,11,7,5,4,8][id]+Math.random()*5
    const nearest=Math.min(...objects.filter(o=>o.type==="tree").map(o=>Math.hypot(o.x-player.x,o.y-player.y)))
    const volume=.036*falloff(nearest,370)
    tone(2150,.16,0,volume,3200);tone(2890,.15,.19,volume,1920)
@@ -154,7 +164,10 @@ const soundscape=(()=>{
   if(!street)nextBird=time+1
   const d=Math.hypot(player.x-100,player.y+(platform?0:310))
   level(escalator.gain,platform||zone==='hall'?.37*falloff(d,167)*(.9+.1*Math.sin(time*32)):0)
-  for(const [t,e] of engines){
+  const local=ride?[ride]:zone==='platform'?trains.filter(t=>Math.abs(offset(t,station)-player.x)<6400).sort((a,b)=>proximity(b)-proximity(a)):[]
+  for(const [slot,e] of engines){
+   const t=local[slot]
+   if(!t){level(e.bus.gain,0);continue}
    const v=t.speed/15
    const braking=t.braking?Math.sin(Math.PI*Math.min(1,v)):.0
    level(e.bus.gain,proximity(t)*(paused?0:.17+.53*Math.min(1,v*3)))

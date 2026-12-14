@@ -1,13 +1,8 @@
-const stations=[
- {xy:[0,0],meters:1200,dwell:26,ambience:.45,style:'stone',tracks:[1,-1],platformY:325,name:'Контрактова площа',floor:'#d6cebb',stone:'#b96846',trim:'#873e29',light:'255,222,157',street:'Контрактова площа'},
- {xy:[6000,0],meters:1200,dwell:26,ambience:.56,style:'mosaic',tracks:[1,-1],platformY:325,name:'Тараса Шевченка',floor:'#bfcbd1',stone:'#4e798c',trim:'#193d55',light:'180,228,255',street:'вул. Межигірська'}
-]
-const names=stations.map(s=>s.name)
 let station=0,zone='platform',ride=null,car=0,objects=[],bounds,seat=null,walk=0
 let player={x:0,y:95},cam={...player},money=80,tickets=0,transfer=null
-let platformObjects,gateEffect=null
+let gateEffect=null
 function enter(place,x,y){
- if(place==="car")platformObjects=objects
+
  zone=place;seat=null;player={x,y};cam={x,y};objects=[]
  function add(type,x,y,w,h,extra={}){objects.push({type,x,y,w,h,...extra})}
  function access(y){
@@ -15,14 +10,7 @@ function enter(place,x,y){
   add('escalator',100,y,146,100)
  }
  if(zone==='platform'){
-  bounds=[platformWidth,218];access(0)
-  for(let side of [-1,1]){
-   for(let x=300;x<3050;x+=240){
-    for(let y of [-94,94])add('column',side*x,y,52,48)
-    add('bench',side*x,0,112,36)
-   }
-   for(let x of [420,1140])add('board',side*x,0,74,26)
-  }
+  bounds=[platformWidth,218];objects=nearbyPlatform(station)
  }else if(zone==='hall'){
   bounds=[880,455];access(-310)
   for(let side of [-1,1]){
@@ -48,13 +36,13 @@ function enter(place,x,y){
  }
 }
 function blocked(x,y){
- return (zone==="street"?x< -937||x>6937:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
+ return (zone==="street"?x< -2650||x>7200||(y>17674&&y<19500&&x>5427)||y< -400||y>21385:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
 }
 function travel(label,place,x,y,duration=.32,target=station){
  return [label,()=>{transfer={left:duration,duration,place,x,y,target}}]
 }
 function interaction(){
- if(transfer||paused)return
+ if(transfer||paused||mapPanel.open)return
  if(seat)return ['Встати',()=>{player=seat;seat=null}]
  const {x,y}=player
  if(zone==='platform'||ride){
@@ -86,8 +74,8 @@ function interaction(){
   if(distanceTo(o)>53)break
   switch(o.type){
    case 'seat':case 'bench':return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y}}]
-   case 'entry':if(y>-125&&Math.abs(x-o.x)<163)return travel('Увійти · '+names[o.id],'hall',0,345,.32,o.id);break
-   case 'exit':return travel('Вийти в місто','street',entrances[station],-76)
+   case 'entry':if(y>o.y+107&&Math.abs(x-o.x)<163)return travel('Увійти · '+names[o.id],'hall',0,345,.32,o.id);break
+   case 'exit':return travel('Вийти в місто','street',...entrances[station])
    case 'machine':case 'kiosk':return ['Купити квиток · 8 ₴',()=>{
     if(money<8)return showToast('Недостатньо коштів')
     money-=8;tickets++;chime();showToast('Квиток придбано')

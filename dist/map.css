@@ -1,0 +1,22 @@
+.route{cursor:pointer;pointer-events:auto!important}
+.route:hover .route-caption{color:white}
+.nodeM2{position:absolute;top:12px;transform:translate(-50%,-50%);background:#b4edff;border:2px solid #087ab1;width:10px;height:10px;border-radius:50%;pointer-events:none}
+#routeTrain{z-index:2}
+#mapPanel{color:white;background:#102433;border:1px solid #456374;border-radius:18px;width:min(460px,94vw);padding:16px;max-height:92dvh;overflow:auto;touch-action:pan-y}
+#mapPanel::backdrop{background:#07141edb}
+#mapPanel header,#mapPanel button{display:flex;align-items:center;gap:14px}
+#mapPanel header{font-size:18px;font-weight:bold}
+#mapPanel button{color:white;border:none;background:transparent;text-align:left;padding:7px;min-height:42px}
+#mapPanel #mapClose{font-size:25px;margin-left:auto}
+#where{font-size:14px;color:#75dfff;padding:6px}
+#mapList{position:relative;margin:8px 0}
+#mapList:before{content:"";position:absolute;top:24px;bottom:24px;width:4px;background:#128dce;left:22px}
+#mapList button{position:relative;width:100%;border-radius:8px;font-size:16px;font-weight:650}
+#mapList button:hover,#mapList button.target{background:#1973a34a}
+#mapList b{border-radius:50%;width:34px;height:34px;display:grid;place-items:center;background:#12679c;border:2px solid #6ecbff;font-size:13px}
+#mapList .here b{background:#88edbe;color:#0a2b36;border-color:white}
+#mapList small{display:block;color:#a9bfce;font-size:12px;font-weight:400}
+#mapList em{margin-left:auto;font-size:12px;font-style:normal;color:#85e6ce}
+#mapPanel #cancelRoute{font-size:14px;color:#aedaf3}
+#mapPanel footer{font-size:13px;color:#bbceda;padding:6px}
+@media(max-width:500px){#mapPanel{padding:10px}#mapList button{font-size:14px;gap:8px}}

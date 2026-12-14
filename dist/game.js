@@ -16,7 +16,7 @@ function closeChime(){for(let i=0;i<3;i++)beep(640,.16,i*.28)}
 function toggleSound(){muted=!muted;soundscape.settings()}
 $("sound").addEventListener("click",toggleSound);
 const keyMap={w:"up",ц:"up",arrowup:"up",s:"down",ы:"down",arrowdown:"down",a:"left",ф:"left",arrowleft:"left",d:"right",в:"right",arrowright:"right"};
-addEventListener("keydown",e=>{if(e.target.type==="range"&&e.key.startsWith("Arrow"))return;const k=e.key.toLowerCase();if(keyMap[k]||["e","у"," ","shift"].includes(k)){e.preventDefault();if(!paused){if((k==="e"||k==="у"||k===" ")&&!e.repeat)interact();if(keyMap[k])keys.add(keyMap[k]);if(k==="shift")keys.add("run");}}if(k==="escape")setHelp(!paused);});
+addEventListener("keydown",e=>{if(e.target.type==="range"&&e.key.startsWith("Arrow"))return;if(mapPanel.open)return;const k=e.key.toLowerCase();if(keyMap[k]||["e","у"," ","shift"].includes(k)){e.preventDefault();if(!paused){if((k==="e"||k==="у"||k===" ")&&!e.repeat)interact();if(keyMap[k])keys.add(keyMap[k]);if(k==="shift")keys.add("run");}}if(k==="escape")setHelp(!paused);});
 addEventListener("keyup",e=>{keys.delete(keyMap[e.key.toLowerCase()]);if(e.key==="Shift")keys.delete("run");});addEventListener("blur",()=>{keys.clear();touch.clear();});
 document.querySelectorAll("[data-move]").forEach(b=>{const k=b.dataset.move;function end(){touch.delete(k);b.classList.remove("active");}b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch.add(k);b.classList.add("active");});b.addEventListener("pointerup",end);b.addEventListener("pointercancel",end);b.addEventListener("lostpointercapture",end);});
 $("action").addEventListener("click",()=>interact());

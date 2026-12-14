@@ -1,0 +1,85 @@
+// Coordinates are in compressed surface units, north up. Lengths are simulation metres.
+const stations=[
+ ['Героїв Дніпра',0,0,1170,'lantern','#c6b39a','#985942','#5d352c','255,206,132','вул. Героїв Дніпра','Ринок «Героїв Дніпра»',.78,240],
+ ['Мінська',0,3000,1200,'vault','#e8d9be','#ba4b41','#8d2b2b','255,244,198','Оболонська площа','Dream Town',.92,0],
+ ['Оболонь',-120,6000,1610,'honey','#c7c7b9','#8c9384','#415956','225,255,225','Оболонський проспект','Оболонський сквер',.61,288],
+ ['Почайна',-180,10200,1650,'brass','#c8bda2','#b28b42','#58462b','255,222,140','просп. Степана Бандери','Книжковий ринок',.95,224],
+ ['Тараса Шевченка',1080,14400,1190,'mosaic','#bfcbd1','#4e798c','#193d55','180,228,255','вул. Межигірська','Колишнє трамвайне депо',.53,240],
+ ['Контрактова площа',3060,16800,930,'stone','#d6cebb','#b96846','#873e29','255,222,157','Контрактова площа','Гостиний двір',.88,240],
+ ['Поштова площа',4560,18600,1070,'river','#cad4ce','#367f9a','#19486a','170,233,255','вул. Петра Сагайдачного','Річковий вокзал',.74,272],
+ ['Майдан Незалежності',4260,21000,0,'fluted','#e4d7ba','#cfaf75','#755139','255,234,184','Хрещатик','Монумент Незалежності',1,304]
+].map(([name,x,y,meters,style,floor,stone,trim,light,street,landmark,load,pitch],id)=>({
+ id,name,xy:[x,y],meters,style,floor,stone,trim,light,street,landmark,load,pitch,
+ dwell:26,ambience:.32+.24*load,tracks:[1,-1],platformY:325
+}))
+const names=stations.map(s=>s.name)
+function platformLayout(id){
+ const list=[],s=stations[id]
+ const add=(type,x,y,w,h)=>list.push({type,x,y,w,h})
+ add('stairs',-100,0,160,100);add('escalator',100,0,146,100)
+ for(const side of [-1,1]){
+  const spacing=s.pitch||360
+  for(let x=300;x<3050;x+=spacing){
+   if(s.pitch)for(const y of [-94,94])add('column',side*x,y,s.style==='fluted'?84:52,48)
+   add('bench',side*x,0,s.style==='brass'?132:112,36)
+  }
+  for(const x of [300+spacing/2,300+spacing*3.5])add('board',side*x,0,74,26)
+ }
+ return list
+}
+let cachedId=-1,platformObjects=[]
+function nearbyPlatform(id){
+ if(cachedId!==id){cachedId=id;platformObjects=platformLayout(id)}
+ return platformObjects
+}
+function stationBands(s,w,plat){
+ const mid=plat?94:153
+ for(const sign of [-1,1]){
+  const y=sign*mid
+  rect(-w,y-18,2*w,36,s.stone+'50')
+  for(const i of [-18,17])rect(-w,y+i,2*w,2,s.trim+'99')
+  for(let x=Math.floor(Math.max(-w,viewX-1400)/48)*48;x<Math.min(w,viewX+1400);x+=48){
+   if(s.style==='vault'){
+    for(let i=0;i<5;i++){
+     const z=Math.abs(2-i)*6
+     rect(x+i*9,y-z-3,8,6,s.trim);rect(x+i*9,y+z-3,8,6,s.stone)
+    }
+    rect(x,y-23,48,3,'#fff7dd')
+   }else if(s.style==='river'){
+    for(let j=0;j<2;j++){c.beginPath();c.arc(x+12+j*24,y,12,j*Math.PI,(j+1)*Math.PI);c.lineWidth=4;c.strokeStyle=s.stone;c.stroke()}
+   }else if(s.style==='honey'){
+    for(let j of [0,24]){c.beginPath();for(let i=0;i<6;i++)c.lineTo(x+j+13*Math.cos(i*Math.PI/3),y+11*Math.sin(i*Math.PI/3));c.closePath();c.strokeStyle=s.trim+'99';c.lineWidth=2;c.stroke()}
+   }else if(s.style==='brass'){
+    for(let j=0;j<48;j+=8)rect(x+j,y-14,4,28,'#69513780')
+   }else if(s.style==='mosaic'){
+    line(x,y-14,x+24,y+14,s.trim+'80',3);line(x+24,y+14,x+48,y-14,s.trim+'80',3)
+   }else if(s.style==='fluted'){
+    rect(x,y-9,48,18,'#fff5cd');rect(x+3,y-5,42,10,s.trim+'77')
+   }else rect(x,y-10,32,20,'#ffffff34')
+  }
+ }
+ if(s.style==='vault')for(let x=-w;x<w;x+=144){
+  rect(x,-65,5,130,'#fffbea66');glow(x,0,92,s.light)
+ }
+}
+function featureColumn(s,w,h){
+ const a=-w/2,b=-h/2
+ switch(s.style){
+ case 'lantern':
+  rr(a,b,w,h,4,s.trim);rect(a+5,b+6,w-10,h-12,s.stone)
+  for(const y of [-25,14]){rr(-32,y,64,11,3,ink);rect(-28,y+2,56,7,'#fffac9')}break
+ case 'honey':
+  for(let r of [30,26,18]){c.beginPath();for(let i=0;i<6;i++)c.lineTo(r*Math.cos(i*Math.PI/3),r*Math.sin(i*Math.PI/3));c.closePath();c.fillStyle=r===30?s.trim:r===26?'#fbffd9':s.stone;c.fill()}break
+ case 'brass':
+  for(const r of [29,24,18,14])ellipse(0,0,r,r,r%2?ink:r===24?'#ffd36a':r===18?'#755637':'#e5bf74')
+  for(let i=-12;i<=12;i+=6)rect(i,-11,2,22,'#74562d');break
+ case 'river':
+  for(const i of [-1,1]){rr(i*14-11,-27,22,54,4,'#f8f2d8',s.trim,2);rect(i*14-8,-10,16,20,s.stone);rect(i*14-8,-2,16,4,'#9bdef0')}break
+ case 'fluted':
+  rr(a,b,w,h,14,s.trim);rr(a+3,b+3,w-6,h-6,10,s.stone)
+  for(let i=a+10;i<-a-5;i+=8){rect(i,-18,4,36,'#fff3d4');rect(i+4,-18,2,36,'#917352')}
+  rect(a+3,-2,w-6,4,'#ffec92');break
+ default:return false
+ }
+ return true
+}

@@ -86,15 +86,16 @@ function platformDisplay(x,y,info){
  txt(at?text+'   ·   Далі '+timeText(eta):text,x-84,y+9,12,warn?'#ff9369':'#acbdc6')
  center(timeText(at?at.leg.duration-at.t:eta),x+92,y,18,warn?'#ff935e':'#87ffd4')
 }
+
 function lineMap(t){
  const end=terminal(t.s,t.dir),nextStop=end?t.s:t.s+t.dir
  const target=t.leg.kind==='turn'?'Оборот поїзда':end?'Кінцева станція':'Наступна · '+names[nextStop]
  rr(-229,-203,458,90,10,'#102633','#638094',2)
  center('М2    /    Вагон '+(cars.indexOf(car)+1)+'     •     '+target,0,-184,14,'#ffdc8c')
- line(-117,-159,117,-159,'#24a2ec',5)
+ line(-197,-159,197,-159,'#24a2ec',5)
  names.forEach((name,i)=>{
-  const x=-117+234*i/(names.length-1)
-  ellipse(x,-159,7,7,t.s===i?'#82ffcb':'white')
-  center(name,x,-136,14)
+  const x=-197+394*i/7
+  ellipse(x,-159,6,6,t.s===i?'#82ffcb':nextStop===i?gold:'white')
+  center(i+1,x,-136,13)
  })
 }

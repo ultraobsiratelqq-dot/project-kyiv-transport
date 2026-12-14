@@ -1,0 +1,46 @@
+let selected=null,positionM2=0
+const mapPanel=$('mapPanel')
+const mapNodes=stations.map((s,i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+'</small></span><em></em>'
+ b.onclick=()=>{selected=i;mapPanel.close();showToast('Обрано · '+s.name)}
+ $('mapList').append(b)
+ return b
+})
+function showMap(){
+ if(paused)return
+ mapPanel.showModal();keys.clear();touch.clear();refreshMap(positionM2)
+}
+function refreshMap(pos){
+ positionM2=pos
+ if(!mapPanel.open)return
+ const i=Math.round(pos),between=ride&&ride.leg.kind==='run'
+ $('where').textContent=between?names[station]+' → '+names[ride.leg.to]:zone==='street'?'На поверхні · '+names[i]:names[station]
+ mapNodes.forEach((b,j)=>{
+  b.classList.toggle('here',j===(between?station:i))
+  b.classList.toggle('target',j===selected)
+  b.lastElementChild.textContent=between&&j===ride.leg.to?'Наступна':j===(between?station:i)?'Ви тут':j===selected?'Ціль':''
+ })
+}
+$('mapClose').onclick=()=>mapPanel.close()
+$('cancelRoute').onclick=()=>{selected=null;mapPanel.close()}
+const bar=document.querySelector('.route')
+bar.tabIndex=0;bar.role='button';bar.title='Схема лінії та вибір станції'
+bar.onclick=showMap
+bar.onkeydown=e=>{if(e.key==='Enter')showMap()}
+for(let i=1;i<7;i++){
+ const dot=document.createElement('i');dot.className='nodeM2';dot.style.left=100*i/7+'%'
+ document.querySelector('.route-line').append(dot)
+}
+function routeAdvice(){
+ if(selected===null||zone==='street')return ''
+ if(ride){
+  if(selected===station&&ride.leg.kind==='stop')return 'Ваша станція · Виходьте'
+  if(ride.leg.kind==='turn')return 'Оборот поїзда'
+  if((selected-station)*ride.dir<=0)return 'Змініть напрямок на найближчій станції'
+  return 'До '+names[selected]+' · '+Math.abs(selected-station)+' зуп.'
+ }
+ if(zone==='hall')return ''
+ if(selected===station)return 'Ваша станція · Вихід у центрі'
+ return (selected>station?'↑ Колія 1':'↓ Колія 2')+' · '+names[selected]
+}

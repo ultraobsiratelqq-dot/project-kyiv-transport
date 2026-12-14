@@ -1,7 +1,7 @@
 function resetGame(street){
- setRun(false);station=0;ride=transfer=null;money=80;tickets=state.trips=state.clock=0
+ setRun(false);selected=null;station=0;ride=transfer=null;money=80;tickets=state.trips=state.clock=0
  resetDispatch()
- setHelp(false);enter(street?'street':'platform',street?0:-135,street?-76:-171)
+ setHelp(false);enter(street?'street':'platform',street?entrances[0][0]:-135,street?0:-171)
  showToast('Нова поїздка')
 }
 $('reset').onclick=()=>resetGame(false)
@@ -23,7 +23,8 @@ function update(dt,elapsed=dt){
   }
   return
  }
- if(seat)return
+ if(zone==='street')streamCity()
+ if(seat||mapPanel.open)return
  let x=+isDown('right')-isDown('left'),y=+isDown('down')-isDown('up')
  if(!x&&!y){walk=0;footTime=0;return}
  const prev={...player}
@@ -37,7 +38,7 @@ function update(dt,elapsed=dt){
 function contextHUD(info){
  const action=interaction(),outside=zone==='street'||zone==='hall'
  let hint=zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':info.end?(station===0?'Посадка на колії 1 ↑':'Посадка на колії 2 ↓'):'Посадка біля відчинених дверей'
- $('interaction').querySelector('span').textContent=action?action[0]:hint
+ $('interaction').querySelector('span').textContent=action?action[0]:routeAdvice()||hint
  $('interaction').classList.toggle('ready',!!action)
  $('action').classList.toggle('ready',!!action)
  $('action').hidden=!action

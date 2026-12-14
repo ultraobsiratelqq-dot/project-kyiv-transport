@@ -20,8 +20,9 @@ for(const dir of [1,-1]){
 const period=route.reduce((n,r)=>n+r.duration,0)
 const trains=Array.from({length:Math.round(period/150)},(_,id)=>({id}))
 const locks=new Map()
+function entryKeys(r){return r.kind==='run'?r.blocks.slice(0,2):r.blocks}
 function reserve(t,index){
- const keys=route[index].blocks
+ const keys=entryKeys(route[index])
  if(keys.some(k=>locks.has(k)&&locks.get(k)!==t))return false
  for(const [k,owner] of locks)if(owner===t)locks.delete(k)
  for(const k of keys)locks.set(k,t)
@@ -34,7 +35,7 @@ function resetDispatch(){
   let elapsed=3+t.id*period/trains.length,i=0
   while(elapsed>=route[i].duration)elapsed-=route[i++].duration
   if(!reserve(t,i))throw Error('Недостатній інтервал руху')
-  t.party=null;t.t=elapsed;motion(t)
+  t.swaps=new Set();t.party=null;t.t=elapsed;motion(t)
  }
 }
 function profile(time,duration,length,ramp){
@@ -52,6 +53,8 @@ function motion(t){
  if(kind!=="stop"&&t.t>=18&&locks.get(origin)===t)locks.delete(origin)
  if(kind==='stop')return
  if(kind==='run'){
+  const dest=t.leg.blocks[2]
+  if(t.t>=duration-35&&!locks.has(dest))locks.set(dest,t)
   Object.assign(t,profile(t.t,duration,m,23));t.braking=t.t>duration-23
  }else{
   const returning=t.t>=duration/2
@@ -73,6 +76,14 @@ function aperture(t){
 function audible(t){return ride?ride===t:zone==='platform'&&station===t.s}
 function updateTrain(t,dt){
  const r=t.leg,old=t.t
+ // Keep the entire train outside the receiving platform if its block is held.
+ if(r.kind==="run"&&old+dt>=r.duration-35){
+  const destination=r.blocks[2]
+  if(locks.has(destination)&&locks.get(destination)!==t){
+   t.wait=true;t.speed=0;return
+  }
+  locks.set(destination,t);t.wait=false
+ }
  t.t=Math.min(r.duration,old+dt)
  if(r.kind==='stop'&&old<r.duration-4.6&&t.t>=r.duration-4.6&&audible(t)){
   showToast('Обережно, двері зачиняються!')
@@ -87,7 +98,8 @@ function updateTrain(t,dt){
   t.t=Math.max(0,extra)
   motion(t)
   if(t.leg.kind==='stop'){
-   if(r.kind==='turn'){t.party=null;manifest(t)}
+   if(r.kind==="turn")t.swaps.clear()
+   t.party=null
    if(ride===t){
     station=t.s
     if(r.kind==='run')state.trips++
@@ -113,7 +125,7 @@ function boardInfo(s,dir){
   }
  }
  const end=terminal(s,dir)
- return {at,eta,end,dir,dest:end?'Висадка':names[s+dir],signal:!!at&&!at.wait&&route[(at.index+1)%route.length].blocks.every(k=>!locks.has(k)||locks.get(k)===at)}
+ return {at,eta,end,dir,dest:end?'Висадка':names[dir>0?7:0],signal:!!at&&!at.wait&&entryKeys(route[(at.index+1)%route.length]).every(k=>!locks.has(k)||locks.get(k)===at)}
 }
 function timeText(seconds){
  const n=Math.ceil(Math.max(0,seconds-1e-7))
