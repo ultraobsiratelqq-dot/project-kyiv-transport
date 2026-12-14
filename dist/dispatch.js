@@ -1,0 +1,122 @@
+// A train advances through station, line and reversing blocks in route order.
+const cars=[-2312,-1156,0,1156,2312],portals=[-405,-135,135,405]
+const spans=[[-354,-186],[-84,84],[186,354]]
+const seats=spans.flatMap(([a])=>Array.from({length:6},(_,i)=>[-1,1].map(side=>({x:a+14+28*i,y:side*64,side:-side}))).flat())
+const PX=58,platformWidth=3100,route=[]
+const terminal=(s,d)=>!stations[s+d]
+const platformKey=(s,d)=>'P'+s+'/'+d
+for(const dir of [1,-1]){
+ for(let s=dir===1?0:stations.length-1;stations[s];s+=dir){
+  const cfg=stations[s],turn=terminal(s,dir),to=turn?s:s+dir
+  const platform=platformKey(s,dir)
+  route.push({kind:'stop',dir,s,to,duration:cfg.dwell,blocks:[platform]})
+  const m=turn?180:stations[Math.min(s,to)].meters
+  const duration=turn?70:Math.round(m/15)+23
+  const dest=platformKey(to,turn?-dir:dir)
+  route.push({kind:turn?'turn':'run',dir,s,to,m,duration,
+   blocks:[platform,turn?'T'+s:'L'+s+'/'+dir,dest]})
+ }
+}
+const period=route.reduce((n,r)=>n+r.duration,0)
+const trains=Array.from({length:Math.round(period/150)},(_,id)=>({id}))
+const locks=new Map()
+function reserve(t,index){
+ const keys=route[index].blocks
+ if(keys.some(k=>locks.has(k)&&locks.get(k)!==t))return false
+ for(const [k,owner] of locks)if(owner===t)locks.delete(k)
+ for(const k of keys)locks.set(k,t)
+ t.index=index;t.leg=route[index];t.s=t.leg.s;t.t=0;t.wait=false
+ return true
+}
+function resetDispatch(){
+ locks.clear()
+ for(const t of trains){
+  let elapsed=3+t.id*period/trains.length,i=0
+  while(elapsed>=route[i].duration)elapsed-=route[i++].duration
+  if(!reserve(t,i))throw Error('Недостатній інтервал руху')
+  t.party=null;t.t=elapsed;motion(t)
+ }
+}
+function profile(time,duration,length,ramp){
+ const max=length/(duration-ramp)
+ const edge=Math.min(time,duration-time)
+ const speed=max*clamp(edge/ramp,0,1)
+ const d=edge<ramp?max*edge*edge/(2*ramp):max*(edge-ramp/2)
+ return {speed,distance:time>duration/2?length-d:d}
+}
+function motion(t){
+ const {kind,duration,dir,m}=t.leg
+ t.dir=dir;t.speed=t.distance=0;t.braking=false
+ // Release the departure platform once the last car clears the points.
+ const origin=t.leg.blocks[0]
+ if(kind!=="stop"&&t.t>=18&&locks.get(origin)===t)locks.delete(origin)
+ if(kind==='stop')return
+ if(kind==='run'){
+  Object.assign(t,profile(t.t,duration,m,23));t.braking=t.t>duration-23
+ }else{
+  const returning=t.t>=duration/2
+  const a=returning?duration-t.t:t.t
+  Object.assign(t,profile(Math.min(a,30),30,m,12))
+  if(returning)t.dir=-dir
+  t.braking=returning?a<12:a>18
+ }
+}
+function offset(t,s){
+ const r=t.leg
+ if(s===r.s)return t.dir*(r.kind==='turn'&&t.dir!==r.dir?-1:1)*t.distance*PX
+ return r.kind==='run'&&s===r.to?t.dir*(t.distance-r.m)*PX:Infinity
+}
+function doorsOpen(t){return t.leg.kind==='stop'&&t.t>=1.4&&t.t<t.leg.duration-1.6}
+function aperture(t){
+ return t.leg.kind==='stop'?clamp(Math.min(t.t/1.4,(t.leg.duration-t.t-.2)/1.4),0,1):0
+}
+function audible(t){return ride?ride===t:zone==='platform'&&station===t.s}
+function updateTrain(t,dt){
+ const r=t.leg,old=t.t
+ t.t=Math.min(r.duration,old+dt)
+ if(r.kind==='stop'&&old<r.duration-4.6&&t.t>=r.duration-4.6&&audible(t)){
+  showToast('Обережно, двері зачиняються!')
+  soundscape.announce('warn',0);closeChime()
+ }
+ if(r.kind==='stop'&&old<r.duration-1.6&&t.t>=r.duration-1.6&&audible(t))soundscape.door(t,false)
+ if(t.t>=r.duration-1e-8){
+  const extra=old+dt-r.duration
+  if(!reserve(t,(t.index+1)%route.length)){
+   t.wait=true;motion(t);return
+  }
+  t.t=Math.max(0,extra)
+  motion(t)
+  if(t.leg.kind==='stop'){
+   if(r.kind==='turn'){t.party=null;manifest(t)}
+   if(ride===t){
+    station=t.s
+    if(r.kind==='run')state.trips++
+   }
+   if(audible(t)){soundscape.door(t,true);showToast('Станція «'+names[t.s]+'»')}
+  }else if(ride===t){
+   if(t.leg.kind==='run'){
+    soundscape.announce('next',t.leg.to)
+    showToast('Наступна станція — '+names[t.leg.to])
+   }else showToast('Оборот поїзда · Залишайтеся у вагоні')
+  }
+ }else motion(t)
+}
+function boardInfo(s,dir){
+ let eta=Infinity,at=null
+ for(const t of trains){
+  if(t.leg.kind==='stop'&&t.s===s&&t.dir===dir)at=t
+  let delay=t.leg.duration-t.t
+  for(let j=1;j<=route.length;j++){
+   const r=route[(t.index+j)%route.length]
+   if(r.kind==='stop'&&r.s===s&&r.dir===dir){eta=Math.min(eta,delay);break}
+   delay+=r.duration
+  }
+ }
+ const end=terminal(s,dir)
+ return {at,eta,end,dir,dest:end?'Висадка':names[s+dir],signal:!!at&&!at.wait&&route[(at.index+1)%route.length].blocks.every(k=>!locks.has(k)||locks.get(k)===at)}
+}
+function timeText(seconds){
+ const n=Math.ceil(Math.max(0,seconds-1e-7))
+ return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+}
+resetDispatch()

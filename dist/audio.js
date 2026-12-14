@@ -13,7 +13,7 @@ const soundscape=(()=>{
    level(env.gain,levels[1]);level(pa.gain,levels[2])
   }
   $('soundWave').setAttribute('d',muted?'m16 9 5 6m0-6-5 6':'M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12')
-  $('sound').setAttribute('aria-label',muted?'Включить звук':'Выключить звук')
+  $('sound').setAttribute('aria-label',muted?'Увімкнути звук':'Вимкнути звук')
   try{localStorage.setItem('kyiv.audio',JSON.stringify({levels,muted}))}catch{}
  }
  try{
@@ -73,7 +73,8 @@ const soundscape=(()=>{
    source(noise,filter(gain(bus,.26),680),true)
    const squeak=osc(gain(brake,.15),1200)
    source(noise,filter(brake,1860,'bandpass'),true)
-   engines.set(t,{bus,motor,brake,rolling,drive,wheels,squeak})
+   const tunnel=gain(bus);source(noise,filter(tunnel,310),true)
+   engines.set(t,{tunnel,bus,motor,brake,rolling,drive,wheels,squeak})
   }
   settings()
  }
@@ -119,28 +120,29 @@ const soundscape=(()=>{
   if(ride)return ride===t?1:0
   if(zone!=='platform')return 0
   const dx=Math.abs(offset(t,station)-player.x)
-  return falloff(Math.hypot(Math.max(0,dx-1660),player.y+325*t.dir),480)
+  return falloff(Math.hypot(Math.max(0,dx-2890),player.y+stations[station].platformY*t.dir),480)
  }
  function announce(key,id,preview=false){
-  if(!ctx||muted||(!preview&&ctx.currentTime-lastCall<3.3))return
+  if(!ctx||muted||(!preview&&key==='arr'&&ctx.currentTime-lastCall<3.3))return
   lastCall=ctx.currentTime
   if(voice)voice.stop()
-  voice=source(buffers[key+id],filter(gain(pa,1.03),5800),false,1,preview?0:.52)
+  const volume=preview||ride?1.03:zone==='platform'?.82:.68
+  voice=source(buffers[key+id],filter(gain(pa,volume),5800),false,1,preview?0:.52)
  }
  function door(t,opening){
   if(!ctx||muted)return
   const nearest=Math.min(...cars.flatMap(a=>portals.map(d=>Math.abs(player.x-a-d))))
   const d=ride?Math.hypot(nearest,90-player.y*t.dir):Math.hypot(nearest,player.y+t.dir*225)
   const v=falloff(d,340)
-  source(buffers.doors,gain(env,v*.8),false,opening?1.12:.9,opening?0:1.55)
-  burst(1500,.52,.2*v,opening?.02:1.56)
-  burst(480,.18,.7*v,opening?1:2.86)
+  source(buffers.doors,gain(env,v*.8),false,opening?1.12:.9,0)
+  burst(1500,.52,.2*v,.02)
+  burst(480,.18,.7*v,opening?1:1.4)
   if(opening)announce('arr',t.s)
  }
  function update(){
   if(!ctx)return
   const street=zone==='street',platform=zone==='platform',time=state.clock
-  level(wind.gain,street?0:ride?.19:.45)
+  level(wind.gain,street?0:ride?.19:stations[station].ambience)
   level(city.gain,street?.145+.026*Math.sin(time*.6):0)
   level(rumble.frequency,230+100*Math.sin(time*.66))
   if(street&&!paused&&time>nextBird){
@@ -153,13 +155,14 @@ const soundscape=(()=>{
   const d=Math.hypot(player.x-100,player.y+(platform?0:310))
   level(escalator.gain,platform||zone==='hall'?.37*falloff(d,167)*(.9+.1*Math.sin(time*32)):0)
   for(const [t,e] of engines){
-   const u=clamp((t.t-dwellEnd)/RIDE,0,1),v=Math.sin(Math.PI*u)
-   const braking=u>.69?Math.sin((u-.69)/.31*Math.PI):0
+   const v=t.speed/15
+   const braking=t.braking?Math.sin(Math.PI*Math.min(1,v)):.0
    level(e.bus.gain,proximity(t)*(paused?0:.17+.53*Math.min(1,v*3)))
    level(e.drive.frequency,54+v*205)
-   level(e.motor.gain,.04+v*(u<.52?.15:.07))
+   level(e.tunnel.gain,ride===t?v*.62:0)
+   level(e.motor.gain,.04+v*(!t.braking?.15:.07))
    level(e.wheels.playbackRate,.44+v*.85)
-   level(e.rolling.gain,v*.75)
+   level(e.rolling.gain,v*(.76+.14*Math.cos(t.distance*2*Math.PI/12)))
    level(e.brake.gain,braking*.48)
    level(e.squeak.frequency,940+v*760+Math.sin(time*25)*8)
   }

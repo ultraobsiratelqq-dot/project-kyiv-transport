@@ -10,7 +10,8 @@ function plaque(x,y,w,t,bg=ink,fg='white',size=14){
  rr(x-w/2,y-16,w,29,4,bg,'#ffffff60')
  center(t,x,y-2,size,fg)
 }
-function room(area=zone,size=bounds,items=objects){
+function room(area=zone,size=bounds,items=objects,stationId=station){
+ const station=stationId
  const s=stations[station],[w,h]=size,plat=area==='platform',street=area==='street'
  if(street){
   streetBase()
@@ -19,8 +20,8 @@ function room(area=zone,size=bounds,items=objects){
   }
   return
  }
- const left=Math.max(-w,Math.floor((cam.x-2400)/40)*40)
- const right=Math.min(w,cam.x+2400)
+ const left=Math.max(-w,Math.floor((viewX-2400)/40)*40)
+ const right=Math.min(w,viewX+2400)
  rect(-w-12,-h-12,w*2+24,h*2+24,s.trim)
  rect(-w,-h,w*2,h*2,street?'#9ca8a8':s.floor)
  if(!street){
@@ -34,14 +35,14 @@ function room(area=zone,size=bounds,items=objects){
   const n=Math.sin(x*13+y*7)
   rect(x,y,tile-1,tile-1,n<0?'#34435910':'#ffffff21')
   rect(x,y,tile,1,'#32425121');rect(x,y,1,tile,'#32425115')
-  if(!street&&station&&n>.3){c.save();c.translate(x,y);c.rotate(.785);rect(-5,-5,10,10,s.trim);c.restore()}
+  if(!street&&s.style==="mosaic"&&n>.3){c.save();c.translate(x,y);c.rotate(.785);rect(-5,-5,10,10,s.trim);c.restore()}
  }
  if(!street)for(let side of [-1,1]){
   const y=side*(plat?94:153)
   rect(-w,y-18,2*w,36,s.stone+'50')
   for(let i of [-18,17])rect(-w,y+i,2*w,2,s.trim+'99')
   for(let x=-w;x<w;x+=48){
-   if(station){line(x,y-14,x+24,y+14,s.trim+'80',3);line(x+24,y+14,x+48,y-14,s.trim+'80',3)}
+   if(s.style==="mosaic"){line(x,y-14,x+24,y+14,s.trim+'80',3);line(x+24,y+14,x+48,y-14,s.trim+'80',3)}
    else rect(x,y-10,32,20,'#ffffff34')
   }
  }
@@ -49,7 +50,7 @@ function room(area=zone,size=bounds,items=objects){
  if(plat){
   for(const side of [-1,1]){
    c.save();c.scale(1,side)
-   for(let x of [-2160,-720,720]){c.save();c.translate(x,0);drawTrack(218);c.restore()}
+   for(let x of [-3600,-2160,-720,720,2160]){c.save();c.translate(x,0);drawTrack(218);c.restore()}
    rect(-w,194,w*2,24,'#535451')
    rect(-w,196,w*2,14,gold)
    for(let i=left;i<right;i+=8){rect(i,199,4,3,'#af792b80');rect(i,205,4,3,'#af792b80')}
@@ -59,14 +60,18 @@ function room(area=zone,size=bounds,items=objects){
     for(let i of [-1,1])line(x,187,x+9*i,178,ink,3)
    }
    c.restore()
-   for(let x=-1440;x<=1440;x+=720){
-    plaque(x,side*100,222,(side<0?'1   →   ':'2   ←   ')+names[next(station,-side)],'#10456a')
+   const info=boardInfo(station,-side)
+   for(let x=-2880;x<=2880;x+=720){
+    if(Math.abs(x-viewX)>width/camera.zoom/2+160)continue
+
     plaque(x,side*465,330,s.name.toUpperCase(),s.trim,'white',18)
    }
-  }
-  for(const n of npcs){
-   const x=(n.origin-720)*2.3+Math.sin(state.clock*.24+n.phase)*68,y=(n.phase%3>1.5?1:-1)*152
-   if(Math.abs(x%720)>135)person(x,y,n.color,0,state.clock*6+n.phase,false,1)
+   for(let x of [-3020,3020]){
+    rr(x-10,side*183-25,20,50,5,ink)
+    ellipse(x,side*183-11,6,6,info.signal?'#442828':'#ff6756')
+    ellipse(x,side*183+11,6,6,info.signal?'#49ed9f':'#143737')
+   }
+
   }
   for(let x of [-515,515,-1235,1235]){
    plaque(x,-42,262,s.name.toUpperCase(),s.trim,'white',16)
@@ -81,8 +86,13 @@ function room(area=zone,size=bounds,items=objects){
   }
  }
  for(const o of items){
-  if(Math.abs(o.x-cam.x-(ride?car:0))>2100)continue
+  if(Math.abs(o.x-viewX)>2100)continue
   c.save();c.translate(o.x,o.y);fixture(o,s,area);c.restore()
+ }
+ if(plat)for(const dir of s.tracks){
+  const info=boardInfo(station,dir)
+  for(let x=-2880;x<=2880;x+=720)if(Math.abs(x-viewX)<width/camera.zoom/2+160)platformDisplay(x,-dir*92,info)
+  crowd(station,dir)
  }
 }
 function fixture({type,w,h,x,y,i},s,area){
@@ -95,7 +105,7 @@ function fixture({type,w,h,x,y,i},s,area){
   break
  case 'column':
   glow(0,0,133,s.light)
-  if(station){
+  if(s.style==="mosaic"){
    for(let r of [33,28,21,17])ellipse(0,0,r,r,[ink,s.stone,'#e5e2c6',s.trim][[33,28,21,17].indexOf(r)])
    for(let i=0;i<8;i++){c.rotate(Math.PI/4);rect(-3,-25,6,6,gold)}
   }else{

@@ -15,3 +15,5 @@
  #sprint[aria-pressed=true]{background:#087eb1}
 }
 @media(max-height:500px){#sprint{width:39px;height:39px;font-size:12px}}
+
+.aboard .message{top:auto;bottom:27%}@media(max-height:500px){.aboard .message{bottom:19%}}

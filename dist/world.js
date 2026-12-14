@@ -1,10 +1,8 @@
 const stations=[
- {name:'Контрактова площа',floor:'#d6cebb',stone:'#b96846',trim:'#873e29',light:'255,222,157',street:'Контрактова площа'},
- {name:'Тараса Шевченка',floor:'#bfcbd1',stone:'#4e798c',trim:'#193d55',light:'180,228,255',street:'вул. Межигірська'}
+ {xy:[0,0],meters:1200,dwell:26,ambience:.45,style:'stone',tracks:[1,-1],platformY:325,name:'Контрактова площа',floor:'#d6cebb',stone:'#b96846',trim:'#873e29',light:'255,222,157',street:'Контрактова площа'},
+ {xy:[6000,0],meters:1200,dwell:26,ambience:.56,style:'mosaic',tracks:[1,-1],platformY:325,name:'Тараса Шевченка',floor:'#bfcbd1',stone:'#4e798c',trim:'#193d55',light:'180,228,255',street:'вул. Межигірська'}
 ]
-const next=(s,d)=>(s+d+stations.length)%stations.length
-const trains=stations.flatMap((_,s)=>[{dir:1,t:13,s},{dir:-1,t:0,s}])
-const portals=[-400,0,400],cars=[-1156,0,1156]
+const names=stations.map(s=>s.name)
 let station=0,zone='platform',ride=null,car=0,objects=[],bounds,seat=null,walk=0
 let player={x:0,y:95},cam={...player},money=80,tickets=0,transfer=null
 let platformObjects,gateEffect=null
@@ -17,9 +15,9 @@ function enter(place,x,y){
   add('escalator',100,y,146,100)
  }
  if(zone==='platform'){
-  bounds=[1750,218];access(0)
+  bounds=[platformWidth,218];access(0)
   for(let side of [-1,1]){
-   for(let x=300;x<1600;x+=240){
+   for(let x=300;x<3050;x+=240){
     for(let y of [-94,94])add('column',side*x,y,52,48)
     add('bench',side*x,0,112,36)
    }
@@ -40,37 +38,17 @@ function enter(place,x,y){
  }else if(zone==='street'){
   streetLayout(add)
  }else{
-  bounds=[560,84]
-  for(let [a,b] of benchSpans)for(let y of [-65,65])add('cushion',(a+b)/2-720,y,b-a,28)
-  for(let x of [-310,-93,90,307])add('pole',x,0,9,9)
+  bounds=[544,84]
+  for(let [a,b] of spans)for(let y of [-64,64])add('cushion',(a+b)/2,y,b-a,28)
+  for(let x of [-270,0,270])for(let y of [-24,24])add('pole',x,y,8,8)
+  for(let side of [-1,1]){
+   if(car===side*2312)add('cab',side*512,0,114,174)
+   else for(let y of [-54,54])add('box',side*488,y,46,26)
+  }
  }
 }
 function blocked(x,y){
  return (zone==="street"?x< -937||x>6937:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
-}
-function doorsOpen(t){return t.t<DWELL}
-const dwellEnd=DWELL+CLOSING,cycle=dwellEnd+RIDE
-function updateTrain(t,dt){
- const before=t.t
- t.t+=dt
- const here=ride===t||(!ride&&zone==='platform'&&station===t.s)
- if(here&&before<DWELL&&t.t>=DWELL){soundscape.door(t,false);closeChime();showToast('Обережно, двері зачиняються!')}
- if(ride===t&&before<dwellEnd&&t.t>=dwellEnd){
-  soundscape.announce("next",next(t.s,t.dir))
-  showToast('Наступна станція — '+names[next(t.s,t.dir)])
- }
- if(t.t>=cycle){
-  t.s=next(t.s,t.dir);t.t-=cycle
-  if(ride===t||(!ride&&zone==="platform"&&station===t.s))soundscape.door(t,true)
-  if(ride===t){station=t.s;state.trips++;showToast('Станція «'+names[station]+'». Двері відчиняються!');chime()}
-  else if(!ride&&zone==='platform'&&station===t.s){chime();showToast('Прибув поїзд · Колія '+(t.dir>0?1:2))}
- }
-}
-function offset(t,s){
- if(t.t<=dwellEnd)return t.s===s?0:Infinity
- let u=(t.t-dwellEnd)/RIDE,dist=30000*(3*u*u-2*u*u*u)
- if(t.s===s)return t.dir*dist
- return next(t.s,t.dir)===s?t.dir*(dist-30000):Infinity
 }
 function travel(label,place,x,y,duration=.32,target=station){
  return [label,()=>{transfer={left:duration,duration,place,x,y,target}}]
@@ -82,11 +60,11 @@ function interaction(){
  if(zone==='platform'||ride){
   for(let t of trains){
    if(ride?ride!==t||y*t.dir<4:-y*t.dir<159)continue
-   if(t.s!==station||!doorsOpen(t))continue
+   if(t.s!==station||!doorsOpen(t)||(!ride&&terminal(t.s,t.dir)))continue
    for(let c of ride?[car]:cars)for(let d of portals){
     if(Math.abs(x-d-(ride?0:c))>42)continue
     if(ride)return ['Вийти на платформу',()=>{ride=null;enter('platform',c+d,-175*t.dir)}]
-    return ['У вагон · '+stations[next(station,t.dir)].name,()=>{ride=t;car=c;enter('car',d,20*t.dir)}]
+    return ['У вагон · '+names[t.leg.to],()=>{ride=t;car=c;enter('car',d,20*t.dir)}]
    }
   }
  }
@@ -99,8 +77,8 @@ function interaction(){
   }]
  }
  if(ride){
-  const free=seats.filter((s,i)=>!occupied.has(i)).map(s=>({x:s.x-720,y:(s.y-495)*-ride.dir})).sort((a,b)=>dist(x,y,a.x,a.y)-dist(x,y,b.x,b.y))[0]
-  if(dist(x,y,free.x,free.y)<58)return ['Сісти',()=>{seat=player;player=free;beep(370,.06)}]
+  const free=seats.filter(s=>!occupied(ride,car,s)).sort((a,b)=>dist(x,y,a.x,a.y)-dist(x,y,b.x,b.y))[0]
+    if(dist(x,y,free.x,free.y)<58)return ['Сісти',()=>{seat=player;player={...free};beep(370,.06)}]
  }
  const distanceTo=o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.w/2),Math.max(0,Math.abs(y-o.y)-o.h/2))
  for(let o of objects.filter(o=>["bench","entry","exit","machine","kiosk","stairs","escalator"].includes(o.type)).sort((a,b)=>distanceTo(a)-distanceTo(b))){
@@ -121,6 +99,3 @@ function interaction(){
   }
  }
 }
-enter('platform',0,165)
-
-const names=stations.map(s=>s.name)

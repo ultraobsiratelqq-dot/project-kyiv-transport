@@ -1,5 +1,5 @@
 // The same world coordinates are used for geometry, drawing, sound and exits.
-const entrances=[0,6000],crossings=[1200,2400,3600,4800]
+const entrances=stations.map(s=>s.xy[0]),crossings=[1200,2400,3600,4800]
 const shops=['КНИГАРНЯ','КАВ’ЯРНЯ','ПЕКАРНЯ','КВІТИ','МАЙСТЕРНЯ','ГАЛЕРЕЯ']
 const facades=['#c98e65','#729596','#c59b75','#a46751','#8c9da7','#cbab77']
 function streetLayout(add){
