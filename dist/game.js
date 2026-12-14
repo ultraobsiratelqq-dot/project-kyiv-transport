@@ -5,7 +5,7 @@ const doors=[320,720,1120], TRAIN={x:148,y:397,w:1144,h:196}, DWELL=22,CLOSING=3
 const p={x:330,y:327,aboard:false,seated:false,side:1,walk:0,vx:0,vy:0};
 const state={station:0,trainAt:0,from:0,to:1,phase:"open",time:DWELL,clock:0,trips:0,seat:null};
 const keys=new Set(), touch=new Set();
-let width=0,height=0,dpr=1,camera={x:720,y:390,zoom:1},last=performance.now(),paused=false,muted=true,audio=null,toastTime=0,frameTime=0,nearAction=null,footTime=0;
+let width=0,height=0,dpr=1,camera={x:720,y:390,zoom:1},last=performance.now(),paused=false,muted=false,audio=null,toastTime=0,frameTime=0,nearAction=null,footTime=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, dist=(a,b,x,y)=>Math.hypot(a-x,b-y);
 const colors=["#6f9cbb","#cc9065","#9a8fc2","#809e87","#738297","#b5965d","#a16f71"];
 const seats=[];
@@ -16,13 +16,13 @@ const npcs=Array.from({length:11},(_,i)=>({x:165+i*108+(i%3)*17,y:240+(i%3)*31,o
 function size(){width=cv.clientWidth;height=cv.clientHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(width*dpr);cv.height=Math.round(height*dpr);}
 addEventListener("resize",size);size();
 function showToast(str,sec=2.7){$("toast").textContent=str;$("toast").classList.add("show");toastTime=sec;}
-function beep(freq=700,dur=.1,delay=0,volume=.07){if(muted||!audio)return;try{const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+delay;osc.type="sine";osc.frequency.value=freq;gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.018);gain.gain.exponentialRampToValueAtTime(.001,t+dur);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+dur+.03);}catch(e){}}
+function beep(freq=700,dur=.1,delay=0,volume=.07){soundscape.tone(freq,dur,delay,volume)}
 function chime(){beep(740,.19);beep(960,.23,.22)}
 function closeChime(){for(let i=0;i<3;i++)beep(640,.16,i*.28)}
-function toggleSound(){muted=!muted;if(!muted){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();chime()}catch(e){muted=true;}}$("soundWave").setAttribute("d",muted?"m16 9 5 6m0-6-5 6":"M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12");$("sound").setAttribute("aria-label",muted?"Включить звук":"Выключить звук");}
+function toggleSound(){muted=!muted;soundscape.settings()}
 $("sound").addEventListener("click",toggleSound);
 const keyMap={w:"up",ц:"up",arrowup:"up",s:"down",ы:"down",arrowdown:"down",a:"left",ф:"left",arrowleft:"left",d:"right",в:"right",arrowright:"right"};
-addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(keyMap[k]||["e","у"," ","shift"].includes(k)){e.preventDefault();if(!paused){if((k==="e"||k==="у"||k===" ")&&!e.repeat)interact();if(keyMap[k])keys.add(keyMap[k]);if(k==="shift")keys.add("run");}}if(k==="escape")setHelp(!paused);});
+addEventListener("keydown",e=>{if(e.target.type==="range"&&e.key.startsWith("Arrow"))return;const k=e.key.toLowerCase();if(keyMap[k]||["e","у"," ","shift"].includes(k)){e.preventDefault();if(!paused){if((k==="e"||k==="у"||k===" ")&&!e.repeat)interact();if(keyMap[k])keys.add(keyMap[k]);if(k==="shift")keys.add("run");}}if(k==="escape")setHelp(!paused);});
 addEventListener("keyup",e=>{keys.delete(keyMap[e.key.toLowerCase()]);if(e.key==="Shift")keys.delete("run");});addEventListener("blur",()=>{keys.clear();touch.clear();});
 document.querySelectorAll("[data-move]").forEach(b=>{const k=b.dataset.move;function end(){touch.delete(k);b.classList.remove("active");}b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch.add(k);b.classList.add("active");});b.addEventListener("pointerup",end);b.addEventListener("pointercancel",end);b.addEventListener("lostpointercapture",end);});
 $("action").addEventListener("click",()=>interact());

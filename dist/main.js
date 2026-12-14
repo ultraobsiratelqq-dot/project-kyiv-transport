@@ -1,14 +1,14 @@
 function resetGame(street){
- station=0;ride=transfer=null;money=80;tickets=state.trips=state.clock=0
+ setRun(false);station=0;ride=transfer=null;money=80;tickets=state.trips=state.clock=0
  trains.forEach((t,i)=>{t.s=Math.floor(i/2);t.t=i%2?0:13})
- setHelp(false);enter(street?'street':'platform',0,street?-74:165)
+ setHelp(false);enter(street?'street':'platform',0,street?-76:165)
  showToast('Новая поездка')
 }
 $('reset').onclick=()=>resetGame(false)
 $('streetStart').onclick=()=>resetGame(true)
 function interact(){
  const action=interaction()
- if(action){action[1]();beep(460,.08)}
+ if(action){action[1]();if(!action[0].startsWith('Прикласти')&&!action[0].startsWith('Пройти'))beep(460,.08)}
 }
 function service(t){
  const phase=doorsOpen(t)?'open':t.t<dwellEnd?'closing':'ride'
@@ -22,22 +22,25 @@ function update(dt,elapsed=dt){
  for(const t of trains)updateTrain(t,elapsed)
  if(transfer){
   if((transfer.left-=elapsed)<=0){
-   enter(transfer.place,transfer.x,transfer.y);transfer=null
+   station=transfer.target;enter(transfer.place,transfer.x,transfer.y);transfer=null
+   if(zone==="platform")soundscape.announce("arr",station)
   }
   return
  }
  if(seat)return
  let x=+isDown('right')-isDown('left'),y=+isDown('down')-isDown('up')
- if(!x&&!y){walk=0;return}
- const speed=(isDown('run')?220:138)*dt/Math.hypot(x,y)
+ if(!x&&!y){walk=0;footTime=0;return}
+ const prev={...player}
+ const speed=((isDown('run')||running)?220:138)*dt/Math.hypot(x,y)
  if(!blocked(player.x+x*speed,player.y))player.x+=x*speed
  if(!blocked(player.x,player.y+y*speed))player.y+=y*speed
+ if(prev.x===player.x&&prev.y===player.y)return
  walk+=dt*13;if(y)p.side=Math.sign(y)
- if((footTime+=dt)>.32){footTime=0;beep(100,.045,0,.014)}
+ if(footTime<=0){footTime=(isDown('run')||running)?.235:.37;soundscape.step((isDown('run')||running))}footTime-=dt
 }
 function contextHUD(info){
  const action=interaction(),outside=zone==='street'||zone==='hall'
- let hint=zone==='street'?'Підійдіть до входу М':zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':'Посадка біля відчинених дверей'
+ let hint=zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':'Посадка біля відчинених дверей'
  $('interaction').querySelector('span').textContent=action?action[0]:hint
  $('interaction').classList.toggle('ready',!!action)
  $('action').classList.toggle('ready',!!action)
@@ -49,10 +52,12 @@ function contextHUD(info){
  document.querySelector('.location').classList.toggle('outside',outside)
  $('travel').style.display=ride?'flex':'none'
  if(!ride&&!outside)$('direction').textContent='Колія '+(info.dir>0?1:2)+' · '+names[next(station,info.dir)]
+ if(zone==='street')return streetHUD()
  if(outside)$('direction').textContent=zone==='street'?stations[station].street:'Разовий квиток · 8 ₴'
 }
 function draw(dt){
- const z=clamp(Math.min(width/1150,height/730),.78,1.75)
+ soundscape.update()
+ const z=camera.zoom=clamp(Math.min(width/1150,height/730),.78,1.75)
  let focus=ride||trains.find(t=>t.dir===(player.y<0?1:-1)&&(t.t<dwellEnd?t.s:next(t.s,t.dir))===station)
  let y=player.y
  if(zone==='platform')y*=height/z>650?.44:.86
@@ -96,3 +101,11 @@ function train(t,x,y){
  c.save();c.translate(x,y);c.scale(1,-t.dir);c.translate(-720,-495)
  drawTrain(0,service(t));c.restore()
 }
+
+let running=false
+function setRun(on){
+ running=on
+ $('sprint').setAttribute('aria-pressed',String(on))
+ $('sprint').textContent=on?'Шаг':'Бег'
+}
+$('sprint').onclick=()=>setRun(!running)

@@ -38,17 +38,7 @@ function enter(place,x,y){
   for(let x=-200;x<=200;x+=100)add('pass',x,0,76,15)
   add('exit',0,434,286,42)
  }else if(zone==='street'){
-  bounds=[1050,480]
-  add('entry',0,-232,480,214)
-  for(let side of [-1,1]){
-   for(let x of [355,635,915]){
-    add('tree',side*x,-170,94,90)
-    add('tree',side*x,315,94,90)
-    add('bench',side*x,130,112,36)
-    add('lamp',side*(x-76),130,24,24)
-   }
-   add('flowers',side*520,-12,248,62)
-  }
+  streetLayout(add)
  }else{
   bounds=[560,84]
   for(let [a,b] of benchSpans)for(let y of [-65,65])add('cushion',(a+b)/2-720,y,b-a,28)
@@ -56,7 +46,7 @@ function enter(place,x,y){
  }
 }
 function blocked(x,y){
- return Math.abs(x)>bounds[0]-13||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
+ return (zone==="street"?x< -937||x>6937:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
 }
 function doorsOpen(t){return t.t<DWELL}
 const dwellEnd=DWELL+CLOSING,cycle=dwellEnd+RIDE
@@ -64,10 +54,14 @@ function updateTrain(t,dt){
  const before=t.t
  t.t+=dt
  const here=ride===t||(!ride&&zone==='platform'&&station===t.s)
- if(here&&before<DWELL&&t.t>=DWELL){closeChime();showToast('Обережно, двері зачиняються!')}
- if(ride===t&&before<dwellEnd&&t.t>=dwellEnd)showToast('Наступна станція — '+names[next(t.s,t.dir)])
+ if(here&&before<DWELL&&t.t>=DWELL){soundscape.door(t,false);closeChime();showToast('Обережно, двері зачиняються!')}
+ if(ride===t&&before<dwellEnd&&t.t>=dwellEnd){
+  soundscape.announce("next",next(t.s,t.dir))
+  showToast('Наступна станція — '+names[next(t.s,t.dir)])
+ }
  if(t.t>=cycle){
   t.s=next(t.s,t.dir);t.t-=cycle
+  if(ride===t||(!ride&&zone==="platform"&&station===t.s))soundscape.door(t,true)
   if(ride===t){station=t.s;state.trips++;showToast('Станція «'+names[station]+'». Двері відчиняються!');chime()}
   else if(!ride&&zone==='platform'&&station===t.s){chime();showToast('Прибув поїзд · Колія '+(t.dir>0?1:2))}
  }
@@ -78,8 +72,8 @@ function offset(t,s){
  if(t.s===s)return t.dir*dist
  return next(t.s,t.dir)===s?t.dir*(dist-30000):Infinity
 }
-function travel(label,place,x,y,duration=.32){
- return [label,()=>{transfer={left:duration,duration,place,x,y}}]
+function travel(label,place,x,y,duration=.32,target=station){
+ return [label,()=>{transfer={left:duration,duration,place,x,y,target}}]
 }
 function interaction(){
  if(transfer||paused)return
@@ -99,9 +93,9 @@ function interaction(){
  if(zone==='hall'&&Math.abs(x)<248&&Math.abs(y)<80&&Math.abs(x-Math.round(x/100)*100)<34){
   const out=y<0
   return [out?'Пройти до виходу':'Прикласти квиток',()=>{
-   if(!out&&!tickets)return showToast('Купіть квиток у касі або терміналі')
+   if(!out&&!tickets)return soundscape.gate(false),showToast('Купіть квиток у касі або терміналі')
    if(!out)tickets--
-   chime();player.y=out?66:-66;gateEffect={x:Math.round(x/100)*100,until:state.clock+.65}
+   soundscape.gate(true);player.y=out?66:-66;gateEffect={x:Math.round(x/100)*100,until:state.clock+.65}
   }]
  }
  if(ride){
@@ -114,8 +108,8 @@ function interaction(){
   if(distanceTo(o)>53)break
   switch(o.type){
    case 'seat':case 'bench':return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y}}]
-   case 'entry':if(y>-125&&Math.abs(x)<163)return travel('Увійти в метро','hall',0,345);break
-   case 'exit':return travel('Вийти в місто','street',0,-66)
+   case 'entry':if(y>-125&&Math.abs(x-o.x)<163)return travel('Увійти · '+names[o.id],'hall',0,345,.32,o.id);break
+   case 'exit':return travel('Вийти в місто','street',entrances[station],-76)
    case 'machine':case 'kiosk':return ['Купити квиток · 8 ₴',()=>{
     if(money<8)return showToast('Недостатньо коштів')
     money-=8;tickets++;chime();showToast('Квиток придбано')
