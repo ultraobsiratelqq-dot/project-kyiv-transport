@@ -14,6 +14,7 @@ function alighting(t,s){
 }
 function drawScene(){
  viewX=cam.x
+ if(insideCity())return drawInterior()
  if(!ride){
   room()
   if(zone==='platform')for(const t of trains){drawTrainAt(t,station);alighting(t,station)}
@@ -64,7 +65,7 @@ function updateHUD(){
  $('timerFill').style.background=$('liveDot').style.background=$('countdown').style.color=warn?'#ffb964':moving||!t?'#73ceff':'#71efbc'
  $('station').textContent=names[station]
  $('direction').textContent=moving&&r.kind==='turn'?'Оборот за станцією':info.end?'Кінцева станція':'Наступна · '+names[station+dir]
- $('clock').textContent=new Date(28800000+state.clock*1000).toISOString().slice(11,16)
+ $('clock').textContent=new Date(daySeconds*1000).toISOString().slice(11,16)
  const pos=zone==="street"?cityPosition()/lastStop:(station+(moving&&r.kind==='run'?dir*t.distance/r.m:0))/(stations.length-1)
  $('routeProgress').style.width=pos*100+'%'
  $('routeTrain').style.left='calc('+pos*100+'% - '+pos*21+'px)'

@@ -1,5 +1,5 @@
 function resetGame(street){
- soundscape.reset();setRun(false);selected=null;station=0;ride=transfer=null;money=Math.max(80,stations.length*8);tickets=state.trips=state.clock=0
+ clearStreet();goal=venue=null;daySeconds=28800;floorNo=1;soundscape.reset();setRun(false);selected=null;station=0;ride=transfer=null;money=Math.max(80,stations.length*8);tickets=state.trips=state.clock=0
  resetDispatch()
  setHelp(false);enter(street?'street':'platform',street?entrances[0][0]:-135,street?0:-171)
  showToast('Нова поїздка')
@@ -13,42 +13,53 @@ function interact(){
 function update(dt,elapsed=dt){
  if(paused)return
  if((toastTime-=elapsed)<=0)$('toast').classList.remove('show')
+ daySeconds=(daySeconds+elapsed*settings44.rate)%86400
  state.clock+=elapsed
  const delta=elapsed
  while(elapsed>0){const step=Math.min(.1,elapsed);for(const t of trains)updateTrain(t,step);elapsed-=step}
  if(transfer){
   if((transfer.left-=delta)<=0){
+   if('venue' in transfer){
+    venue=transfer.venue;floorNo=transfer.next;roofTime=transfer.sound==='door'?state.clock:-1
+    if(venue===goal)goal=null
+   }
    station=transfer.target;enter(transfer.place,transfer.x,transfer.y);transfer=null
    if(zone==="platform")soundscape.announce("arr",station)
   }
   return
  }
- if(zone==='street')streamCity()
- if(seat||mapPanel.open)return
+ if(zone==='street'){streamCity();advanceStreet(dt)}
+ if(seat||mapPanel.open||$("liftPanel").open)return
  let x=+isDown('right')-isDown('left'),y=+isDown('down')-isDown('up')
  if(!x&&!y){walk=0;footTime=0;return}
  const prev={...player}
  const speed=((isDown('run')||running)?220:138)*dt/Math.hypot(x,y)
- if(!blocked(player.x+x*speed,player.y))player.x+=x*speed
- if(!blocked(player.x,player.y+y*speed))player.y+=y*speed
+ const clear=(x,y)=>!blocked(x,y)&&(zone!=="street"||!motors.some(a=>nearBody(a,x,y)))
+ if(clear(player.x+x*speed,player.y))player.x+=x*speed
+ if(clear(player.x,player.y+y*speed))player.y+=y*speed
  if(prev.x===player.x&&prev.y===player.y)return
  walk+=dt*13;if(y)p.side=Math.sign(y)
  if(footTime<=0){footTime=(isDown('run')||running)?.235:.37;soundscape.step((isDown('run')||running))}footTime-=dt
 }
 function contextHUD(info){
- const action=interaction(),outside=zone==='street'||zone==='hall'
- let hint=zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':info.end?(station===0?'Посадка на колії 1 ↑':'Посадка на колії 2 ↓'):'Посадка біля відчинених дверей'
+ const action=interaction(),outside=zone==='street'||zone==='hall'||insideCity()
+ let hint=insideCity()?(floorNo===1?'↓  Вихід на вулицю':'↑  Ліфт і сходи'):zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':info.end?(station===0?'Посадка на колії 1 ↑':'Посадка на колії 2 ↓'):'Посадка біля відчинених дверей'
  $('interaction').querySelector('span').textContent=action?action[0]:routeAdvice()||hint
  $('interaction').classList.toggle('ready',!!action)
  $('action').classList.toggle('ready',!!action)
  $('action').hidden=!action
  $('actionLabel').textContent=action?action[0].split(' · ')[0]:''
  $('interaction').querySelector('kbd').hidden=!action
- $('placeType').textContent=({hall:'Вестибюль',street:'Вулиця',platform:'Платформа',car:'Вагон'})[zone]+(seat?' · Сидите':'')
+ $('placeType').textContent=({inside:'Поверх '+floorNo,hall:'Вестибюль',street:'Вулиця',platform:'Платформа',car:'Вагон'})[zone]+(seat?' · Сидите':'')
  $('task').textContent='Квитки: '+tickets+'   ·   '+money+' ₴'+(state.trips?'   ·   Поїздок: '+state.trips:'')
  document.querySelector('.location').classList.toggle('outside',outside)
  $('travel').style.display=ride?'flex':'none'
  if(!ride&&!outside)$('direction').textContent='Колія '+(info.dir>0?1:2)+' · '+info.dest
+ if(insideCity()){
+  $('station').textContent=venue.name
+  $('direction').textContent=statusOf(venue)
+  return
+ }
  if(zone==='street')return streetHUD()
  if(outside)$('direction').textContent=zone==='street'?stations[station].street:'Разовий квиток · 8 ₴'
 }
@@ -59,6 +70,10 @@ function draw(dt){
  viewX=cam.x
  let y=player.y
  if(zone==='platform')y*=height/z>650?.44:.86
+ if(insideCity()){
+  const edge=Math.max(bounds[1]-height/z*.32,0)
+  y=clamp(y,-edge,edge)
+ }
  if(ride)y*=.25
  cam.x=lerp(cam.x,player.x,1-Math.exp(-dt*8))
  cam.y=lerp(cam.y,y,1-Math.exp(-dt*8))

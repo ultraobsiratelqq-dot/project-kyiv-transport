@@ -1,0 +1,239 @@
+// Compact game locations. Hours are simulation data.
+const places=[
+ [1,'АТБ','market',0,24,'#245799'],[3,'Під’їзд · Мінський масив','home',0,24,'#487167'],
+ [6,'Сільпо','market',7,23,'#cd582c'],[11,'Кава на Оболоні','coffee',7,21,'#38654d'],
+ [16,'Магазин техніки','tech',9,21,'#254771'],[18,'Аптека','pharmacy',0,24,'#087864'],
+ [23,'Під’їзд · Поділ','home',0,24,'#8e5641'],[27,'Подільська кав’ярня','coffee',7,22,'#864632'],
+ [30,'Книгарня','books',9,20,'#4e4569'],[36,"McDonald's",'burger',7,23,'#ae2724'],
+ [39,'Кава на площі','coffee',8,22,'#724568'],[43,'Аптека','pharmacy',8,22,'#197566'],
+ [45,'Під’їзд · Печерськ','home',0,24,'#545d70'],[50,'Сільпо','market',7,23,'#be5728'],
+ [53,'Ocean Plaza','mall',10,22,'#075184']
+].map(([row,name,kind,open,close,color],key)=>{
+ const mall=kind==='mall',x=spine(row)+(mall?-453:510),y=row*600
+ return {row,name,kind,open,close,color,key,x,y,id:district(y),door:y-(mall?61:73),floors:mall||kind==='home'?3:1}
+})
+const byRow=new Map(places.map(v=>[v.row,v]))
+const settings44={rate:60,traffic:2,people:2,light:2}
+let daySeconds=8*3600,venue=null,floorNo=1,goal=null,roofTime=-1
+const dayHour=()=>daySeconds/3600
+const rush=()=>dayHour()>=7&&dayHour()<10||dayHour()>=17&&dayHour()<20
+const darkness=()=>clamp((.02-Math.cos((dayHour()-13)*Math.PI/12))*2.3+.38,0,1)
+const isOpen=v=>dayHour()>=v.open&&dayHour()<v.close
+const two=n=>String(n).padStart(2,'0')
+const hours=v=>v.close===24?'Цілодобово':two(v.open)+':00 – '+two(v.close)+':00'
+const statusOf=v=>(isOpen(v)?'Відчинено':'Зачинено')+' · '+hours(v)
+const insideCity=()=>zone==='inside'
+const preferences=$('urbanOptions')
+for(const [key,label,values] of [
+ ['rate','Швидкість часу',[1,15,30,60,120,300]],['traffic','Автомобілі',[0,1,2,3]],['people','Пішоходи',[0,1,2,3]],['light','Освітлення й тіні',[0,1,2]]
+]){
+ const el=document.createElement('select')
+ for(const n of values)el.add(new Option(key==='rate'?'× '+n:['Мінімум','Низько','Звичайно','Високо'][n],n))
+ const row=document.createElement('label');row.textContent=label;row.append(el);preferences.append(row)
+ try{const saved=localStorage.getItem('city.'+key);if(saved!==null&&values.includes(+saved))settings44[key]=+saved}catch{}
+ el.value=settings44[key];el.onchange=()=>{settings44[key]=+el.value;try{localStorage.setItem('city.'+key,el.value)}catch{}}
+}
+function listPlaces(){
+ const list=$('places');list.replaceChildren()
+ for(const v of places){
+  const btn=document.createElement('button')
+  btn.innerHTML='<span>'+v.name+'<small>'+names[v.id]+' · '+statusOf(v)+'</small></span><b>→</b>'
+  btn.onclick=()=>{goal=v;selected=v.id;hudAt=-1;mapPanel.close();showToast(v.name+' · '+statusOf(v))}
+  list.append(btn)
+ }
+}
+function doorTravel(label,place,x,y,id,v,next=1,sound='door'){
+ return [label,()=>{
+  soundscape.urban(sound)
+  transfer={place,x,y,target:id,venue:v,next,left:.42,duration:.42,sound}
+ }]
+}
+function buildingAction(){
+ const {x,y}=player
+ if(zone==='street'){
+  const v=byRow.get(rowId(y))
+  if(v&&Math.abs(v.x-x)<69&&y>=v.door&&y<=v.door+95){
+   if(!isOpen(v))return ['Зачинено · '+hours(v),()=>showToast(v.name+' · '+hours(v))]
+   return doorTravel('Увійти · '+v.name,'inside',0,venueSize(v)[1]-74,v.id,v)
+  }
+ }
+ if(!insideCity())return
+ const v=venue
+ if(floorNo===1&&Math.abs(x)<82&&y>bounds[1]-100)return doorTravel('Вийти на вулицю','street',v.x,v.door+42,v.id,null)
+ const nearest=objects.filter(o=>['chair','lift','flight','flat','shopdoor'].includes(o.type)).sort((a,b)=>dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y))[0]
+ if(!nearest||Math.abs(x-nearest.x)>nearest.w/2+48||Math.abs(y-nearest.y)>nearest.h/2+55)return
+ const o=nearest
+ if(o.type==='chair')return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y};p.side=o.face||1}]
+ if(o.type==='flat')return ['Квартира · Зачинено',()=>showToast('Приватне помешкання · Зачинено')]
+ if(o.type==='lift')return ['Ліфт · Обрати поверх',()=>{keys.clear();touch.clear();$('liftPanel').showModal();for(const b of $('liftPanel').querySelectorAll('[data-floor]'))b.disabled=+b.dataset.floor===floorNo}]
+ if(o.type==='flight')return changeFloor(o.to,o.x,v.kind==='mall'?'Ескалатор':'Сходи')
+}
+function changeFloor(to,x,label){
+ return doorTravel(label+' · '+to+' поверх','inside',x,-bounds[1]+177,station,venue,to,label==='Ліфт'?'lift':'steps')
+}
+$('liftPanel').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ $('liftPanel').close()
+ if(b.dataset.floor)changeFloor(+b.dataset.floor,0,'Ліфт')[1]()
+}
+function venueSize(v){
+ return ({mall:[820,586],home:[350,304],coffee:[395,315],market:[620,433],burger:[525,390]})[v.kind]||[450,355]
+}
+function interiorLayout(add){
+ bounds=venueSize(venue)
+ const [w,h]=bounds,k=venue.kind
+ function table(x,y){
+  add('table',x,y,78,58)
+  for(const d of [-1,1])add('chair',x,y+53*d,34,32,{face:-d})
+ }
+ if(venue.floors>1){
+  add('lift',0,-h+55,130,94)
+  for(const sign of [-1,1])if(floorNo+sign>=1&&floorNo+sign<=3)add('flight',sign*188,-h+66,136,116,{to:floorNo+sign})
+ }
+ if(k==='home'){
+  add('mail',-w+40,128,66,134)
+  for(const side of [-1,1])add('flat',side*(w-33),-40,60,109)
+  add('bench',171,164,112,36);add('plant',-151,208,42,42)
+ }else if(k==='mall'){
+  for(const side of [-1,1]){
+   const x=side*563
+   add('glass',x,-387,473,16)
+   add('glass',x,349,473,16)
+   for(const y of [-277,239])add('glass',side*331,y,16,211)
+   if(floorNo===3){
+    add('desk',x,-269,308,70)
+    for(const i of [-1,1])table(x+i*102,105)
+   }else{
+    for(const i of [-1,1])add('rack',x+i*115,-163,88,228,{style:floorNo===1?'tech':'books'})
+    add('desk',x,211,182,64)
+   }
+   for(const y of [-331,330])add('bench',side*192,y,112,36)
+   add('plant',side*286,362,49,49)
+   add('screen',side*502,-492,193,96)
+  }
+  add('fountain',0,0,309,146)
+ }else if(k==='coffee'||k==='burger'){
+  add('desk',0,-h+99,k==='coffee'?368:526,77)
+  for(const side of [-1,1]){
+   table(side*(w-134),40)
+   if(k==='burger'){add('terminal',side*143,-93,54,57);table(side*171,176)}
+   else {add('plant',side*(w-54),h-56,48,48);add('bench',side*176,208,112,36)}
+  }
+  if(k==='coffee')table(0,40)
+ }else{
+  const market=k==='market'
+  for(let x=-w+115;x<w-72;x+=160)add('cold',x,-h+57,143,76,{style:k})
+  for(const side of [-1,1]){
+   for(let j=0;j<(market?3:2);j++)add('rack',side*(147+j*165),-43,78,market?345:216,{style:k})
+   add('desk',side*234,h-128,192,60)
+  }
+ }
+}
+function interiorFixture(o){
+ const {type,w,h,x,y}=o,a=-w/2,b=-h/2,v=venue,k=v.kind
+ c.save();c.translate(x,y)
+ if(settings44.light)rr(a+5,b+8,w,h,7,'#10223245')
+ switch(type){
+ case 'table':
+  rr(a,b,w,h,10,'#925636','#562f21',3);rr(a+4,b+4,w-8,h-8,8,'#daac76')
+  for(let i of [-1,1]){ellipse(i*16,2,10,10,'#fff2d6');ellipse(i*16,2,6,6,'#604334')}
+  break
+ case 'chair':rr(a,b,w,h,7,v.color,ink,2);rect(a,b+(o.face>0?0:26),w,6,gold);break
+ case 'plant':
+  ellipse(0,0,22,22,'#a97453');for(let i=0;i<8;i++){c.rotate(.785);ellipse(0,10,8,17,i%2?'#356f58':'#6aa064')}break
+ case 'glass':rr(a,b,w,h,3,'#5092a3',ink,2);rect(a+3,b+3,w-6,h-6,'#b5e5ea');break
+ case 'mail':
+ case 'cold':
+ case 'rack':{
+  rr(a,b,w,h,4,type==='cold'?'#d9faff':'#534739',ink,2)
+  const cell=type==='mail'?24:o.style==='books'?10:17
+  for(let j=5;j<h-12;j+=25)for(let i=5;i<w-cell+2;i+=cell){
+   const palette=type==='mail'?['#bccad1']:o.style==='pharmacy'?['white','#70dfbb','#b6dce2']:o.style==='tech'?['#122c43','#426478','#608b9b']:['#ffc651','#ca463e','#84b06e','#fff4dc','#52a0b7']
+   rect(a+i,b+j,cell-2,20,palette[Math.floor(Math.abs(Math.cos(i*j+x))*50)%palette.length])
+   rect(a+i+2,b+j+5,cell-6,4,type==='mail'?ink:'#ffffff9c')
+  }
+  if(type==='cold'){rect(a,b,w,h,'#8edcff38');rect(a,b,w,5,'#f3ffff')}
+  break
+ }
+ case 'desk':
+  rr(a,b,w,h,8,v.color,ink,3);rect(a+5,b+6,w-10,h-13,'#dcba88')
+  for(let i=0;i<(w>300?3:1);i++){
+   const u=w>300?i*112-112:0
+   person(u,b-17,v.color,0,0,false,1)
+   rr(u-26,-19,52,30,4,ink);rect(u-20,-14,40,16,'#7bc6c2');rect(u-8,13,16,7,ink)
+  }
+  plaque(0,b-54,Math.min(w,190),k==='coffee'?'БАР':k==='burger'||k==='mall'&&floorNo===3?'ЗАМОВЛЕННЯ':'КАСА',v.color)
+  break
+ case 'terminal':rr(a,b,w,h,6,'#fff3da',ink,3);rect(-20,-23,40,38,v.color);center('M',0,-5,24,gold);break
+ case 'lift':case 'flat':case 'flight':{
+  const lift=type==='lift',stairs=type==='flight'
+  rr(a,b,w,h,5,ink,steel,4)
+  if(stairs){
+   for(let j=0;j<10;j++)rect(a+10,b+6+j*10+(k==='mall'?state.clock*38%10:0),w-20,7,'#93a9af')
+   plaque(0,5,120,(o.to>floorNo?'↑  ':'↓  ')+o.to+' поверх')
+  }else{
+   const gap=lift&&$('liftPanel').open?31:2
+   for(let d of [-1,1])rect(d<0?a+3:gap,b+4,w/2-gap-3,h-8,lift?'#90a4ae':'#91634a')
+   plaque(0,0,lift?112:57,lift?'ЛІФТ   '+floorNo:'№ '+(floorNo*2-(x<0?1:0)))
+  }break
+ }
+ case 'screen':gallery.display(v.id,x<0?1:3,0,0,w,true);break
+ case 'fountain':
+  for(let i=0;i<3;i++)ellipse(0,0,155-8*i,73-7*i,['#295877','#b4eff2','#168bb1'][i])
+  for(let j=0;j<16;j++){const u=Math.sin(j*21+state.clock*.5)*112,z=Math.cos(j*16+state.clock*.4)*36;ellipse(u,z,9,4,j%2?gold:'#77e9ed');ellipse(u+9,z,3,5,'#e3faff')}
+  glow(0,0,179,'102,218,255');break
+ default:fixture(o,stations[v.id],'inside')
+ }
+ c.restore()
+}
+function drawInterior(){
+ const [w,h]=bounds,v=venue,k=v.kind,wood=['home','coffee','books'].includes(k)
+ rr(-w-12,-h-12,2*w+24,2*h+24,13,v.color,ink,5)
+ rect(-w,-h,2*w,2*h,wood?'#ae7958':k==='mall'?'#a7c7d2':'#dfd9c7')
+ const tile=wood?32:62
+ for(let y=-h;y<h;y+=tile)for(let x=-w;x<w;x+=wood?128:tile){
+  rect(x,y,Math.min(w-x,wood?126:tile-1),Math.min(h-y,tile-1),Math.cos(x*y)>0?'#ffffff30':'#142d3712')
+ }
+ if(k==='mall'){
+  for(const side of [-1,1]){
+   rect(side*278-3,-h,6,h*2,'#effdff')
+   const names=[['ЕЛЕКТРОНІКА','ТЕХНІКА'],['КНИГИ','КАНЦЕЛЯРІЯ'],['КАВ’ЯРНЯ','ФУДКОРТ']]
+   plaque(side*565,-385,241,names[floorNo-1][+(side>0)],v.color)
+   plaque(side*337,27,135,floorNo===3?(side>0?'Їжа  →':'←  Кава'):side>0?'Магазин  →':'←  Магазин',ink)
+  }
+  for(const d of [-1,1]){
+   for(let j=0;j<6;j++)rect(-152+j*52,d*405,44,5,'#f3f5e8')
+   for(const x of [-281,281]){ellipse(x,d*407,10,10,'#fdfde9');glow(x,d*407,74,'255,249,199')}
+  }
+  center('O C E A N    P L A Z A',0,388,20,'#285474')
+  plaque(0,-242,316,'↑  Ліфт   ·   Ескалатори',v.color)
+  plaque(0,235,287,floorNo===1?'↓  Вихід  ·  Либідська':'Вихід на 1 поверсі',v.color)
+ }else if(k==='coffee'||k==='burger'){
+  rect(-w,-h,w*2,36,v.color)
+  for(let i=-2;i<=2;i++)rect(i*136-57,-h+8,114,17,gold)
+  gallery.display(v.id,2,-w+81,-h+92,119,true)
+  gallery.display(v.id,1,w-81,-h+92,119)
+ }else if(k==='home')plaque(0,-56,185,'Поверх '+floorNo,v.color)
+ if(settings44.light)for(let d of [-1,1])for(let f of [-1,1])glow(d*w*.55,f*h*.55,Math.min(280,h*.7),wood?'255,202,115':'255,255,225')
+ for(const o of objects)if(Math.abs(o.x-cam.x)<width/camera.zoom/2+o.w/2+90)interiorFixture(o)
+ if(floorNo===1){
+  rect(-79,h-11,158,24,ink);const gap=Math.abs(player.x)<108&&player.y>h-129?54:2
+  for(let d of [-1,1])rect(d<0?-78:gap,h-10,78-gap,17,'#88bdcf')
+  plaque(0,h-31,142,'↓  Вихід',v.color)
+ }
+ indoorPeople()
+ const fade=clamp(1-(state.clock-roofTime)/.52,0,1)
+ if(fade){c.save();c.globalAlpha=fade;rect(-w,-h,2*w,2*h,'#445765');for(let i=-w;i<w;i+=28)rect(i,-h,4,2*h,'#667b83');c.restore()}
+}
+function indoorPeople(){
+ if(!settings44.people||venue.kind==='home')return
+ const mall=venue.kind==='mall',cafe=['coffee','burger'].includes(venue.kind)
+ for(const side of [-1,1]){
+  const n=side+2,travel=Math.sin(state.clock*.44+n)
+  if(mall){
+   person(side*223,travel*241,colors[n],0,state.clock*10,false,Math.sign(Math.cos(state.clock*.44+n)))
+   person(side*564,travel*122,colors[n+1],0,state.clock*9,false,1)
+  }else if(cafe)person(side*78,travel*91,colors[n],0,state.clock*9,false,1)
+  else person(side*60,travel*190,colors[n],0,state.clock*9,false,1)
+ }
+}

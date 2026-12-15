@@ -17,27 +17,29 @@ function streetLayout(add){
  for(let row=Math.max(0,loadedRow-3);row<=Math.min(lastRow,loadedRow+3);row++){
   const y=row*600,id=district(y),s=stations[id],x=spine(row),near=y===s.xy[1]
   if(row>=36)centralBlock(add,row,x,y,id)
+  streetExtras(add,row,x,y,id,near)
+  const v=byRow.get(row)
   if(near){
    add('entry',x+486,y-156,480,214,{id})
-   add('landmark',x-453,y-186,452,250,{id})
+   add(v?'venue':'landmark',x-453,y-186,452,250,{id,i:v?.key})
    add('bench',x-358,y+58,112,36)
    add('lamp',x-250,y+55,24,24)
    add('flowers',x-556,y+62,174,48)
   }else{
-   add('building',x+510,y-238,430,330,{i:row+1})
-   if(row<36||row%3!==0)add('building',x-477,y-245,482,314,{i:row+4})
+   add(v?'venue':'building',x+510,y-187,430,228,{id,i:v?v.key:row+1})
+   if(row%3!==0||turns.includes(y)&&row<36)add('building',x-477,y-193,482,210,{i:row+4})
    add('bench',x-399,y+62,112,36)
-   if(row<36||!turns.includes(y))add('flowers',x+487,y+55,210,48)
+   if(!turns.includes(y))add('flowers',x+487,y+55,210,48)
   }
   for(const d of [-1,1]){
    add('tree',x+815*d,y-160,90,90)
-   add('lamp',x+d*780,y+49,22,22)
+   if(!(near&&d<0))add('lamp',x+d*780,y+49,22,22)
    if(id===6&&d>0){add('quay',x+877,y-13,14,600);continue}
    if(row<lastRow&&spine(row+1)!==x){
     const target=spine(row+1)
     if(d===Math.sign(target-x))continue
    }
-   for(let j=0;j<3;j++)add('building',x+d*(1200+600*j),y-226,546,320,{i:row+j})
+   for(let j=0;j<3;j++)add('building',x+d*(1200+600*j),y-183,546,234,{i:row+j})
   }
  }
 }
@@ -79,6 +81,7 @@ function streetBase(){
    plaque(x-425,y+12,232,stations[id].street,accent)
   }
   if(row>=36)centralRoad(row,x,y)
+  roadside(row,x,y)
   if(id===6){
    rect(x+877,y-313,2200,600,'#427e99')
    for(let i=0;i<12;i++)rect(x+900+55*Math.sin(i+state.clock),y-290+i*50,244,3,'#86bdcc')
@@ -139,12 +142,12 @@ function cityPosition(){
 function streetHUD(){
  const id=district(player.y),s=stations[id]
  $('station').textContent=s.name
- $('direction').textContent=s.street
+ const v=byRow.get(rowId(player.y));$('direction').textContent=v&&Math.abs(player.x-v.x)<245&&Math.abs(player.y-v.door)<196?statusOf(v):s.street
 }
 function streetHint(){
  const {x,y}=player
  const dest=selected??(station===lastStop?0:lastStop)
- const [tx,ty]=entrances[dest]
+ const [tx,ty]=goal?[goal.x,goal.y]:entrances[dest]
  let ax=tx,ay=ty
  if(Math.abs(y-ty)>14){
   const down=y<ty
@@ -156,5 +159,5 @@ function streetHint(){
  }
  const delta=ax-x
  const arrow=Math.abs(delta)>34?(delta>0?'→':'←'):(ty>y?'↓':'↑')
- return arrow+'  '+names[dest]
+ return arrow+'  '+(goal?.name||names[dest])
 }

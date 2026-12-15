@@ -138,10 +138,7 @@ function roadSegment(row){
 }
 function centralBlock(add,row,x,y,id){
  const road=roadSegment(row)
- add('light',x+48,y+64,20,38,{i:row})
- add('light',x+287,y+320,20,38,{i:row+14})
- if(row%3===0&&y!==stations[id].xy[1])add('promenade',x-479,y-229,446,260)
- if(row%2)add('wallAd',x-617,y+52,118,55,{id})
+ if(row%2&&y!==stations[id].xy[1])add('wallAd',x-617,y+52,118,55,{id})
  if(row===38)for(let k=0;k<6;k++)add('tree',x-844+k*110,y-50,46,46)
 }
 function centralRoad(row,x,y){

@@ -1,0 +1,64 @@
+// Pool limited to four nearby engines. Reuse emitters, release one-shots.
+function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
+ const room=gain(bus),street=gain(bus),voices=gain(bus),send=gain(room),echo=roomResponse(ctx,2.1,.033)
+ const direct=gain(room,.76),wet=gain(room)
+ direct.connect(echo);echo.connect(wet)
+ const stepper=gain(direct),trees=gain(street)
+ source(noise,filter(stepper,660),true,.8);osc(gain(stepper,.12),93,'triangle')
+ const murmur=filter(voices,510,'bandpass')
+ source(noise,murmur,true,.67);source(noise,filter(trees,1750,'bandpass'),true,.82)
+ source(noise,filter(gain(street,.1),229),true,.38)
+ source(noise,filter(gain(direct,.08),390),true,.7)
+ const cars=Array.from({length:4},()=>{
+  const pan=ctx.createStereoPanner();pan.connect(street)
+  const out=gain(pan),engine=osc(gain(out,.14),74,'triangle'),tires=gain(out)
+  source(noise,filter(tires,1180,'bandpass'),true,.69)
+  return {pan,out,engine,tires}
+ })
+ let next=0,horn=0,beat=0,note=0,was=false,check=0
+ function effect(key){
+  if(key==='lift'){tone(792,.6,0,.13,792,direct);tone(528,.7,.21,.11,528,direct)}
+  else if(key==='steps'){burst(800,.85,.39,0,direct)}
+  else {burst(1100,.38,.26,.01,bus);tone(222,.14,.27,.12,80,bus)}
+ }
+ function tick(){
+  const outside=zone==='street',inside=insideCity(),time=state.clock
+  if(!outside&&!inside&&!was)return
+  if(ctx.currentTime<check)return
+  check=ctx.currentTime+.048
+  was=outside||inside
+  level(room.gain,inside?1:0,.23);level(street.gain,outside?1:inside?.055:0,.24)
+  const kind=inside?venue.kind:''
+  level(voices.gain,inside?(kind==='home'?.008:.038):outside?Math.min(.051,walkers.length*.003):0,.29)
+  level(murmur.frequency,510+95*Math.sin(time*4))
+  level(wet.gain,kind==='mall'?.61:kind==='home'?.41:kind==='coffee'?.09:.22)
+  level(stepper.gain,kind==='mall'?.45/(1+Math.pow(Math.hypot(Math.abs(player.x)-188,player.y+bounds[1]-66)/181,2)):0)
+  if(paused)return
+  if(outside){
+   const foliage=objects.filter(o=>o.type==='tree').reduce((d,o)=>Math.min(d,dist(player.x,player.y,o.x,o.y)),900)
+   level(trees.gain,(.13+.055*Math.sin(time*2))/(1+(foliage/327)**2))
+   const nearest=motors.map(a=>[a,dist(player.x,player.y,a.x,a.y)]).filter(p=>p[1]<890).sort((a,b)=>a[1]-b[1])
+   cars.forEach(({pan,out,engine,tires},i)=>{
+    const [a,d]=nearest[i]||[]
+    if(!a){level(out.gain,0);return}
+    const k=a.speed/155
+    level(out.gain,(.22+.42*k)/(1+(d/235)**2),.12)
+    level(pan.pan,clamp((a.x-player.x)/363,-.95,.95));level(engine.frequency,47+12*a.kind+k*77)
+    level(tires.gain,.04+k*.27)
+    if(d<455&&time>horn&&a.blocked>2.7){
+     for(const f of [360,448])tone(f,.28,0,.069,f,out)
+     horn=time+14
+    }
+   })
+  }else if(inside&&time>next){
+   if(['market','mall','tech','pharmacy'].includes(kind))tone(970,.105,0,.028,970,direct)
+   next=time+4+Math.random()*5
+  }
+  if(kind==='coffee'&&time>=beat){
+   const f=[293.66,349.23,440,523.25,392,329.63,261.63,329.63][note%8]*(venue.id===2?1.12:1)
+   tone(f,.83,0,.041,f,direct);if(note%2===0)tone(f/2,1.3,0,.029,f/2,direct)
+   note++;beat=time+.51
+  }
+ }
+ return {effect,tick}
+}

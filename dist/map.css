@@ -24,3 +24,15 @@
 #mapPanel header{position:sticky;top:-16px;z-index:3;background:#102433}
 #mapList b{flex-shrink:0}
 @media(max-width:500px){#mapPanel header{top:-10px}#mapPanel button{padding:5px}#mapList small{font-size:11px}}
+
+#urbanOptions,#liftPanel,#placeList{border:1px solid #41647c;border-radius:12px;padding:12px;margin:12px 0;background:#112836;color:white}
+#urbanOptions label,#places button{display:flex;justify-content:space-between;align-items:center;margin:5px 0;font-size:14px}
+#urbanOptions select,#liftPanel button{background:#234458;color:white;border:1px solid #54778a;border-radius:8px;padding:8px}
+#places button,#liftPanel button{display:block;width:100%;margin:7px 0;text-align:left}
+#places button{display:flex;border-bottom:1px solid #355263}
+#places small{display:block;margin-top:3px;color:#a6c5d4}
+#places b,summary{color:#7fd9ff;cursor:pointer}
+#liftPanel{margin:auto;min-width:240px;padding:18px}
+#liftPanel h2{margin:0 0 12px}
+#liftPanel button:disabled{opacity:.48}
+#liftPanel::backdrop{background:#04121cbf}

@@ -3,6 +3,7 @@ let player={x:0,y:95},cam={...player},money=Math.max(80,stations.length*8),ticke
 let gateEffect=null
 function enter(place,x,y){
 
+ if(zone==='street'&&place!=='street')clearStreet()
  zone=place;seat=null;player={x,y};cam={x,y};objects=[]
  function add(type,x,y,w,h,extra={}){objects.push({type,x,y,w,h,...extra})}
  function access(y){
@@ -24,6 +25,7 @@ function enter(place,x,y){
   for(let x=-200;x<=200;x+=100)add('pass',x,0,76,15)
   if(station>=8)centralHall(station,add)
   add('exit',0,434,286,42)
+ }else if(zone==='inside'){interiorLayout(add)
  }else if(zone==='street'){
   streetLayout(add)
  }else{
@@ -43,8 +45,9 @@ function travel(label,place,x,y,duration=.32,target=station){
  return [label,()=>{transfer={left:duration,duration,place,x,y,target}}]
 }
 function interaction(){
- if(transfer||paused||mapPanel.open)return
+ if(transfer||paused||mapPanel.open||$("liftPanel").open)return
  if(seat)return ['Встати',()=>{player=seat;seat=null}]
+ const local=buildingAction();if(local)return local
  const {x,y}=player
  if(zone==='platform'||ride){
   for(let t of trains){

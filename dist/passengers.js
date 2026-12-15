@@ -62,7 +62,7 @@ function crowd(s,dir){
  const info=boardInfo(s,dir)
  if(info.end)return
  for(const r of passengers(s,dir)){
-  const age=89-info.eta-r.id*1.65
+  const age=(rush()?114:darkness()>.5?48:89)-info.eta-r.id*1.65
   if(age<0)continue
   const path=platformPath(r,dir)
   const [x,y]=onPath(path,age)

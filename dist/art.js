@@ -16,9 +16,9 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
  if(street){
   streetBase()
   for(const o of items)if(Math.abs(o.y-cam.y)<height/camera.zoom/2+360&&Math.abs(o.x-cam.x)<width/camera.zoom/2+o.w/2+90){
-   c.save();c.translate(o.x,o.y);fixture(o,stations[o.id??station],area);c.restore()
+   c.save();c.translate(o.x,o.y);if(!extraFixture(o,s))fixture(o,stations[o.id??station],area);c.restore()
   }
-  return
+  drawStreetLife();return
  }
  const left=Math.max(-w,Math.floor((viewX-width/camera.zoom/2-90)/40)*40)
  const right=Math.min(w,viewX+width/camera.zoom/2+90)
@@ -104,7 +104,7 @@ function fixture({type,w,h,x,y,i},s,area){
  case 'landmark':landmark(s.id);break
  case 'building':
   building(w,h,i)
-  if(h>290&&w>340)gallery.display(district(y),i%4,0,-94,210,i%3===0)
+  if(h>196&&w>340)gallery.display(district(y),i%4,0,-h/2+39,129,i%3===0)
   break
  case 'wayfinding':
   plaque(0,0,w,x===0?'Тараса Шевченка   →':x===6000?'←   Контрактова площа':'←  М2   •   Поділ   •   М2  →','#115583')
@@ -179,6 +179,6 @@ function fixture({type,w,h,x,y,i},s,area){
    const r=type==='tree'?23:7
    ellipse(Math.sin(i*3.1)*w*.41,Math.cos(i*13)*h*.38,r,r,['#315b46','#407353','#588952',type==='tree'?'#86a653':'#fa995b'][i%4])
   }break
- case 'lamp':ellipse(0,0,16,16,ink);ellipse(0,0,11,11,'#ffedac');glow(0,0,87,'255,224,145')
+ case 'lamp':ellipse(0,0,16,16,ink);ellipse(0,0,11,11,steel)
  }
 }

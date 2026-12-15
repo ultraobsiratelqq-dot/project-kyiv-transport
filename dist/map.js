@@ -3,13 +3,13 @@ const mapPanel=$('mapPanel')
 const mapNodes=stations.map((s,i)=>{
  const b=document.createElement('button')
  b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+' — зачинено':'')+'</small></span><em></em>'
- b.onclick=()=>{selected=i;hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}
+ b.onclick=()=>{goal=null;selected=i;hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}
  $('mapList').append(b)
  return b
 })
 function showMap(){
  if(paused)return
- mapPanel.showModal();keys.clear();touch.clear();refreshMap(positionM2);mapNodes[Math.round(positionM2)].scrollIntoView({block:"center"})
+ listPlaces();mapPanel.showModal();keys.clear();touch.clear();refreshMap(positionM2);mapPanel.scrollTop=0
 }
 function refreshMap(pos){
  positionM2=pos
@@ -23,7 +23,7 @@ function refreshMap(pos){
  })
 }
 $('mapClose').onclick=()=>mapPanel.close()
-$('cancelRoute').onclick=()=>{selected=null;hudAt=-1;mapPanel.close()}
+$('cancelRoute').onclick=()=>{goal=null;selected=null;hudAt=-1;mapPanel.close()}
 const bar=document.querySelector('.route')
 bar.tabIndex=0;bar.role='button';bar.title='Схема лінії та вибір станції'
 bar.onclick=showMap

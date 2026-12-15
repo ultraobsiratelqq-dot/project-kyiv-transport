@@ -1,6 +1,6 @@
 // Direct signal, short room response, long tunnel response, cutoff, low cut.
 const acousticZones={
- street:[1,0,0,7900,120],hall:[.89,.25,.045,4900,210],
+ inside:[.93,.19,.05,4800,170],street:[1,0,0,7900,120],hall:[.89,.25,.045,4900,210],
  escalator:[.71,.12,.48,4300,225],platform:[.84,.31,.14,4100,260],
  car:[.96,.07,0,5400,180],tunnel:[.91,.1,.13,3650,165]
 }

@@ -1,7 +1,7 @@
 // Web Audio. All buffers are bundled, including the Ukrainian PA voice.
 const soundscape=(()=>{
  let ctx,master,env,pa,speakers,railBus,hallBus,townBus,escalatorPan,noise,wind,escalator,city,rumble
- let roomNoise,bed,hiss,nextBird=0
+ let urbanAudio;let roomNoise,bed,hiss,nextBird=0
  const buffers={},levels=[.78,.74,.96,1,1,1],engines=new Map()
  const level=(p,v,t=.055)=>p.setTargetAtTime(v,ctx.currentTime,t)
  function gain(to,v=0){
@@ -118,7 +118,7 @@ const soundscape=(()=>{
  function step(fast){
   if(!ctx||muted)return
   const strength=(fast?1.38:1)*(.87+Math.random()*.25)
-  burst(zone==='street'?2050:1280,.14,.29*strength)
+  burst(zone==='street'?(Math.abs(player.x-spine(rowId(player.y)))<80?2400:1850):insideCity()?venue.kind==='coffee'?760:1620:1280,.14,.29*strength)
   burst(430,.2,.29*strength,.036)
   tone(152,.105,.006,.12*strength,62)
  }
@@ -149,14 +149,16 @@ const soundscape=(()=>{
  function update(){
   if(!ctx||document.hidden)return
   speakers.tick()
+  if(!urbanAudio&&(zone==='street'||insideCity()))urbanAudio=makeCityAudio(ctx,townBus,noise,source,filter,osc,gain,level,tone,burst)
+  urbanAudio?.tick()
   const street=zone==='street',platform=zone==='platform',time=state.clock
   const id=street?district(player.y):station
-  level(roomNoise.gain,street||ride?0:.058);level(bed.frequency,(street?[540,890,1640,360,600,1080,2250,740,490,1380,835,270]:[410,930,510,660,460,735,1000,345,572,705,355,855])[id%12]+34*Math.sin(time*(.51+id/16)))
-  level(hiss.gain,street||ride?0:.013+.008*Math.sin(time*.7+id))
-  level(wind.gain,street||ride?0:stations[station].ambience)
-  level(city.gain,street?.145+.026*Math.sin(time*.6):0)
+  level(roomNoise.gain,street||ride||insideCity()?0:.058);level(bed.frequency,(street?[540,890,1640,360,600,1080,2250,740,490,1380,835,270]:[410,930,510,660,460,735,1000,345,572,705,355,855])[id%12]+34*Math.sin(time*(.51+id/16)))
+  level(hiss.gain,street||ride||insideCity()?0:.013+.008*Math.sin(time*.7+id))
+  level(wind.gain,street||ride||insideCity()?0:stations[station].ambience)
+  level(city.gain,street?.118+.022*Math.sin(time*.6):insideCity()?.018:0,.23)
   level(rumble.frequency,[190,270,120,350,230,285,156,322,186,218,162,315][id%12]+85*Math.sin(time*.66))
-  if(street&&!paused&&time>nextBird){
+  if(street&&darkness()<.7&&!paused&&time>nextBird){
    nextBird=time+[5,9,2,11,7,5,4,8,7,5,4,9][id%12]+Math.random()*5
    const nearest=Math.min(...objects.filter(o=>o.type==="tree").map(o=>Math.hypot(o.x-player.x,o.y-player.y)))
    const volume=.036*falloff(nearest,370)
@@ -183,5 +185,5 @@ const soundscape=(()=>{
    level(e.squeak.frequency,m.brake+v*760+Math.sin(time*25)*8)
   }
  }
- return {settings,update,step,tone,gate,door,announce,reset:()=>speakers?.reset(),warning:()=>{for(let i=0;i<3;i++)tone(640,.16,i*.28,.07,640,railBus)}}
+ return {urban:key=>urbanAudio?.effect(key),settings,update,step,tone,gate,door,announce,reset:()=>speakers?.reset(),warning:()=>{for(let i=0;i<3;i++)tone(640,.16,i*.28,.07,640,railBus)}}
 })()
