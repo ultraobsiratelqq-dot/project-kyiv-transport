@@ -51,8 +51,8 @@ function interaction(){
    if(t.s!==station||!doorsOpen(t)||(!ride&&terminal(t.s,t.dir)))continue
    for(let c of ride?[car]:cars)for(let d of portals){
     if(Math.abs(x-d-(ride?0:c))>42)continue
-    if(ride)return ['Вийти на платформу',()=>{ride=null;enter('platform',c+d,-175*t.dir)}]
-    return ['У вагон · '+names[t.leg.to],()=>{ride=t;car=c;enter('car',d,20*t.dir)}]
+    if(ride)return ['Вийти на платформу',()=>{const old=cam;ride=null;enter('platform',c+d,-175*t.dir);cam={x:old.x+c,y:old.y-stations[station].platformY*t.dir}}]
+    return ['У вагон · '+names[t.leg.to],()=>{const old=cam;ride=t;car=c;enter('car',d,20*t.dir);cam={x:old.x-c,y:old.y+stations[station].platformY*t.dir}}]
    }
   }
  }

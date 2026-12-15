@@ -1,5 +1,6 @@
 let viewX=0
 function drawTrainAt(t,s){
+ warmStock(t,s)
  const dx=offset(t,s)
  for(const x of cars){
   if(Math.abs(x+dx-viewX)>width/camera.zoom/2+595)continue

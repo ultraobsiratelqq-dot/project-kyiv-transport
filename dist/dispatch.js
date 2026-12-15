@@ -18,7 +18,7 @@ for(const dir of [1,-1]){
  }
 }
 const period=route.reduce((n,r)=>n+r.duration,0)
-const trains=Array.from({length:Math.round(period/150)},(_,id)=>({id}))
+const trains=dispatchFleet(Math.round(period/150)).map((model,id)=>({id,model}))
 const locks=new Map()
 function entryKeys(r){return r.kind==='run'?r.blocks.slice(0,2):r.blocks}
 function reserve(t,index){
@@ -35,7 +35,7 @@ function resetDispatch(){
   let elapsed=3+t.id*period/trains.length,i=0
   while(elapsed>=route[i].duration)elapsed-=route[i++].duration
   if(!reserve(t,i))throw Error('Недостатній інтервал руху')
-  t.swaps=new Set();t.party=null;t.t=elapsed;motion(t)
+  t.cut=null;t.swaps=new Set();t.party=null;t.t=elapsed;motion(t)
  }
 }
 function profile(time,duration,length,ramp){

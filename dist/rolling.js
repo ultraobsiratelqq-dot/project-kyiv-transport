@@ -20,7 +20,7 @@ function cab(side,front){
  if(front)person(495,0,'#1f3554',0,0,true,1)
  c.restore()
 }
-function carriage(t,cx){
+function legacyCar(t,cx){
  const end=Math.abs(cx)===2312
  rect(-582,-24,1164,48,'#182630')
  rr(-573,-98,1146,196,22,'#05699c','#081c2e',3)
@@ -96,12 +96,13 @@ function platformDisplay(x,y,info){
 function lineMap(t){
  const end=terminal(t.s,t.dir),nextStop=end?t.s:t.s+t.dir
  const target=t.leg.kind==='turn'?'Оборот поїзда':end?'Кінцева станція':'Наступна · '+names[nextStop]
- rr(-229,-203,458,90,10,'#102633','#638094',2)
- center('М2    /    Вагон '+(cars.indexOf(car)+1)+'     •     '+target,0,-184,14,'#ffdc8c')
+ const paper=[2,4].includes(t.model.id)
+ rr(-229,-203,458,90,10,paper?'#f0eada':'#102633','#638094',2)
+ center('М2 · Тип №'+t.model.id+' · Вагон '+(cars.indexOf(car)+1)+'     •     '+target,0,-184,14,paper?'#123e64':'#ffdc8c')
  line(-197,-159,197,-159,'#24a2ec',5)
  names.forEach((name,i)=>{
   const x=-197+394*i/7
-  ellipse(x,-159,6,6,t.s===i?'#82ffcb':nextStop===i?gold:'white')
-  center(i+1,x,-136,13)
+  ellipse(x,-159,6,6,t.s===i?'#82ffcb':nextStop===i?gold:paper?'#446076':'white')
+  center(i+1,x,-136,13,paper?ink:"white")
  })
 }

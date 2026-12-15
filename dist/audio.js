@@ -74,14 +74,19 @@ const soundscape=(()=>{
   rumble=filter(gain(city,1.3),220);source(noise,rumble,true,.75)
   escalatorPan=ctx.createStereoPanner();escalatorPan.connect(hallBus);escalator=gain(escalatorPan);source(noise,filter(escalator,460),true,.91)
   osc(gain(escalator,.14),93,'triangle')
+  const chain=gain(escalator,.16)
+  source(noise,filter(chain,1160,'bandpass'),true,.68)
+  osc(gain(chain.gain,.075),5.25)
+  const deep=roomResponse(ctx,2.52,.041)
+  escalatorPan.connect(deep);deep.connect(gain(hallBus,.19))
   for(const t of [0,1]){
    const pan=ctx.createStereoPanner();pan.connect(railBus);const bus=gain(pan),motor=gain(bus),brake=gain(bus),rolling=gain(bus)
-   const drive=osc(motor,60,'triangle'),wheels=source(buffers.rolling,rolling,true)
+   const overtone=gain(motor),harmonic=osc(overtone,120),drive=osc(motor,60,'triangle'),wheels=source(buffers.rolling,rolling,true)
    source(noise,filter(gain(bus,.26),680),true)
    const squeak=osc(gain(brake,.15),1200)
    source(noise,filter(brake,1860,'bandpass'),true)
-   const tunnel=gain(bus);source(noise,filter(tunnel,310),true)
-   engines.set(t,{pan,tunnel,bus,motor,brake,rolling,drive,wheels,squeak})
+   const tunnel=gain(bus);osc(gain(tunnel,.085),48);source(noise,filter(tunnel,310),true)
+   engines.set(t,{harmonic,overtone,pan,tunnel,bus,motor,brake,rolling,drive,wheels,squeak})
   }
   settings()
  }
@@ -134,10 +139,10 @@ const soundscape=(()=>{
   if(!ctx||muted)return
   const nearest=Math.min(...cars.flatMap(a=>portals.map(d=>Math.abs(player.x-a-d))))
   const d=ride?Math.hypot(nearest,90-player.y*t.dir):Math.hypot(nearest,player.y+t.dir*225)
-  const v=falloff(d,340)
-  source(buffers.doors,gain(railBus,v*.8),false,opening?1.12:.9,0)
-  burst(1500,.52,.2*v,.02,railBus)
-  burst(480,.18,.7*v,opening?1:1.4,railBus)
+  const v=falloff(d,340),m=t.model.sound
+  source(buffers.doors,gain(railBus,v*.8),false,m.door*(opening?1.12:.9),0)
+  burst(m.door*1500,.52,.2*v,.02,railBus)
+  burst(m.door*480,.18,.7*v,opening?1:1.4,railBus)
   if(opening)announce('arr',t.s)
  }
  function update(){
@@ -158,21 +163,23 @@ const soundscape=(()=>{
   }
   if(!street)nextBird=time+1
   const d=Math.hypot(player.x-100,player.y+(platform?0:310))
-  level(escalatorPan.pan,clamp((100-player.x)/400,-.85,.85));level(escalator.gain,platform||zone==='hall'?.51*falloff(d,167)*(.9+.1*Math.sin(time*32)):0)
+  level(escalatorPan.pan,clamp((100-player.x)/400,-.85,.85));level(escalator.gain,platform||zone==='hall'?.37*falloff(d,167)+.18*escalatorField():0,.18)
   const local=ride?[ride]:zone==='platform'?trains.filter(t=>Math.abs(offset(t,station)-player.x)<6400).sort((a,b)=>proximity(b)-proximity(a)):[]
   for(const [slot,e] of engines){
    const t=local[slot]
-   if(!t){level(e.bus.gain,0);continue}
-   const v=t.speed/15
+   if(!t){if(e.live)level(e.bus.gain,0);e.live=false;continue}e.live=true
+   const v=t.speed/15,m=t.model.sound
    const braking=t.braking?Math.sin(Math.PI*Math.min(1,v)):.0
    level(e.pan.pan,ride?0:clamp((offset(t,station)-player.x)/3400,-.8,.8));level(e.bus.gain,proximity(t)*(paused?0:.17+.53*Math.min(1,v*3)))
-   level(e.drive.frequency,54+v*205)
-   level(e.tunnel.gain,ride===t?v*.62:0)
+   level(e.drive.frequency,m.base+v*m.rise)
+   level(e.harmonic.frequency,(m.base+v*m.rise)*[0,2,3,4,1.5,2.5][t.model.id])
+   level(e.overtone.gain,[0,.24,.14,.27,.39,.2][t.model.id])
+   level(e.tunnel.gain,ride===t?v*.62+tunnelField()*.19:0)
    level(e.motor.gain,.04+v*(!t.braking?.15:.07))
-   level(e.wheels.playbackRate,.44+v*.85)
+   level(e.wheels.playbackRate,(.44+v*.85)*m.wheel)
    level(e.rolling.gain,v*(.76+.14*Math.cos(t.distance*2*Math.PI/12)))
    level(e.brake.gain,braking*.48)
-   level(e.squeak.frequency,940+v*760+Math.sin(time*25)*8)
+   level(e.squeak.frequency,m.brake+v*760+Math.sin(time*25)*8)
   }
  }
  return {settings,update,step,tone,gate,door,announce,reset:()=>speakers?.reset(),warning:()=>{for(let i=0;i<3;i++)tone(640,.16,i*.28,.07,640,railBus)}}

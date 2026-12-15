@@ -78,6 +78,7 @@ function alight(t,r){
  const age=t.t-1.6-(r.id%4)*.35
  const [px,py]=onPath(path,Math.max(0,age))
  if(py===-dir*68)return
+ if((ride!==t||car!==cx)&&Math.abs(py-dy)<92)return
  passenger(r,px,py,dir,age>0,age<=0&&!standing)
 }
 function drawRiders(t,cx){
@@ -96,6 +97,7 @@ function drawRiders(t,cx){
     ;[x,y]=onPath([path.at(-1),...inside],Math.max(0,age))
     moving=age>0&&(x!==place.x||y!==place.y)
   }
+  if((ride!==t||car!==cx)&&Math.abs(y)<92)continue
   passenger(r,x,y,dir,moving,!standing&&x===place.x&&y===place.y)
  }
 }

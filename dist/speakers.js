@@ -2,14 +2,9 @@
 function createSpeakers(ctx,pa,sample,gain,source,filter,level){
  const spatial=ctx.createStereoPanner(),volume=gain(spatial)
  const high=filter(volume,210,'highpass'),low=filter(high,5200)
- spatial.connect(pa)
- const wet=gain(pa,0),echo=ctx.createConvolver()
- const ir=ctx.createBuffer(2,Math.floor(ctx.sampleRate*.78),ctx.sampleRate)
- for(let channel=0;channel<2;channel++){
-  const data=ir.getChannelData(channel)
-  for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,3)
- }
- echo.buffer=ir;spatial.connect(echo);echo.connect(wet)
+ // Keep Chrome's filter chain awake through gaps between clips.
+ const anchor=ctx.createConstantSource();anchor.offset.value=1e-8;anchor.connect(low);anchor.start()
+ const space=voiceSpace(ctx,spatial,pa,gain,level,low,high)
  let active=null,busy=0,location='',due=0,trip=null,announced=false,reminded=false,finish=0
  const pools={escalator:['right','rail','kids','care','exit'],gate:['gate','ticket','rules'],hall:['rules','kids','order'],platform:['line','order','alert']}
  const indices={},random=(a,b)=>a+Math.random()*(b-a)
@@ -25,28 +20,38 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
  function position(){
   if(!active)return
   const p=active.point
-  const atSource=active.preview||active.zone===zone
-  level(volume.gain,atSource?(p ? .91*strength(p) : .97):0,.12)
-  level(spatial.pan,p?clamp((p[1]-player.x)/385,-.88,.88):0,.09)
+  const es=p?.[0]==='escalator'
+  const linked=es&&(zone==='hall'||zone==='platform')
+  const near=active.preview||active.zone===zone||linked
+  const dx=p?p[1]-player.x:0
+  const dy=p?(linked?(zone==='hall'?-310:0):p[2])-player.y:0
+  const dist=p?Math.hypot(dx,dy)/p[3]:0
+  space(dist,active.preview)
+  level(volume.gain,near?(p?.91/(1+dist*dist):.97):0,near?.115:.41)
+  level(spatial.pan,clamp(dx/385,-.88,.88),.12)
+ }
+ function fade(){
+  if(!active)return
+  const now=ctx.currentTime
+  active.fader.gain.setTargetAtTime(0,now,.014)
+  active.node.stop(now+.074)
  }
  function play(id,priority=1,point=null,preview=false){
   if(muted||!samples[id]||(!preview&&paused))return false
   const now=ctx.currentTime
-  if(active&&now<busy&&priority<=active.priority&&!preview)return false
+  if(!preview&&now<busy&&priority<=(active?.priority??1))return false
   const buf=sample(id)
-  if(active)active.node.stop()
-  const interior=zone==='car'||preview
-  level(low.frequency,interior?6200:3900,.02)
-  level(high.frequency,interior?125:290,.02)
-  level(wet.gain,interior?.055:.29,.02)
-  const node=source(buf,low,false,1,.08)
-  active={node,point,priority,zone,preview}
+  fade()
+  const fader=gain(low,1),node=source(buf,fader,false,1,.08)
+  node.onended=()=>{fader.disconnect();if(active?.node===node)active=null}
+  active={node,fader,point,priority,zone,preview}
   busy=now+buf.duration+.38
   position()
   return true
  }
  function announce(key,id,preview=false){
   const name=key+id
+  if(!preview&&key==='arr'&&active?.point?.[0]==='escalator'&&!ride)return false
   return play(name,preview?5:key==='warn'?4:key==='next'?3:2,null,preview)
  }
  function tick(){
@@ -54,10 +59,13 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
   if(paused)return
   const here=zone+'/'+station
   if(location!==here){
-   location=here;due=time+random(3,6)
-   if(active&&active.zone!==zone&&!active.preview){active.node.stop();active=null;busy=0}
+   location=here;due=time+(active?.point?.[0]==='escalator'?random(15,26):random(3,6))
   }
   position()
+  if(transfer?.duration===1.35&&!active&&!muted){
+   const n=indices.escalator??0
+   if(play(pools.escalator[n],1,points()[0]))indices.escalator=(n+1)%pools.escalator.length
+  }
   if(muted||zone==='street'){trip=null;return}
   if(ride){
    const t=ride,r=t.leg
@@ -100,7 +108,7 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
   }
  }
  function reset(){
-  if(active)active.node.stop()
+  fade()
   active=trip=null;location='';busy=0
  }
  return {announce,tick,reset}
