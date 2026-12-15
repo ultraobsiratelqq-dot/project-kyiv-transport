@@ -1,19 +1,22 @@
 // Every row leaves a continuous north-south pavement and a clear cross street.
 const entrances=stations.map(({xy:[x,y]})=>[x+486,y])
-const rowId=y=>clamp(Math.round(y/600),0,35)
+const cityEnd=stations[lastStop].xy[1],lastRow=cityEnd/600
+const rowId=y=>clamp(Math.round(y/600),0,lastRow)
 function district(y){
  let i=0
- while(i<7&&y>=(stations[i].xy[1]+stations[i+1].xy[1])/2)i++
+ while(i<lastStop&&y>=(stations[i].xy[1]+stations[i+1].xy[1])/2)i++
  return i
 }
 function spine(row){return stations[district(600*row)].xy[0]}
 const turns=stations.slice(1).map((s,i)=>Math.ceil((s.xy[1]+stations[i].xy[1])/1200)*600-600)
 let loadedRow=-99
 function streetLayout(add){
- bounds=[7400,22000]
+ bounds=[7400,cityEnd+1000]
  loadedRow=rowId(player.y)
- for(let row=Math.max(0,loadedRow-3);row<=Math.min(35,loadedRow+3);row++){
+ for(const row of roads.keys())if(Math.abs(row-loadedRow)>3)roads.delete(row)
+ for(let row=Math.max(0,loadedRow-3);row<=Math.min(lastRow,loadedRow+3);row++){
   const y=row*600,id=district(y),s=stations[id],x=spine(row),near=y===s.xy[1]
+  if(row>=36)centralBlock(add,row,x,y,id)
   if(near){
    add('entry',x+486,y-156,480,214,{id})
    add('landmark',x-453,y-186,452,250,{id})
@@ -22,15 +25,15 @@ function streetLayout(add){
    add('flowers',x-556,y+62,174,48)
   }else{
    add('building',x+510,y-238,430,330,{i:row+1})
-   add('building',x-477,y-245,482,314,{i:row+4})
+   if(row<36||row%3!==0)add('building',x-477,y-245,482,314,{i:row+4})
    add('bench',x-399,y+62,112,36)
-   add('flowers',x+487,y+55,210,48)
+   if(row<36||!turns.includes(y))add('flowers',x+487,y+55,210,48)
   }
   for(const d of [-1,1]){
    add('tree',x+815*d,y-160,90,90)
    add('lamp',x+d*780,y+49,22,22)
    if(id===6&&d>0){add('quay',x+877,y-13,14,600);continue}
-   if(row<35&&spine(row+1)!==x){
+   if(row<lastRow&&spine(row+1)!==x){
     const target=spine(row+1)
     if(d===Math.sign(target-x))continue
    }
@@ -50,7 +53,7 @@ function streetBase(){
  rect(left,top,right-left,bottom-top,'#9dacaa')
  for(let x=left;x<right;x+=36)for(let y=top;y<bottom;y+=36)
   rect(x,y,35,35,Math.cos(x+y*7)>0?'#bbc5c1':'#b6bfbb')
- for(let row=Math.max(0,loadedRow-3);row<=Math.min(35,loadedRow+3);row++){
+ for(let row=Math.max(0,loadedRow-3);row<=Math.min(lastRow,loadedRow+3);row++){
   const x=spine(row),y=row*600,id=district(y)
   rect(x+80,y-410,192,552,paint);rect(x+86,y-410,180,552,road)
   for(let k=-395;k<94;k+=78)rect(x+174,y+k,4,36,paint)
@@ -75,19 +78,21 @@ function streetBase(){
    for(let j=0;j<7;j++)rect(x-737+86*j,y+86,78,6,accent)
    plaque(x-425,y+12,232,stations[id].street,accent)
   }
+  if(row>=36)centralRoad(row,x,y)
   if(id===6){
    rect(x+877,y-313,2200,600,'#427e99')
    for(let i=0;i<12;i++)rect(x+900+55*Math.sin(i+state.clock),y-290+i*50,244,3,'#86bdcc')
   }
  }
- for(const x of [-2665,7215])rect(x,-415,15,21815,ink)
- for(const y of [-415,21400])rect(left,y,right-left,14,ink)
+ for(const x of [-2665,7215])rect(x,-415,15,cityEnd+815,ink)
+ for(const y of [-415,cityEnd+400])rect(left,y,right-left,14,ink)
 }
 function landmark(id){
  const s=stations[id]
  rr(-226,-125,452,250,10,s.trim)
  rr(-220,-119,440,238,8,s.floor)
- if(id===7){
+ if(id>=8)centralLandmark(id)
+ else if(id===7){
   for(const r of [101,85,66,44,28])ellipse(0,0,r,r,r===44?gold:r%2?'#9c8b78':'#eee5d3')
   for(let a=0;a<8;a++){c.rotate(Math.PI/4);rect(-4,37,8,50,'#f8eab9')}
   ellipse(0,0,18,18,'#30655a')
@@ -125,7 +130,7 @@ function landmark(id){
 function cityPosition(){
  const {x,y}=player
  let i=0
- while(i<6&&y>stations[i+1].xy[1])i++
+ while(i<lastStop-1&&y>stations[i+1].xy[1])i++
  const a=stations[i].xy,b=stations[i+1].xy
  const horizontal=Math.abs(b[0]-a[0])
  const walked=clamp(y-a[1],0,b[1]-a[1])+(y<turns[i]-55?0:y>turns[i]+55?horizontal:clamp((x-a[0])*Math.sign(b[0]-a[0]),0,horizontal))
@@ -138,7 +143,7 @@ function streetHUD(){
 }
 function streetHint(){
  const {x,y}=player
- const dest=selected??(station===7?0:7)
+ const dest=selected??(station===lastStop?0:lastStop)
  const [tx,ty]=entrances[dest]
  let ax=tx,ay=ty
  if(Math.abs(y-ty)>14){

@@ -30,7 +30,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
   rect(-w,-h,w*2,h*2,shade)
  }
  c.save();c.beginPath();c.rect(-w,-h,w*2,h*2);c.clip()
- const tile=street?26:station?56:44
+ const tile=[44,64,48,72][station-8]??(station?56:44)
  for(let y=-h;y<h;y+=tile)for(let x=Math.floor(left/tile)*tile;x<right;x+=tile){
   const n=Math.sin(x*13+y*7)
   rect(x,y,tile-1,tile-1,n<0?'#34435910':'#ffffff21')
@@ -52,6 +52,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
     for(let i of [-1,1])line(x,187,x+9*i,178,ink,3)
    }
    c.restore()
+   if(station>=8)centralWall(s,side,left,right)
    const info=boardInfo(station,-side)
    for(let x=-2880;x<=2880;x+=720){
     if(Math.abs(x-viewX)>width/camera.zoom/2+160)continue
@@ -65,14 +66,16 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
    }
 
   }
+  if(station>=8)for(const sign of [-1,1])for(let k=0;k<9;k++){const x=sign*(300+s.pitch*(k+.5));if(k!==0&&k!==3&&Math.abs(viewX-x)<width/camera.zoom/2+65&&Math.abs(x)<3000)centralLights(s,x)}
   for(let x of [-515,515,-1235,1235]){
-   plaque(x,-51,262,s.name.toUpperCase(),s.trim,'white',16)
+   plaque(x,-51,s.id===8?304:262,s.name.toUpperCase(),s.trim,'white',s.id===8?14:16)
    plaque(x,52,170,x<0?'Вихід    →':'←    Вихід',gold,ink)
   }
  }else{
   plaque(0,-423,388,s.name.toUpperCase(),s.trim,'white',19)
   for(const sign of [-1,1])plaque(440*sign,382,310,'↓   '+s.street,gold,ink)
   for(const side of [-1,1])gallery.display(station,side<0?2:3,side*350,-197,210,side===1)
+  if(interchanges[station])plaque(410,-346,318,'→   '+interchanges[station].line+' · '+interchanges[station].to+'   /   Зачинено',interchanges[station].color)
   plaque(0,-153,225,'↑   До поїздів   ·   М2','#115583')
   plaque(0,156,246,'Квитки   ·   8 ₴',s.trim)
   for(let side of [-1,1]){
@@ -95,6 +98,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
 function fixture({type,w,h,x,y,i},s,area){
  const a=-w/2,b=-h/2
  if(type!=='pass')rr(a+5,b+8,w,h,6,'#162a3945')
+ if(centralFixture(type,s,x,y,w,h,i))return
  switch(type){
  case 'quay':rect(a,b,w,h,'#42646b');rect(a,b,5,h,'#e8e2c6');for(let j=b;j<h/2;j+=40)rect(a,j,14,10,ink);break
  case 'landmark':landmark(s.id);break

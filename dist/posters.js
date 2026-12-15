@@ -95,7 +95,7 @@ const gallery=(()=>{
   return canvas
  }
  function display(id,slot,x,y,w,dynamic=false){
-  const pool=campaigns[id].filter(k=>posters[k])
+  const pool=campaigns[id%campaigns.length].filter(k=>posters[k])
   if(!pool.length)return
   const phase=dynamic?(state.clock+id*1.41+slot*.54)/12:0
   const turn=Math.floor(phase),a=pool[(slot+turn)%pool.length],b=pool[(slot+turn+1)%pool.length]

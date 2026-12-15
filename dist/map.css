@@ -20,3 +20,7 @@
 #mapPanel #cancelRoute{font-size:14px;color:#aedaf3}
 #mapPanel footer{font-size:13px;color:#bbceda;padding:6px}
 @media(max-width:500px){#mapPanel{padding:10px}#mapList button{font-size:14px;gap:8px}}
+
+#mapPanel header{position:sticky;top:-16px;z-index:3;background:#102433}
+#mapList b{flex-shrink:0}
+@media(max-width:500px){#mapPanel header{top:-10px}#mapPanel button{padding:5px}#mapList small{font-size:11px}}

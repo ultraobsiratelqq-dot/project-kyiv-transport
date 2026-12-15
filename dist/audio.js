@@ -37,6 +37,7 @@ const soundscape=(()=>{
  function source(buf,to,loop=false,rate=1,delay=0){
   const n=ctx.createBufferSource()
   n.buffer=buf;n.loop=loop;n.playbackRate.value=rate;n.connect(to)
+  if(!loop)n.addEventListener("ended",()=>n.disconnect(),{once:true})
   n.start(ctx.currentTime+delay);return n
  }
  function filter(to,hz,type='lowpass'){
@@ -105,7 +106,7 @@ const soundscape=(()=>{
   n.frequency.value=freq;n.frequency.exponentialRampToValueAtTime(end,t+duration)
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.008)
   g.gain.exponentialRampToValueAtTime(.0001,t+duration)
-  n.connect(g);n.start(t);n.stop(t+duration)
+  n.onended=()=>{n.disconnect();g.disconnect()};n.connect(g);n.start(t);n.stop(t+duration)
  }
  function burst(hz,length,volume,delay=0,to=env){
   const t=ctx.currentTime+delay,g=gain(to)
@@ -146,17 +147,17 @@ const soundscape=(()=>{
   if(opening)announce('arr',t.s)
  }
  function update(){
-  if(!ctx)return
+  if(!ctx||document.hidden)return
   speakers.tick()
   const street=zone==='street',platform=zone==='platform',time=state.clock
   const id=street?district(player.y):station
-  level(roomNoise.gain,street||ride?0:.058);level(bed.frequency,(street?[540,890,1640,360,600,1080,2250,740]:[410,930,510,660,460,735,1000,345])[id]+34*Math.sin(time*(.51+id/16)))
+  level(roomNoise.gain,street||ride?0:.058);level(bed.frequency,(street?[540,890,1640,360,600,1080,2250,740,490,1380,835,270]:[410,930,510,660,460,735,1000,345,572,705,355,855])[id%12]+34*Math.sin(time*(.51+id/16)))
   level(hiss.gain,street||ride?0:.013+.008*Math.sin(time*.7+id))
   level(wind.gain,street||ride?0:stations[station].ambience)
   level(city.gain,street?.145+.026*Math.sin(time*.6):0)
-  level(rumble.frequency,[190,270,120,350,230,285,156,322][id]+85*Math.sin(time*.66))
+  level(rumble.frequency,[190,270,120,350,230,285,156,322,186,218,162,315][id%12]+85*Math.sin(time*.66))
   if(street&&!paused&&time>nextBird){
-   nextBird=time+[5,9,2,11,7,5,4,8][id]+Math.random()*5
+   nextBird=time+[5,9,2,11,7,5,4,8,7,5,4,9][id%12]+Math.random()*5
    const nearest=Math.min(...objects.filter(o=>o.type==="tree").map(o=>Math.hypot(o.x-player.x,o.y-player.y)))
    const volume=.036*falloff(nearest,370)
    tone(2150,.16,0,volume,3200,townBus);tone(2890,.15,.19,volume,1920,townBus)

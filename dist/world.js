@@ -1,5 +1,5 @@
 let station=0,zone='platform',ride=null,car=0,objects=[],bounds,seat=null,walk=0
-let player={x:0,y:95},cam={...player},money=80,tickets=0,transfer=null
+let player={x:0,y:95},cam={...player},money=Math.max(80,stations.length*8),tickets=0,transfer=null
 let gateEffect=null
 function enter(place,x,y){
 
@@ -22,6 +22,7 @@ function enter(place,x,y){
   }
   for(let x=-250;x<=250;x+=100)add('gate',x,0,24,76)
   for(let x=-200;x<=200;x+=100)add('pass',x,0,76,15)
+  if(station>=8)centralHall(station,add)
   add('exit',0,434,286,42)
  }else if(zone==='street'){
   streetLayout(add)
@@ -36,7 +37,7 @@ function enter(place,x,y){
  }
 }
 function blocked(x,y){
- return (zone==="street"?x< -2650||x>7200||(y>17674&&y<19500&&x>5427)||y< -400||y>21385:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
+ return (zone==="street"?x< -2650||x>7200||(y>17674&&y<19500&&x>5427)||y< -400||y>cityEnd+385:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
 }
 function travel(label,place,x,y,duration=.32,target=station){
  return [label,()=>{transfer={left:duration,duration,place,x,y,target}}]

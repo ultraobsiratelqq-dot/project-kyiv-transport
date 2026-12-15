@@ -75,9 +75,9 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
     if(terminal(t.s,t.dir)){
      if(!finish&&t.t>3.7&&t.t<14&&play('last'))finish=1
      if(finish===1&&t.t>10&&t.t<17&&play('thanks'))finish=2
-    }else if(!announced&&t.t>4&&t.t<13)announced=play(t.dir>0?'route7':'route0')
+    }else if(!announced&&t.t>4&&t.t<13)announced=play(t.dir>0?'route'+lastStop:'route0')
    }else{
-    if(!announced&&t.t>6)announced=play(t.dir>0?'route7':'route0')
+    if(!announced&&t.t>6)announced=play(t.dir>0?'route'+lastStop:'route0')
     if(!reminded&&t.t>22&&t.t<52)reminded=play('lean')
    }
    return

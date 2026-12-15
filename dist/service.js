@@ -65,12 +65,12 @@ function updateHUD(){
  $('station').textContent=names[station]
  $('direction').textContent=moving&&r.kind==='turn'?'Оборот за станцією':info.end?'Кінцева станція':'Наступна · '+names[station+dir]
  $('clock').textContent=new Date(28800000+state.clock*1000).toISOString().slice(11,16)
- const pos=zone==="street"?cityPosition()/7:(station+(moving&&r.kind==='run'?dir*t.distance/r.m:0))/(stations.length-1)
+ const pos=zone==="street"?cityPosition()/lastStop:(station+(moving&&r.kind==='run'?dir*t.distance/r.m:0))/(stations.length-1)
  $('routeProgress').style.width=pos*100+'%'
  $('routeTrain').style.left='calc('+pos*100+'% - '+pos*21+'px)'
  $('speed').innerHTML=Math.round(ride?ride.speed*3.6:0)+' <small>км/год</small>'
  $('distance').innerHTML=Math.round(ride?ride.distance:0)+' <small>м</small>'
  document.body.classList.toggle('aboard',!!ride)
- refreshMap(pos*7);contextHUD(info)
+ refreshMap(pos*lastStop);contextHUD(info)
 }
 enter('platform',-135,-171)

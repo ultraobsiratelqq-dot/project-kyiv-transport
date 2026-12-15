@@ -113,19 +113,21 @@ function updateTrain(t,dt){
   }
  }else motion(t)
 }
+// An arrival belongs to a position on the cycle, independent of the listener.
+const cycleStart=[]
+let cycleTime=0
+for(const r of route){cycleStart.push(cycleTime);cycleTime+=r.duration}
+const arrivals=new Map(route.flatMap((r,i)=>r.kind==='stop'?[[r.blocks[0],cycleStart[i]]]:[]))
 function boardInfo(s,dir){
+ const arrival=arrivals.get(platformKey(s,dir))
  let eta=Infinity,at=null
  for(const t of trains){
   if(t.leg.kind==='stop'&&t.s===s&&t.dir===dir)at=t
-  let delay=t.leg.duration-t.t
-  for(let j=1;j<=route.length;j++){
-   const r=route[(t.index+j)%route.length]
-   if(r.kind==='stop'&&r.s===s&&r.dir===dir){eta=Math.min(eta,delay);break}
-   delay+=r.duration
-  }
+  const delta=arrival-cycleStart[t.index]-t.t
+  eta=Math.min(eta,delta>0?delta:delta+period)
  }
  const end=terminal(s,dir)
- return {at,eta,end,dir,dest:end?'Висадка':names[dir>0?7:0],signal:!!at&&!at.wait&&entryKeys(route[(at.index+1)%route.length]).every(k=>!locks.has(k)||locks.get(k)===at)}
+ return {at,eta,end,dir,dest:end?'Висадка':names[dir>0?lastStop:0],signal:!!at&&!at.wait&&entryKeys(route[(at.index+1)%route.length]).every(k=>!locks.has(k)||locks.get(k)===at)}
 }
 function timeText(seconds){
  const n=Math.ceil(Math.max(0,seconds-1e-7))

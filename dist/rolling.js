@@ -98,11 +98,12 @@ function lineMap(t){
  const target=t.leg.kind==='turn'?'Оборот поїзда':end?'Кінцева станція':'Наступна · '+names[nextStop]
  const paper=[2,4].includes(t.model.id)
  rr(-229,-203,458,90,10,paper?'#f0eada':'#102633','#638094',2)
- center('М2 · Тип №'+t.model.id+' · Вагон '+(cars.indexOf(car)+1)+'     •     '+target,0,-184,14,paper?'#123e64':'#ffdc8c')
+ center('М2 · Тип №'+t.model.id+' · Вагон '+(cars.indexOf(car)+1)+'   •   '+target,0,-188,13,paper?'#123e64':'#ffdc8c')
  line(-197,-159,197,-159,'#24a2ec',5)
  names.forEach((name,i)=>{
-  const x=-197+394*i/7
+  const x=-197+394*i/lastStop
   ellipse(x,-159,6,6,t.s===i?'#82ffcb':nextStop===i?gold:paper?'#446076':'white')
+  if(interchanges[i]){rect(x-6,-176,12,4,interchanges[i].color);line(x-5,-171,x+5,-177,paper?ink:'white',1.5)}
   center(i+1,x,-136,13,paper?ink:"white")
  })
 }

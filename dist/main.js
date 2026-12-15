@@ -1,5 +1,5 @@
 function resetGame(street){
- soundscape.reset();setRun(false);selected=null;station=0;ride=transfer=null;money=80;tickets=state.trips=state.clock=0
+ soundscape.reset();setRun(false);selected=null;station=0;ride=transfer=null;money=Math.max(80,stations.length*8);tickets=state.trips=state.clock=0
  resetDispatch()
  setHelp(false);enter(street?'street':'platform',street?entrances[0][0]:-135,street?0:-171)
  showToast('Нова поїздка')
@@ -68,7 +68,8 @@ function draw(dt){
  gallery.begin();drawScene()
  person(player.x,player.y,'#ffb833',1,walk,!!seat,seat&&ride?-Math.sign(player.y):p.side)
  c.restore()
- if(transfer)rect(0,0,width,height,'rgba(9,24,34,'+Math.sin(Math.PI*transfer.left/transfer.duration)+')')
+ if(transfer?.duration===1.35){gallery.begin();drawIncline()}
+ else if(transfer)rect(0,0,width,height,'rgba(9,24,34,'+Math.sin(Math.PI*transfer.left/transfer.duration)+')')
  if(hudZone!==zone||hudAt<0||state.clock>=hudAt||state.clock<hudAt-.09){
   updateHUD();hudAt=state.clock+.06;hudZone=zone
  }

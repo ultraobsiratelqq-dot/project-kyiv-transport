@@ -2,14 +2,14 @@ let selected=null,positionM2=0
 const mapPanel=$('mapPanel')
 const mapNodes=stations.map((s,i)=>{
  const b=document.createElement('button')
- b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+'</small></span><em></em>'
+ b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+' — зачинено':'')+'</small></span><em></em>'
  b.onclick=()=>{selected=i;hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}
  $('mapList').append(b)
  return b
 })
 function showMap(){
  if(paused)return
- mapPanel.showModal();keys.clear();touch.clear();refreshMap(positionM2)
+ mapPanel.showModal();keys.clear();touch.clear();refreshMap(positionM2);mapNodes[Math.round(positionM2)].scrollIntoView({block:"center"})
 }
 function refreshMap(pos){
  positionM2=pos
@@ -28,8 +28,8 @@ const bar=document.querySelector('.route')
 bar.tabIndex=0;bar.role='button';bar.title='Схема лінії та вибір станції'
 bar.onclick=showMap
 bar.onkeydown=e=>{if(e.key==='Enter')showMap()}
-for(let i=1;i<7;i++){
- const dot=document.createElement('i');dot.className='nodeM2';dot.style.left=100*i/7+'%'
+for(let i=1;i<lastStop;i++){
+ const dot=document.createElement('i');dot.className='nodeM2';dot.style.left=100*i/lastStop+'%'
  document.querySelector('.route-line').append(dot)
 }
 function routeAdvice(){

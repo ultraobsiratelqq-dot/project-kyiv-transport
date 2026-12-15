@@ -76,6 +76,7 @@ function carriage(t,cx){
    ellipse(x+1,y+1,6,6,'#23384483');ellipse(x,y,4,4,[1,3,5].includes(t.model.id)?gold:'#d4e5e9')
   }
   for(const side of [-1,1])if(cx!==side*2312)gallery.display((t.id+number)%campaigns.length,side<0?2:3,side*489,-54,56)
+  if(t.s>=8)gallery.display(t.s,number,0,-115,76,true)
   c.restore()
  }
  for(const side of [-1,1]){
