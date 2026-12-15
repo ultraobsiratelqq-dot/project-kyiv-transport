@@ -73,6 +73,12 @@ function carriage(t,cx){
  }
  const number=cars.indexOf(cx)+1
  center((end?'81-717':'81-714')+'    •    '+(t.id+1)+'0'+number,0,0,11,'#345052')
+ for(const side of [-1,1]){
+  if(!end||Math.sign(cx)!==side)gallery.display((t.id+number)%campaigns.length,side<0?2:3,side*489,-54,56)
+  const panelX=side*307
+  if(ride===t&&t.dir>0&&height/camera.zoom<700&&Math.abs(cx+panelX-car-cam.x)<295)continue
+  gallery.display((t.id+number)%campaigns.length,side<0?0:1,panelX,-t.dir*129,112,side===1)
+ }
  drawRiders(t,cx)
 }
 function platformDisplay(x,y,info){

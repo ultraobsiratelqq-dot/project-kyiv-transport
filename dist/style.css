@@ -17,3 +17,11 @@
 @media(max-height:500px){#sprint{width:39px;height:39px;font-size:12px}}
 
 .aboard .message{top:auto;bottom:27%}@media(max-height:500px){.aboard .message{bottom:19%}}
+
+#posterDialog{padding:0;border:1px solid #638299;background:#0d2130;color:#f6fafb;border-radius:16px;width:min(92vw,650px);max-height:92dvh;overflow:auto;touch-action:pan-y}
+#posterDialog::backdrop{background:#04131fdb;backdrop-filter:blur(4px)}
+#posterArt{position:static;display:block;width:100%;height:auto}
+#posterDialog>div{padding:20px}
+#posterDialog h2{margin:0;font-size:23px}
+#posterDialog p{font-size:16px;line-height:1.55;color:#c3d6e5}
+@media(max-height:500px) and (orientation:landscape){#posterDialog[open]{display:flex;align-items:center}#posterArt{width:53%}#posterDialog>div{padding:12px}#posterDialog p{font-size:14px}}

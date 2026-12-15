@@ -46,6 +46,7 @@ function drawScene(){
  c.save();c.translate(cam.x,0)
  const scale=Math.min(1,(width-24)/(470*camera.zoom))
  c.scale(scale,scale);c.translate(0,-105*(1/scale-1))
+ if(t.dir>0&&height/camera.zoom>=700)c.translate(0,-62)
  lineMap(t);c.restore()
 }
 function updateHUD(){

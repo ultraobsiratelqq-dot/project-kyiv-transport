@@ -20,8 +20,8 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
   }
   return
  }
- const left=Math.max(-w,Math.floor((viewX-2400)/40)*40)
- const right=Math.min(w,viewX+2400)
+ const left=Math.max(-w,Math.floor((viewX-width/camera.zoom/2-90)/40)*40)
+ const right=Math.min(w,viewX+width/camera.zoom/2+90)
  rect(-w-12,-h-12,w*2+24,h*2+24,s.trim)
  rect(-w,-h,w*2,h*2,street?'#9ca8a8':s.floor)
  if(!street){
@@ -42,7 +42,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
  if(plat){
   for(const side of [-1,1]){
    c.save();c.scale(1,side)
-   for(let x of [-3600,-2160,-720,720,2160]){c.save();c.translate(x,0);drawTrack(218);c.restore()}
+   for(let x of [-3600,-2160,-720,720,2160]){if(Math.abs(x+720-viewX)>width/camera.zoom/2+920)continue;c.save();c.translate(x,0);drawTrack(218);c.restore()}
    rect(-w,194,w*2,24,'#535451')
    rect(-w,196,w*2,14,gold)
    for(let i=left;i<right;i+=8){rect(i,199,4,3,'#af792b80');rect(i,205,4,3,'#af792b80')}
@@ -66,12 +66,13 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
 
   }
   for(let x of [-515,515,-1235,1235]){
-   plaque(x,-42,262,s.name.toUpperCase(),s.trim,'white',16)
-   plaque(x,46,170,x<0?'Вихід    →':'←    Вихід',gold,ink)
+   plaque(x,-51,262,s.name.toUpperCase(),s.trim,'white',16)
+   plaque(x,52,170,x<0?'Вихід    →':'←    Вихід',gold,ink)
   }
  }else{
   plaque(0,-423,388,s.name.toUpperCase(),s.trim,'white',19)
   for(const sign of [-1,1])plaque(440*sign,382,310,'↓   '+s.street,gold,ink)
+  for(const side of [-1,1])gallery.display(station,side<0?2:3,side*350,-197,210,side===1)
   plaque(0,-153,225,'↑   До поїздів   ·   М2','#115583')
   plaque(0,156,246,'Квитки   ·   8 ₴',s.trim)
   for(let side of [-1,1]){
@@ -80,7 +81,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
   }
  }
  for(const o of items){
-  if(Math.abs(o.x-viewX)>2100)continue
+  if(Math.abs(o.x-viewX)>width/camera.zoom/2+Math.max(145,o.w/2+12))continue
   c.save();c.translate(o.x,o.y);fixture(o,s,area);c.restore()
  }
  if(plat)for(const dir of s.tracks){
@@ -97,7 +98,10 @@ function fixture({type,w,h,x,y,i},s,area){
  switch(type){
  case 'quay':rect(a,b,w,h,'#42646b');rect(a,b,5,h,'#e8e2c6');for(let j=b;j<h/2;j+=40)rect(a,j,14,10,ink);break
  case 'landmark':landmark(s.id);break
- case 'building':building(w,h,i);break
+ case 'building':
+  building(w,h,i)
+  if(h>290&&w>340)gallery.display(district(y),i%4,0,-94,210,i%3===0)
+  break
  case 'wayfinding':
   plaque(0,0,w,x===0?'Тараса Шевченка   →':x===6000?'←   Контрактова площа':'←  М2   •   Поділ   •   М2  →','#115583')
   break
@@ -117,8 +121,7 @@ function fixture({type,w,h,x,y,i},s,area){
   for(let i of [-47,43])rect(i,b,5,h,steel)
   break
  case 'board':
-  rr(a,b,w,h,4,ink);rect(-32,-9,64,18,'#fff8df');rect(-30,-2,60,4,'#1675b7')
-  for(let i of [-23,0,23])ellipse(i,0,4,4,ink)
+  gallery.display(s.id,(x>0?1:0)+(Math.abs(x)>750?2:0),0,0,Math.min(110,(s.pitch||360)-124),Math.abs(x)<750)
   break
  case 'stairs':case 'escalator':{
   const moving=type==='escalator',up=area==='platform'
@@ -163,6 +166,8 @@ function fixture({type,w,h,x,y,i},s,area){
   }
   plaque(0,-37,490,s.name.toUpperCase(),'#125787','white',20)
   ellipse(0,-106,40,40,'#faffed');center('М',0,-108,50,'#13855c')
+  gallery.display(s.id,2,-157,-77,98,true)
+  gallery.display(s.id,3,157,-77,98)
   plaque(0,91,178,'↑   ВХІД   /   М2','#16745a');break
  case 'tree':case 'flowers':
   rr(a,b,w,h,12,'#364c42','#eee3c5',4)

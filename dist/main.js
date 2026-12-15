@@ -1,5 +1,5 @@
 function resetGame(street){
- setRun(false);selected=null;station=0;ride=transfer=null;money=80;tickets=state.trips=state.clock=0
+ soundscape.reset();setRun(false);selected=null;station=0;ride=transfer=null;money=80;tickets=state.trips=state.clock=0
  resetDispatch()
  setHelp(false);enter(street?'street':'platform',street?entrances[0][0]:-135,street?0:-171)
  showToast('Нова поїздка')
@@ -8,7 +8,7 @@ $('reset').onclick=()=>resetGame(false)
 $('streetStart').onclick=()=>resetGame(true)
 function interact(){
  const action=interaction()
- if(action){action[1]();if(!action[0].startsWith('Прикласти')&&!action[0].startsWith('Пройти'))beep(460,.08)}
+ if(action){hudAt=-1;action[1]();if(!action[0].startsWith('Прикласти')&&!action[0].startsWith('Пройти'))beep(460,.08)}
 }
 function update(dt,elapsed=dt){
  if(paused)return
@@ -52,6 +52,7 @@ function contextHUD(info){
  if(zone==='street')return streetHUD()
  if(outside)$('direction').textContent=zone==='street'?stations[station].street:'Разовий квиток · 8 ₴'
 }
+let hudAt=-1,hudZone=null
 function draw(dt){
  soundscape.update()
  const z=camera.zoom=clamp(Math.min(width/1150,height/730),.78,1.75)
@@ -64,11 +65,13 @@ function draw(dt){
  c.setTransform(dpr,0,0,dpr,0,0)
  rect(0,0,width,height,'#101d27')
  c.save();c.translate(width/2-cam.x*z,height*.52-cam.y*z);c.scale(z,z)
- drawScene()
+ gallery.begin();drawScene()
  person(player.x,player.y,'#ffb833',1,walk,!!seat,seat&&ride?-Math.sign(player.y):p.side)
  c.restore()
  if(transfer)rect(0,0,width,height,'rgba(9,24,34,'+Math.sin(Math.PI*transfer.left/transfer.duration)+')')
- updateHUD()
+ if(hudZone!==zone||hudAt<0||state.clock>=hudAt||state.clock<hudAt-.09){
+  updateHUD();hudAt=state.clock+.06;hudZone=zone
+ }
 }
 let running=false
 function setRun(on){
