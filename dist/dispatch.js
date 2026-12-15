@@ -18,11 +18,12 @@ for(const dir of [1,-1]){
  }
 }
 const period=route.reduce((n,r)=>n+r.duration,0)
-const trains=dispatchFleet(Math.round(period/150)).map((model,id)=>({id,model}))
+const trains=dispatchFleet(Math.floor(period/Math.max(150,...route.map(r=>r.duration+1)))).map((model,id)=>({id,model}))
 const locks=new Map()
 function entryKeys(r){return r.kind==='run'?r.blocks.slice(0,2):r.blocks}
-function reserve(t,index){
- const keys=entryKeys(route[index])
+function reserve(t,index,elapsed=0){
+ const r=route[index],keys=entryKeys(r).filter((_,i)=>i!==0||elapsed<18||r.kind==="stop")
+ if(r.kind==="run"&&elapsed>=r.duration-35)keys.push(r.blocks[2])
  if(keys.some(k=>locks.has(k)&&locks.get(k)!==t))return false
  for(const [k,owner] of locks)if(owner===t)locks.delete(k)
  for(const k of keys)locks.set(k,t)
@@ -34,7 +35,7 @@ function resetDispatch(){
  for(const t of trains){
   let elapsed=3+t.id*period/trains.length,i=0
   while(elapsed>=route[i].duration)elapsed-=route[i++].duration
-  if(!reserve(t,i))throw Error('Недостатній інтервал руху')
+  if(!reserve(t,i,elapsed))throw Error('Недостатній інтервал руху')
   t.cut=null;t.swaps=new Set();t.party=null;t.t=elapsed;motion(t)
  }
 }

@@ -7,7 +7,7 @@ const places=[
  [30,'Книгарня','books',9,20,'#4e4569'],[36,"McDonald's",'burger',7,23,'#ae2724'],
  [39,'Кава на площі','coffee',8,22,'#724568'],[43,'Аптека','pharmacy',8,22,'#197566'],
  [45,'Під’їзд · Печерськ','home',0,24,'#545d70'],[50,'Сільпо','market',7,23,'#be5728'],
- [53,'Ocean Plaza','mall',10,22,'#075184']
+ [53,'Ocean Plaza','mall',10,22,'#075184'],[86,'Respublika Park','mall',10,22,'#553378']
 ].map(([row,name,kind,open,close,color],key)=>{
  const mall=kind==='mall',x=spine(row)+(mall?-453:510),y=row*600
  return {row,name,kind,open,close,color,key,x,y,id:district(y),door:y-(mall?61:73),floors:mall||kind==='home'?3:1}
@@ -111,7 +111,7 @@ function interiorLayout(add){
    add('plant',side*286,362,49,49)
    add('screen',side*502,-492,193,96)
   }
-  add('fountain',0,0,309,146)
+  add(venue.id===17?'garden':'fountain',0,0,309,146)
  }else if(k==='coffee'||k==='burger'){
   add('desk',0,-h+99,k==='coffee'?368:526,77)
   for(const side of [-1,1]){
@@ -130,6 +130,7 @@ function interiorLayout(add){
  }
 }
 function interiorFixture(o){
+ if(o.type==='garden')return parkAtrium()
  const {type,w,h,x,y}=o,a=-w/2,b=-h/2,v=venue,k=v.kind
  c.save();c.translate(x,y)
  if(settings44.light)rr(a+5,b+8,w,h,7,'#10223245')
@@ -189,7 +190,7 @@ function interiorFixture(o){
 function drawInterior(){
  const [w,h]=bounds,v=venue,k=v.kind,wood=['home','coffee','books'].includes(k)
  rr(-w-12,-h-12,2*w+24,2*h+24,13,v.color,ink,5)
- rect(-w,-h,2*w,2*h,wood?'#ae7958':k==='mall'?'#a7c7d2':'#dfd9c7')
+ rect(-w,-h,2*w,2*h,wood?'#ae7958':k==='mall'?(v.id===17?'#d8cde0':'#a7c7d2'):'#dfd9c7')
  const tile=wood?32:62
  for(let y=-h;y<h;y+=tile)for(let x=-w;x<w;x+=wood?128:tile){
   rect(x,y,Math.min(w-x,wood?126:tile-1),Math.min(h-y,tile-1),Math.cos(x*y)>0?'#ffffff30':'#142d3712')
@@ -205,9 +206,9 @@ function drawInterior(){
    for(let j=0;j<6;j++)rect(-152+j*52,d*405,44,5,'#f3f5e8')
    for(const x of [-281,281]){ellipse(x,d*407,10,10,'#fdfde9');glow(x,d*407,74,'255,249,199')}
   }
-  center('O C E A N    P L A Z A',0,388,20,'#285474')
+  center(v.id===17?'R E S P U B L I K A    P A R K':'O C E A N    P L A Z A',0,388,20,'#285474')
   plaque(0,-242,316,'↑  Ліфт   ·   Ескалатори',v.color)
-  plaque(0,235,287,floorNo===1?'↓  Вихід  ·  Либідська':'Вихід на 1 поверсі',v.color)
+  plaque(0,235,287,floorNo===1?'↓  Вихід  ·  '+names[v.id]:'Вихід на 1 поверсі',v.color)
  }else if(k==='coffee'||k==='burger'){
   rect(-w,-h,w*2,36,v.color)
   for(let i=-2;i<=2;i++)rect(i*136-57,-h+8,114,17,gold)

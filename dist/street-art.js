@@ -31,7 +31,7 @@ function vehicle(a,parked=false){
 }
 function placeFront(v){
  const mall=v.kind==='mall'
- if(mall)landmark(11)
+ if(mall)landmark(v.id)
  else{
   building(430,228,v.key+5);c.translate(0,-51)
   rect(-214,14,428,150,v.color)
@@ -53,7 +53,7 @@ function placeFront(v){
   rect(x,y-76,42,76,'#6194a8');rect(x+3,y-73,36,68,'#b5dfed70');rect(x+20,y-40,4,16,'white')
  }
  plaque(0,y-87,225,statusOf(v),open?'#146b56':'#692f37','white',13)
- if(mall)plaque(0,-96,217,'OCEAN PLAZA',v.color,'white',20)
+ if(mall)plaque(0,-96,217,v.name.toUpperCase(),v.color,'white',20)
  rr(-20,y-11,40,19,4,open?'#088c73':'#752e36');center('↑',0,y-2,15)
 }
 function streetExtras(add,row,x,y,id,near){
@@ -69,10 +69,10 @@ function streetExtras(add,row,x,y,id,near){
   add('shelter',x-914,y+46,217,72,{id})
   add('bench',x-914,y+67,112,36)
  }
- if(!near&&!turn&&row%3===0&&row<36){
+ if(!near&&!turn&&row%3===0&&(row<36||row>=54)){
   add('fence',x-486,y-289,416,11)
   for(let d of [-1,1]){add('tree',x-477+162*d,y-245,88,88);add('flowers',x-477+d*163,y-114,107,48)}
-  add('bench',x-477,y-241,112,36)
+  add('bench',x-477,y-258,112,36)
  }
 }
 function extraFixture(o,s){
@@ -112,6 +112,7 @@ function roadside(row,x,y){
  if(n.wire||n.tram)for(let dx of [119,219]){rect(x+dx,y-310,1.5,600,'#0e212c88');rect(x+dx+7,y-310,1,600,'#0e212c66')}
  if(row%3===0&&(!turns.includes(y)||row>=36)&&stations[n.id].xy[1]!==y){
   rr(x-710,y-299,462,221,24,'#76976a')
+  if(n.id>=12)plaque(x-481,y-253,221,n.id===13?'Голосіївський парк':n.id===15?'ВДНГ · Алея':'Сквер','#205738')
   rect(x-526,y-299,98,233,'#d5c9ab');rect(x-710,y-193,462,57,'#d5c9ab')
  }
  if(stations[n.id].xy[1]===y&&n.id!==6){

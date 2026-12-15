@@ -11,7 +11,13 @@ const stations=[
  ['Площа Українських Героїв',2640,24000,1020,'bronze','#ae7961','#eee3c5','#734126','255,206,113','пл. Українських Героїв','Будинок «Київпроект»',.94,312],
  ['Олімпійська',2880,26400,1250,'torch','#999fa2','#565b65','#283444','218,236,255','вул. Велика Васильківська','НСК «Олімпійський»',.86,224],
  ['Палац Україна',3360,29400,990,'smalt','#aaa8a1','#b52f25','#641f23','255,234,203','вул. Велика Васильківська','Палац «Україна»',.78,288],
- ['Либідська',4080,31800,0,'arc','#757572','#ece4cb','#59472c','255,249,206','Либідська площа','Ocean Plaza',1,264]
+ ['Либідська',4080,31800,1480,'arc','#757572','#ece4cb','#59472c','255,249,206','Либідська площа','Ocean Plaza',1,264],
+ ['Деміївська',4220,35400,1340,'crown','#dbcfb6','#935334','#623320','255,227,169','Деміївська площа','Центральний автовокзал',.86,242],
+ ['Голосіївська',2840,38400,1530,'grove','#d6d9cd','#215a48','#113d31','212,255,229','Голосіївський проспект','Голосіївський парк',.79,298],
+ ['Васильківська',1360,42000,1490,'petal','#d3ac83','#977c66','#604934','255,231,182','вул. Васильківська','Васильківський сквер',.77,0],
+ ['Виставковий центр',260,45600,1050,'oculus','#979797','#ede6cf','#695234','255,251,217','просп. Академіка Глушкова','ВДНГ · Павільйон № 1',.88,0],
+ ['Іподром',-570,48000,1460,'frame','#9f9290','#ad8256','#543431','255,228,209','просп. Академіка Глушкова','Київський іподром',.56,254],
+ ['Теремки',-1550,51600,0,'star','#909da2','#65a5b1','#254962','214,242,255','просп. Академіка Глушкова','Respublika Park',.97,0]
 ].map(([name,x,y,meters,style,floor,stone,trim,light,street,landmark,load,pitch],id)=>({
  id,name,xy:[x,y],meters,style,floor,stone,trim,light,street,landmark,load,pitch,
  dwell:26,ambience:.32+.24*load,tracks:[1,-1],platformY:325
@@ -26,7 +32,7 @@ function platformLayout(id){
  for(const side of [-1,1]){
   const spacing=s.pitch||360
   for(let x=300;x<3050;x+=spacing){
-   if(s.pitch)for(const y of [-94,94])add('column',side*x,y,[88,46,90,82][id-8]??(s.style==='fluted'?84:52),48)
+   if(s.pitch)for(const y of [-94,94])add('column',side*x,y,[88,46,90,82,48,42,0,0,64][id-8]??(s.style==='fluted'?84:52),48)
    if(interchanges[id]&&side===1&&x===300+2*spacing)add('corridor',x,0,234,68)
    else add('bench',side*x,0,s.style==='brass'?132:112,36)
   }
@@ -40,6 +46,7 @@ function nearbyPlatform(id){
  return platformObjects
 }
 function stationBands(s,w,plat){
+ if(s.id>=12)return southFloor(s,w,plat)
  if(s.id>=8)return centralFloor(s,w,plat)
  const mid=plat?94:153
  for(const sign of [-1,1]){
@@ -72,6 +79,7 @@ function stationBands(s,w,plat){
 }
 function featureColumn(s,w,h){
  const a=-w/2,b=-h/2
+ if(s.id>=12)return southColumn(s,w,h)
  if(s.id>=8)return centralPylon(s,w,h)
  switch(s.style){
  case 'lantern':

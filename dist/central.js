@@ -75,6 +75,7 @@ function centralPylon(s,w,h){
  return true
 }
 function centralHall(id,add){
+ if(id>=12)return southHall(id,add)
  for(const sign of [-1,1]){
   for(let j=0;j<[2,3,2,4][id-8];j++)add('column',sign*(id===9?595:766),-325+j*[171,87,174,58][id-8],id===9?42:70,44)
   add('wallAd',sign*619,133,132,66)
@@ -131,7 +132,7 @@ function roadSegment(row){
  if(!roads.has(row)){
   const x=spine(row),y=row*600
   roads.set(row,{row,x:x+176,y,width:180,lanes:4,stopBay:[x+274,y-130,120,32],
-   name:row<=37?'Хрещатик':row===38?'бульв. Тараса Шевченка':row>=52?'Либідська площа':'вул. Велика Васильківська',
+   name:row>53?stations[district(y)].street:row<=37?'Хрещатик':row===38?'бульв. Тараса Шевченка':row>=52?'Либідська площа':'вул. Велика Васильківська',
    junction:[x+176,y+192],next:row<lastRow?row+1:null})
  }
  return roads.get(row)
@@ -158,6 +159,7 @@ function centralRoad(row,x,y){
  }
 }
 function centralLandmark(id){
+ if(id>=12)return southLandmark(id)
  if(id===8){
   rect(-210,-107,420,188,'#ece0c8')
   for(let j=0;j<13;j++){
@@ -207,6 +209,7 @@ function centralLights(s,x){
 }
 
 function centralWall(s,side,left,right){
+ if(s.id>=12)return southWall(s,side,left,right)
  const y=side*467
  rect(left,y-38,right-left,76,s.trim)
  for(let x=Math.floor(left/120)*120;x<right;x+=120){

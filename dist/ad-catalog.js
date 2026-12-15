@@ -23,5 +23,8 @@ const campaigns=[
  ['creep','liceo','archive','vocal'],['resonance','godot','choir','archive'],
  ['kyiv','school','riga','ravenna'],['choir','liceo','creep','juve'],
  ['resonance','riga','kyiv','vocal'],['juve','archive','school','godot'],
- ['choir','liceo','ravenna','creep'],['kyiv','vocal','godot','riga']
+ ['choir','liceo','ravenna','creep'],['kyiv','vocal','godot','riga'],
+ ['archive','kyiv','choir','godot'],['school','vocal','riga','resonance'],
+ ['ravenna','juve','archive','liceo'],['kyiv','godot','creep','school'],
+ ['juve','choir','riga','vocal'],['creep','resonance','ravenna','kyiv']
 ]

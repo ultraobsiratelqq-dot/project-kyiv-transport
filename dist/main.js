@@ -71,7 +71,7 @@ function draw(dt){
  let y=player.y
  if(zone==='platform')y*=height/z>650?.44:.86
  if(insideCity()){
-  const edge=Math.max(bounds[1]-height/z*.32,0)
+  const edge=Math.max(bounds[1]-height/z*(width<540?.215:.32),0)
   y=clamp(y,-edge,edge)
  }
  if(ride)y*=.25

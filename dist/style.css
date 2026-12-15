@@ -25,3 +25,5 @@
 #posterDialog h2{margin:0;font-size:23px}
 #posterDialog p{font-size:16px;line-height:1.55;color:#c3d6e5}
 @media(max-height:500px) and (orientation:landscape){#posterDialog[open]{display:flex;align-items:center}#posterArt{width:53%}#posterDialog>div{padding:12px}#posterDialog p{font-size:14px}}
+
+@media(max-width:500px) and (min-height:600px){body.aboard .location .extra{display:block;font-size:11px;white-space:normal;line-height:1.25}body.aboard .message{top:260px}}

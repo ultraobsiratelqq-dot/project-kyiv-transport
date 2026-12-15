@@ -30,7 +30,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
   rect(-w,-h,w*2,h*2,shade)
  }
  c.save();c.beginPath();c.rect(-w,-h,w*2,h*2);c.clip()
- const tile=[44,64,48,72][station-8]??(station?56:44)
+ const tile=[44,64,48,72,48,70,60,84,38,64][station-8]??(station?56:44)
  for(let y=-h;y<h;y+=tile)for(let x=Math.floor(left/tile)*tile;x<right;x+=tile){
   const n=Math.sin(x*13+y*7)
   rect(x,y,tile-1,tile-1,n<0?'#34435910':'#ffffff21')
@@ -66,7 +66,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
    }
 
   }
-  if(station>=8)for(const sign of [-1,1])for(let k=0;k<9;k++){const x=sign*(300+s.pitch*(k+.5));if(k!==0&&k!==3&&Math.abs(viewX-x)<width/camera.zoom/2+65&&Math.abs(x)<3000)centralLights(s,x)}
+  if(station>=8&&station<12)for(const sign of [-1,1])for(let k=0;k<9;k++){const x=sign*(300+s.pitch*(k+.5));if(k!==0&&k!==3&&Math.abs(viewX-x)<width/camera.zoom/2+65&&Math.abs(x)<3000)centralLights(s,x)}
   for(let x of [-515,515,-1235,1235]){
    plaque(x,-51,s.id===8?304:262,s.name.toUpperCase(),s.trim,'white',s.id===8?14:16)
    plaque(x,52,170,x<0?'Вихід    →':'←    Вихід',gold,ink)

@@ -128,7 +128,7 @@ function landmark(id){
    for(let k=0;k<5;k++)rect(x+4+k*14,y+55,11,16,facades[(i+j+k)%6])
   }
  }
- plaque(0,101,292,s.landmark)
+ if(id!==11&&id!==17)plaque(0,101,292,s.landmark)
 }
 function cityPosition(){
  const {x,y}=player

@@ -2,7 +2,7 @@
 // Static transport corridors reference station indices. No passenger service is scheduled.
 const streetNetwork={
  stops:stations.flatMap(({xy:[x,y],name},id)=>id===6?[]:[{id,name,bay:[x-882,y+57],turnaround:id===0||id===lastStop}]),
- corridors:[{mode:'tram',districts:[4,5]},{mode:'trolley',districts:[0,1,2,3,7,8,9,10,11]}],
+ corridors:[{mode:'tram',districts:[4,5]},{mode:'trolley',districts:[0,1,2,3,7,8,9,10,11,12,13,14,15,16,17]}],
  routes:[]
 }
 const motors=[],walkers=[],streetCells=new Map()
@@ -16,7 +16,7 @@ function permission(row){
 function streetNode(row){
  if(!streetCells.has(row)){
   const id=district(row*600),x=spine(row),y=row*600
-  streetCells.set(row,{row,x,y,id,next:0,walk:0,oneWay:id===4||id===5,tram:streetNetwork.corridors[0].districts.includes(id),wire:streetNetwork.corridors[1].districts.includes(id),bay:[x-882,y+57],sideStreet:[x+176,y+192],turnaround:id===0||id===11})
+  streetCells.set(row,{row,x,y,id,next:0,walk:0,oneWay:id===4||id===5,tram:streetNetwork.corridors[0].districts.includes(id),wire:streetNetwork.corridors[1].districts.includes(id),bay:[x-882,y+57],sideStreet:[x+176,y+192],turnaround:id===0||id===lastStop})
  }
  return streetCells.get(row)
 }
@@ -144,12 +144,22 @@ function driveTick(a,dt){
   if(crossOccupied(d>0?next:row,'along'))stop(b-(d>0?249:463)-half)
   if(d>0&&crossOccupied(next,'across'))stop(b+88-half)
  }
+ // Protect each outbound lane while a vehicle is entering from the side road.
+ const junction=turn?next:row,exitDir=turn?-d:d
+ const centerAt=turn?path.second:first
+ const gate=centerAt-(turn?120:110)-half
+ const key=junction+':'+exitDir
+ if(s>centerAt+150+half)a.merge=null
+ else if(!a.merge&&s>=gate-20&&s<=gate+1){
+  if(motors.some(o=>o.merge===key))stop(gate)
+  else if(limit>gate-s+.1)a.merge=key
+ }
  const braking=a.speed*a.speed/230
  for(const o of motors){
   if(o===a||Math.abs(o.x-a.x)>320||Math.abs(o.y-a.y)>320)continue
   const dx=o.x-a.x,dy=o.y-a.y
   const lead=dx*Math.cos(a.angle)+dy*Math.sin(a.angle)
-  if(lead<=0)continue
+  if(lead<=0||Math.cos(o.angle-a.angle)<-.35)continue
   const gap=half+o.length/2+17
   if(Math.abs(dx*Math.sin(a.angle)-dy*Math.cos(a.angle))<46)limit=Math.min(limit,lead-gap)
   else if(turn&&lead<gap+braking+50){
