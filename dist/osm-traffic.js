@@ -1,0 +1,162 @@
+const geoTraffic=(()=>{
+ let sectors=new Map(),distant=[]
+ let roads,paths,rails,nodes,lights,cross,rules,timer=0
+ function reset(){sectors.clear();distant=[];roads=paths=rails=nodes=lights=cross=rules=null;timer=0}
+ function init(data){
+  nodes=new Map(Object.entries(data.nodes).map(([id,p])=>[+id,KyivGeo.world(p)]))
+  lights=new Set(data.lights);cross=new Set(data.cross);rules=new Map()
+  for(const [from,via,to,rule] of data.restrictions){
+   const key=from+'/'+via
+   if(!rules.has(key))rules.set(key,[])
+   rules.get(key).push({to,rule})
+  }
+  function graph(edges){
+   const g=new Map()
+   function edge(a,b,id,level,lanes,service,one){
+    const [x,y]=nodes.get(a),[u,v]=nodes.get(b)
+    if(!g.has(a))g.set(a,[])
+    g.get(a).push({a,b,id,level,lanes,service,one,len:Math.hypot(u-x,v-y),angle:Math.atan2(v-y,u-x)})
+   }
+   for(const [a,b,id,d,l,n,m] of edges){
+    if(d>=0)edge(a,b,id,l,n,m,d)
+    if(d<=0)edge(b,a,id,l,n,m,d)
+   }
+   return g
+  }
+  for(const [id,[x,y]] of nodes){
+   const key=Math.floor(x/1200)+'/'+Math.floor(y/1200)
+   if(!sectors.has(key))sectors.set(key,[])
+   sectors.get(key).push(id)
+  }
+  roads=graph(data.roads);paths=graph(data.paths);rails=graph(data.rails)
+ }
+ function allowed(prev,e){
+  if(e.b===prev.a)return false
+  const rs=rules.get(prev.id+'/'+prev.b)
+  if(!rs)return true
+  const only=rs.filter(r=>r.rule.startsWith('only'))
+  return (!only.length||only.some(r=>r.to===e.id))&&!rs.some(r=>r.to===e.id&&r.rule.startsWith('no')&&(r.rule!=='no_u_turn'||e.b===prev.a))
+ }
+ function green(id,angle,ped=false){
+  const t=state.clock%32
+  return ped?t>=24&&t<30:Math.abs(Math.cos(angle))>.707?t<10:t>=12&&t<22
+ }
+ function route(edge,car){
+  const g=car?roads:paths,points=[]
+  let total=0,prev=null
+  for(let n=0;n<65&&total<4600;n++){
+   const [x,y]=nodes.get(edge.a),[u,v]=nodes.get(edge.b)
+   const shift=car?(edge.one?0:27):0
+   const dx=-Math.sin(edge.angle)*shift,dy=Math.cos(edge.angle)*shift
+   const dest=[u+dx,v+dy]
+   if(!prev)points.push({x:x+dx,y:y+dy,s:0})
+   const last=points.at(-1),len=Math.hypot(dest[0]-last.x,dest[1]-last.y)
+   if(len>.1){
+    last.angle=Math.atan2(dest[1]-last.y,dest[0]-last.x)
+    total+=len
+    points.push({x:dest[0],y:dest[1],s:total,id:edge.b,angle:last.angle,level:edge.level})
+   }
+   let choices=(g.get(edge.b)||[]).filter(e=>car?allowed(edge,e):e.b!==edge.a)
+   if(!choices.length)break
+   prev=edge;edge=choices[Math.floor(Math.random()*choices.length)]
+  }
+  return points
+ }
+ function at(o,s){
+  const a=o.path
+  let i=1
+  while(i<a.length-1&&a[i].s<s)i++
+  const p=a[i-1],q=a[i],t=(s-p.s)/(q.s-p.s)
+  return {x:p.x+t*(q.x-p.x),y:p.y+t*(q.y-p.y),angle:p.angle,level:q.level,i}
+ }
+ function spawn(car){
+  const pool=car?motors:walkers,graph=car?roads:paths
+  let choice,count=0
+  const px=Math.floor(player.x/1200),py=Math.floor(player.y/1200)
+  for(let i=px-1;i<=px+1;i++)for(let j=py-1;j<=py+1;j++)for(const id of sectors.get(i+'/'+j)||[]){
+   const edges=graph.get(id)
+   if(!edges)continue
+   const p=nodes.get(id),d=dist(player.x,player.y,...p)
+   if(d<(car?420:170)||d>1180)continue
+   for(const e of edges)if((!car||!e.service||Math.random()<.075)&&Math.random()<1/++count)choice=e
+  }
+  if(!choice)return
+  const path=route(choice,car)
+  if(path.at(-1).s<(car?440:95))return
+  const id=Math.floor(Math.random()*100),kind=id%6
+  const o={path,s:0,id,kind,geo:true,paint:kind===2?'#ffbf2c':paints[id%7],blocked:0,length:[82,93,84,108,124,104][kind],speed:0,max:car?116+id%62:41+id%29}
+  Object.assign(o,at(o,0))
+  if(pool.some(a=>dist(a.x,a.y,o.x,o.y)<(car?159:27))||!car&&Podil.blocked(o.x,o.y))return
+  if(car?walkers.some(w=>nearBody(o,w.x,w.y)):motors.some(a=>nearBody(a,o.x,o.y)))return
+  pool.push(o)
+ }
+ function step(o,dt,car){
+  let limit=Infinity
+  o.blink=false
+  for(let j=o.i;j<o.path.length;j++){
+   const q=o.path[j],left=q.s-o.s,angle=o.path[j-1].angle
+   if(left>235)break
+   if(lights.has(q.id)&&!green(q.id,angle,!car)&&left>(car?o.length/2:2))limit=Math.min(limit,left-(car?o.length/2+15:5))
+   if(car&&Math.abs(Math.sin(q.angle-angle))>.48)o.blink=true
+   if(car&&cross.has(q.id)&&walkers.some(w=>dist(w.x,w.y,q.x,q.y)<65)&&left>o.length/2)limit=Math.min(limit,left-o.length/2-24)
+  }
+  if(car)for(const other of [...motors,...walkers,player]){
+   if(other===o||other.level!=null&&other.level!==o.level)continue
+   const dx=other.x-o.x,dy=other.y-o.y
+   const lead=dx*Math.cos(o.angle)+dy*Math.sin(o.angle)
+   if(other.length&&Math.cos(o.angle-other.angle)<-.6)continue
+   if(lead<=0||lead>300||Math.abs(dx*Math.sin(o.angle)-dy*Math.cos(o.angle))>39)continue
+   limit=Math.min(limit,lead-o.length/2-(other.length||18)/2-15)
+  }
+  const v=Math.min(o.max,Math.sqrt(Math.max(0,205*limit)))
+  o.braking=o.speed>v;o.speed+=clamp(v-o.speed,-165*dt,86*dt)
+  const s=o.s+Math.max(0,Math.min(limit,dt*o.speed))
+  if(s>=o.path.at(-1).s)return false
+  const q=at(o,s)
+  if(!car&&Podil.blocked(q.x,q.y))return false
+  const conflict=motors.some(a=>a!==o&&a.level===q.level&&dist(a.x,a.y,q.x,q.y)<160&&(car?carOverlap(q,o.length,a,3):nearBody(a,q.x,q.y)))
+  if(!conflict&&(!car||!walkers.some(w=>nearBody({...q,length:o.length},w.x,w.y)))&&(!car||!nearBody({...q,length:o.length},player.x,player.y))){
+   Object.assign(o,q);o.s=s
+  }else o.speed=0
+  o.blocked=o.speed<1?o.blocked+dt:0
+  if(dist(player.x,player.y,o.x,o.y)>1680){
+   if(car&&distant.length<28)distant.push({o,time:state.clock})
+   return false
+  }
+  return o.blocked<39
+ }
+ function tick(dt){
+  if(!nodes)return
+  const density=(rush()?1.25:1)*(1-.68*darkness())
+  timer-=dt
+  for(const car of [false,true]){
+   const pool=car?motors:walkers,cap=Math.ceil((car?settings44.traffic*5:settings44.people*10)*density)
+   for(let i=pool.length-1;i>=0;i--)if(i>=cap||!step(pool[i],dt,car))pool.splice(i,1)
+   if(car&&timer<=0){
+    // Background cars use elapsed time on their original directed routes.
+    for(let j=distant.length-1;j>=0;j--){
+     const {o,time}=distant[j],s=o.s+(state.clock-time)*o.max*.62
+     if(s>=o.path.at(-1).s){distant.splice(j,1);continue}
+     const q=at(o,s)
+     if(pool.length>=cap||dist(player.x,player.y,q.x,q.y)>1450)continue
+     distant.splice(j,1)
+     if(dist(player.x,player.y,q.x,q.y)>300&&!pool.some(a=>dist(a.x,a.y,q.x,q.y)<165)&&!walkers.some(w=>dist(w.x,w.y,q.x,q.y)<91)){
+      Object.assign(o,q,{s,blocked:0,speed:30});pool.push(o)
+     }
+    }
+   }
+   if(timer<=0&&pool.length<cap)spawn(car)
+  }
+  if(timer<=0)timer=.16
+ }
+ function draw(debug){
+  const seen=o=>Math.abs(cam.x-o.x)<width/camera.zoom/2+140&&Math.abs(cam.y-o.y)<height/camera.zoom/2+140
+  for(const a of motors)if(seen(a))vehicle(a)
+  for(const w of walkers)if(seen(w))person(w.x,w.y,colors[w.id%colors.length],0,w.speed?state.clock*9:0,false,Math.sign(Math.sin(w.angle))||1)
+  if(debug&&nodes)for(const g of [roads,paths,rails])for(const [id,edges] of g){
+   const [x,y]=nodes.get(id)
+   if(dist(x,y,player.x,player.y)<1100)ellipse(x,y,edges.length>2?7:4,4,g===roads?'cyan':g===paths?'#fb75d2':'gold')
+  }
+ }
+ return {init,tick,draw,green,reset,allowed,get rails(){return rails},get roads(){return roads}}
+})()

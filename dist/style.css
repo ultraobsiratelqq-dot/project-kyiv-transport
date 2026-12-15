@@ -27,3 +27,12 @@
 @media(max-height:500px) and (orientation:landscape){#posterDialog[open]{display:flex;align-items:center}#posterArt{width:53%}#posterDialog>div{padding:12px}#posterDialog p{font-size:14px}}
 
 @media(max-width:500px) and (min-height:600px){body.aboard .location .extra{display:block;font-size:11px;white-space:normal;line-height:1.25}body.aboard .message{top:260px}}
+
+#osmCredit,#osmStats{position:fixed;z-index:5;background:#0c1c29e8;color:white;border-radius:6px;padding:5px 9px;font:12px system-ui}
+#osmCredit{bottom:42px;right:12px;color:#dcf4ff}
+#osmStats{font:12px/1.5 monospace;left:15px;top:254px;pointer-events:none}
+@media(max-width:820px),(pointer:coarse){#osmCredit{right:6px;bottom:153px;font-size:10px}#osmStats{top:26%;font-size:10px}}
+@media(max-height:500px){#osmCredit{bottom:5px;right:33%}#osmStats{top:20%;left:30%}}
+
+#podilStart{background:#08745f;margin:6px 0 10px;border-color:#50c4a0}
+@media(max-width:520px){#osmCredit{bottom:134px;right:5px;font-size:10px;padding:3px 6px}}

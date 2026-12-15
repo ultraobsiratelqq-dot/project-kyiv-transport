@@ -65,7 +65,7 @@ function spawnWalker(n,initial=false){
  const v=byRow.get(n.row),metro=n.y===stations[n.id].xy[1],id=Math.floor(Math.random()*99)
  const lane=id%2?12:-12,bench=metro?-358:-399
  let points
- if(n.row%3===0&&!metro&&(!turns.includes(n.y)||n.row>=36)&&id%3===0){
+ if(n.row%3===0&&!metro&&(!turns.includes(n.y)||n.row>=66)&&id%3===0){
   points=[[-477,-196],[-477,-149],[-477,lane],[-207,lane],[-50,lane]]
   if(id%2)points.reverse()
  }else if(id%4===0){
@@ -187,6 +187,7 @@ function advanceStreet(dt){
  for(const r of streetCells.keys())if(Math.abs(r-mid)>3)streetCells.delete(r)
  const density=(rush()?1.35:1)*(1-.68*darkness())
  for(let row=Math.max(0,mid-2);row<=Math.min(lastRow,mid+2);row++){
+  if(row>=27&&row<=59)continue
   const n=streetNode(row)
   if(n.next<=state.clock&&settings44.traffic){
    spawnCar(n,1,!n.next);if(!n.oneWay)spawnCar(n,-1,!n.next)

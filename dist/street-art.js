@@ -69,7 +69,7 @@ function streetExtras(add,row,x,y,id,near){
   add('shelter',x-914,y+46,217,72,{id})
   add('bench',x-914,y+67,112,36)
  }
- if(!near&&!turn&&row%3===0&&(row<36||row>=54)){
+ if(!near&&!turn&&row%3===0&&(row<66||row>=84)){
   add('fence',x-486,y-289,416,11)
   for(let d of [-1,1]){add('tree',x-477+162*d,y-245,88,88);add('flowers',x-477+d*163,y-114,107,48)}
   add('bench',x-477,y-258,112,36)
@@ -110,7 +110,7 @@ function roadside(row,x,y){
   for(let dx of [113,138,209,234]){rect(x+dx,y-310,5,600,'#27353e');rect(x+dx+1,y-310,2,600,'#b2b8bc')}
  }
  if(n.wire||n.tram)for(let dx of [119,219]){rect(x+dx,y-310,1.5,600,'#0e212c88');rect(x+dx+7,y-310,1,600,'#0e212c66')}
- if(row%3===0&&(!turns.includes(y)||row>=36)&&stations[n.id].xy[1]!==y){
+ if(row%3===0&&(!turns.includes(y)||row>=66)&&stations[n.id].xy[1]!==y){
   rr(x-710,y-299,462,221,24,'#76976a')
   if(n.id>=12)plaque(x-481,y-253,221,n.id===13?'Голосіївський парк':n.id===15?'ВДНГ · Алея':'Сквер','#205738')
   rect(x-526,y-299,98,233,'#d5c9ab');rect(x-710,y-193,462,57,'#d5c9ab')

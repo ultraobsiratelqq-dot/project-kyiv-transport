@@ -9,6 +9,7 @@ const places=[
  [45,'Під’їзд · Печерськ','home',0,24,'#545d70'],[50,'Сільпо','market',7,23,'#be5728'],
  [53,'Ocean Plaza','mall',10,22,'#075184'],[86,'Respublika Park','mall',10,22,'#553378']
 ].map(([row,name,kind,open,close,color],key)=>{
+ if(row>=30)row+=30
  const mall=kind==='mall',x=spine(row)+(mall?-453:510),y=row*600
  return {row,name,kind,open,close,color,key,x,y,id:district(y),door:y-(mall?61:73),floors:mall||kind==='home'?3:1}
 })
@@ -51,6 +52,7 @@ function doorTravel(label,place,x,y,id,v,next=1,sound='door'){
 function buildingAction(){
  const {x,y}=player
  if(zone==='street'){
+  if(Podil.active)return Podil.action()
   const v=byRow.get(rowId(y))
   if(v&&Math.abs(v.x-x)<69&&y>=v.door&&y<=v.door+95){
    if(!isOpen(v))return ['Зачинено · '+hours(v),()=>showToast(v.name+' · '+hours(v))]

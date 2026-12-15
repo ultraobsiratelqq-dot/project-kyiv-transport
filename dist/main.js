@@ -1,10 +1,11 @@
 function resetGame(street){
- clearStreet();goal=venue=null;daySeconds=28800;floorNo=1;soundscape.reset();setRun(false);selected=null;station=0;ride=transfer=null;money=Math.max(80,stations.length*8);tickets=state.trips=state.clock=0
+ Podil.reset();clearStreet();goal=venue=null;daySeconds=28800;floorNo=1;soundscape.reset();setRun(false);selected=null;station=0;ride=transfer=null;money=Math.max(80,stations.length*8);tickets=state.trips=state.clock=0
  resetDispatch()
  setHelp(false);enter(street?'street':'platform',street?entrances[0][0]:-135,street?0:-171)
  showToast('Нова поїздка')
 }
 $('reset').onclick=()=>resetGame(false)
+$('podilStart').onclick=()=>{resetGame(true);station=5;enter('street',...entrances[5]);showToast('Контрактова площа · Поділ')}
 $('streetStart').onclick=()=>resetGame(true)
 function interact(){
  const action=interaction()
@@ -28,7 +29,7 @@ function update(dt,elapsed=dt){
   }
   return
  }
- if(zone==='street'){streamCity();advanceStreet(dt)}
+ if(zone==='street'){streamCity();if(Podil.active)geoTraffic.tick(dt);else advanceStreet(dt)}
  if(seat||mapPanel.open||$("liftPanel").open)return
  let x=+isDown('right')-isDown('left'),y=+isDown('down')-isDown('up')
  if(!x&&!y){walk=0;footTime=0;return}
@@ -65,7 +66,8 @@ function contextHUD(info){
 }
 let hudAt=-1,hudZone=null
 function draw(dt){
- soundscape.update()
+ if(zone!=="street")Podil.update()
+ Podil.stats();soundscape.update()
  const z=camera.zoom=clamp(Math.min(width/1150,height/730),.78,1.75)
  viewX=cam.x
  let y=player.y

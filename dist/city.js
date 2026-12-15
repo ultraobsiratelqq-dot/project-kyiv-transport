@@ -9,14 +9,16 @@ function district(y){
 }
 function spine(row){return stations[district(600*row)].xy[0]}
 const turns=stations.slice(1).map((s,i)=>Math.ceil((s.xy[1]+stations[i].xy[1])/1200)*600-600)
+turns[4]=15600;turns[5]=36000
 let loadedRow=-99
 function streetLayout(add){
  bounds=[7400,cityEnd+1000]
  loadedRow=rowId(player.y)
  for(const row of roads.keys())if(Math.abs(row-loadedRow)>3)roads.delete(row)
  for(let row=Math.max(0,loadedRow-3);row<=Math.min(lastRow,loadedRow+3);row++){
+  if(row>=27&&row<=59)continue
   const y=row*600,id=district(y),s=stations[id],x=spine(row),near=y===s.xy[1]
-  if(row>=36)centralBlock(add,row,x,y,id)
+  if(row>=66)centralBlock(add,row,x,y,id)
   streetExtras(add,row,x,y,id,near)
   const v=byRow.get(row)
   if(near){
@@ -27,7 +29,7 @@ function streetLayout(add){
    add('flowers',x-556,y+62,174,48)
   }else{
    add(v?'venue':'building',x+510,y-187,430,228,{id,i:v?v.key:row+1})
-   if(row%3!==0||turns.includes(y)&&row<36)add('building',x-477,y-193,482,210,{i:row+4})
+   if(row%3!==0||turns.includes(y)&&row<66)add('building',x-477,y-193,482,210,{i:row+4})
    add('bench',x-399,y+62,112,36)
    if(!turns.includes(y))add('flowers',x+487,y+55,210,48)
   }
@@ -44,6 +46,7 @@ function streetLayout(add){
  }
 }
 function streamCity(){
+ Podil.update()
  if(loadedRow===rowId(player.y))return
  objects=[]
  streetLayout((type,x,y,w,h,extra)=>objects.push({type,x,y,w,h,...extra}))
@@ -56,6 +59,7 @@ function streetBase(){
  for(let x=left;x<right;x+=36)for(let y=top;y<bottom;y+=36)
   rect(x,y,35,35,Math.cos(x+y*7)>0?'#bbc5c1':'#b6bfbb')
  for(let row=Math.max(0,loadedRow-3);row<=Math.min(lastRow,loadedRow+3);row++){
+  if(row>=27&&row<=59)continue
   const x=spine(row),y=row*600,id=district(y)
   rect(x+80,y-410,192,552,paint);rect(x+86,y-410,180,552,road)
   for(let k=-395;k<94;k+=78)rect(x+174,y+k,4,36,paint)
@@ -69,7 +73,7 @@ function streetBase(){
   for(let dx of [65,273])rect(x+dx,y-40,10,80,gold)
   const isStop=stations[id].xy[1]===y
   plaque(x-123,y+51,199,isStop?'М   •   Вхід    →':stations[id].street,isStop?'#05649a':ink,'white',13)
-  if(turns.includes(y)&&x!==spine(row+1)){
+  if(row!==26&&row!==60&&turns.includes(y)&&x!==spine(row+1)){
    const i=turns.indexOf(y),nx=spine(row+1),dir=Math.sign(nx-x)
    plaque(x,y-70,224,names[i+1]+(dir>0?'  →':'  ←'),'#075482')
    plaque(nx,y+55,215,'↓   '+names[i+1],'#075482')
@@ -80,7 +84,7 @@ function streetBase(){
    for(let j=0;j<7;j++)rect(x-737+86*j,y+86,78,6,accent)
    plaque(x-425,y+12,232,stations[id].street,accent)
   }
-  if(row>=36)centralRoad(row,x,y)
+  if(row>=66)centralRoad(row,x,y)
   roadside(row,x,y)
   if(id===6){
    rect(x+877,y-313,2200,600,'#427e99')
@@ -140,11 +144,13 @@ function cityPosition(){
  return i+walked/(b[1]-a[1]+horizontal)
 }
 function streetHUD(){
+ if(Podil.active)return Podil.hud()
  const id=district(player.y),s=stations[id]
  $('station').textContent=s.name
  const v=byRow.get(rowId(player.y));$('direction').textContent=v&&Math.abs(player.x-v.x)<245&&Math.abs(player.y-v.door)<196?statusOf(v):s.street
 }
 function streetHint(){
+ if(Podil.active)return Podil.hint()
  const {x,y}=player
  const dest=selected??(station===lastStop?0:lastStop)
  const [tx,ty]=goal?[goal.x,goal.y]:entrances[dest]
@@ -157,6 +163,8 @@ function streetHint(){
    ax=stations[idx+((Math.abs(y-ay)<=14)===down?1:0)].xy[0]
   }else ax=stations[dest].xy[0]
  }
+ if(y>=14415&&y<15900&&ty>=15900)ax=1080
+ if(y>=35700&&y<36586&&ty<35700)ax=4560
  const delta=ax-x
  const arrow=Math.abs(delta)>34?(delta>0?'→':'←'):(ty>y?'↓':'↑')
  return arrow+'  '+(goal?.name||names[dest])

@@ -35,7 +35,7 @@ function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
   level(stepper.gain,kind==='mall'?.45/(1+Math.pow(Math.hypot(Math.abs(player.x)-188,player.y+bounds[1]-66)/181,2)):0)
   if(paused)return
   if(outside){
-   const foliage=objects.filter(o=>o.type==='tree').reduce((d,o)=>Math.min(d,dist(player.x,player.y,o.x,o.y)),900)
+   const foliage=(Podil.active?Podil.list.filter(o=>o.kind==='tree'||o.kind==='park').map(o=>({type:'tree',x:o.l,y:o.u})):objects).filter(o=>o.type==='tree').reduce((d,o)=>Math.min(d,dist(player.x,player.y,o.x,o.y)),900)
    level(trees.gain,(.13+.055*Math.sin(time*2))/(1+(foliage/327)**2))
    const nearest=motors.map(a=>[a,dist(player.x,player.y,a.x,a.y)]).filter(p=>p[1]<890).sort((a,b)=>a[1]-b[1])
    cars.forEach(({pan,out,engine,tires},i)=>{

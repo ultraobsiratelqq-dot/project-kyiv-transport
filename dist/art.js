@@ -18,7 +18,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
   for(const o of items)if(Math.abs(o.y-cam.y)<height/camera.zoom/2+360&&Math.abs(o.x-cam.x)<width/camera.zoom/2+o.w/2+90){
    c.save();c.translate(o.x,o.y);if(!extraFixture(o,s))fixture(o,stations[o.id??station],area);c.restore()
   }
-  drawStreetLife();return
+  if(!Podil.active)drawStreetLife();Podil.draw();return
  }
  const left=Math.max(-w,Math.floor((viewX-width/camera.zoom/2-90)/40)*40)
  const right=Math.min(w,viewX+width/camera.zoom/2+90)

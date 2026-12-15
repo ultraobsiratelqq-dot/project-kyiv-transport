@@ -27,7 +27,7 @@ function enter(place,x,y){
   add('exit',0,434,286,42)
  }else if(zone==='inside'){interiorLayout(add)
  }else if(zone==='street'){
-  streetLayout(add)
+  streetLayout(add);Podil.update()
  }else{
   bounds=[544,84]
   for(let [a,b] of spans)for(let y of [-64,64])add('cushion',(a+b)/2,y,b-a,28)
@@ -39,7 +39,8 @@ function enter(place,x,y){
  }
 }
 function blocked(x,y){
- return (zone==="street"?x< -2650||x>7200||(y>17674&&y<19500&&x>5427)||y< -400||y>cityEnd+385:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
+ if(zone==="street"&&Podil.inBand(y))return Podil.blocked(x,y)
+ return (zone==="street"?x< -2650||x>7200||(y>35674&&y<37500&&x>5427)||y< -400||y>cityEnd+385:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
 }
 function travel(label,place,x,y,duration=.32,target=station){
  return [label,()=>{transfer={left:duration,duration,place,x,y,target}}]
@@ -79,7 +80,7 @@ function interaction(){
   switch(o.type){
    case 'seat':case 'bench':return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y}}]
    case 'entry':if(y>o.y+107&&Math.abs(x-o.x)<163)return travel('Увійти · '+names[o.id],'hall',0,345,.32,o.id);break
-   case 'exit':return travel('Вийти в місто','street',...entrances[station])
+   case 'exit':return travel('Вийти в місто','street',...(station===5?Podil.exit:entrances[station]))
    case 'machine':case 'kiosk':return ['Купити квиток · 8 ₴',()=>{
     if(money<8)return showToast('Недостатньо коштів')
     money-=8;tickets++;chime();showToast('Квиток придбано')
