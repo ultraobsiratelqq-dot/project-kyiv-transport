@@ -138,7 +138,7 @@ const geoTraffic=(()=>{
  }
  function tick(dt){
   if(!nodes)return
-  const density=(rush()?1.25:1)*(1-.68*darkness())
+  const density=(player.y>35000?1.32:1)*(rush()?1.25:1)*(1-.68*darkness())
   timer-=dt
   for(const car of [false,true]){
    const pool=car?motors:walkers,cap=Math.ceil((car?settings44.traffic*5:settings44.people*10)*density)

@@ -187,7 +187,7 @@ function advanceStreet(dt){
  for(const r of streetCells.keys())if(Math.abs(r-mid)>3)streetCells.delete(r)
  const density=(rush()?1.35:1)*(1-.68*darkness())
  for(let row=Math.max(0,mid-2);row<=Math.min(lastRow,mid+2);row++){
-  if(row>=27&&row<=59)continue
+  if(row<=125)continue
   const n=streetNode(row)
   if(n.next<=state.clock&&settings44.traffic){
    spawnCar(n,1,!n.next);if(!n.oneWay)spawnCar(n,-1,!n.next)

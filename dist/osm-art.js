@@ -1,6 +1,6 @@
-const osmStyle={water:0,park:1,play:3,bazaar:3,campus:2,plaza:3,parking:4,road:6,path:7,rail:8,platform:9,cross:10,house:12,stop:13,bench:14,tree:15,signal:16,lamp:17,metro:18}
+const osmStyle={water:0,fountain:11,feature:12,incline:8,park:1,play:3,bazaar:3,campus:2,plaza:3,parking:4,road:6,path:7,rail:8,platform:9,cross:10,house:12,stop:13,bench:14,tree:15,signal:16,lamp:17,metro:18}
 function osmShape([kind,id,raw,name,lanes,dir,level,h,crossing]){
- const area=osmStyle[kind]<=4||kind==='house'||kind==='platform'
+ const area=osmStyle[kind]<=4||kind==='house'||kind==='platform'||kind==='fountain'||kind==='feature'
  const point=typeof raw[0]==='number'
  const rings=(point?[[raw]]:area?raw:[raw]).map(r=>r.map(KyivGeo.world))
  const path=new Path2D(),pts=rings[0];let l=Infinity,r=-Infinity,u=Infinity,b=-Infinity
@@ -38,8 +38,8 @@ function osmShape([kind,id,raw,name,lanes,dir,level,h,crossing]){
   const dx=pts[j][0]-pts[j-1][0],dy=pts[j][1]-pts[j-1][1]
   if(dx*dx+dy*dy>axis[0]**2+axis[1]**2)axis=[dx,dy]
  }
- return {rings,axis,kind,id,name,lanes,dir,level:level||0,h,crossing,pts,path,l,r,u,b,distance,dots,seed,order:osmStyle[kind],
-  solid:kind==='house'||kind==='water',hit:(x,y)=>contains(x,y)||distance(x,y)<9}
+ return {rings,axis,kind,id,name,lanes,dir,level:level||0,h,crossing,pts,path,l,r,u,b,distance,dots,seed,order:kind==='park'&&u>32000?3.5:osmStyle[kind],
+  solid:['house','water','feature','fountain'].includes(kind),hit:(x,y)=>contains(x,y)||distance(x,y)<9}
 }
 function osmStroke(o,col,w,dash=[]){
  c.lineWidth=w;c.strokeStyle=col;c.setLineDash(dash);c.stroke(o.path);c.setLineDash([])
@@ -56,11 +56,11 @@ function osmNearest(o,x,y){
 const podilWidth=o=>Math.max(o.dir||o.lanes===1?58:104,Math.min(360,o.lanes*3.35*KyivGeo.scale))
 let podilFrame
 function osmPaint(all,l,u,r,b,debug,source=all){
- const q=Math.min(settings44.quality,camera.zoom<.32?0:camera.zoom<.56?1:3)
+ const q=Math.min(settings44.quality,camera.zoom<.32&&u<32000?0:camera.zoom<.56?1:3)
  const night=darkness(),width=podilWidth,roads=all.filter(o=>o.kind==='road')
  const near=(x,y)=>x>l&&x<r&&y>u&&y<b
  const step=Math.round(night*12),pad=112
- const scale=Math.min([.65,.8,1,1.4][q],Math.sqrt(4200000/((r-l+2*pad)*(b-u+2*pad))))
+ const scale=Math.min(Math.max(.31,camera.zoom*1.14),[.65,.8,1,1.4][q],Math.sqrt(4200000/((r-l+2*pad)*(b-u+2*pad))))
  const key=[q,step,settings44.light,scale.toFixed(3)].join('/')
  let frame=podilFrame
  if(!frame||frame.key!==key||frame.source!==source||l<frame.x||u<frame.y||r>frame.endX||b>frame.endY){
@@ -86,6 +86,7 @@ function osmPaint(all,l,u,r,b,debug,source=all){
   for(const o of all)if(o.kind==='lamp'){if(q&&settings44.light)glow(o.l,o.u,settings44.light===2&&q>=2?156:90,'255,223,152');ellipse(o.l,o.u,6,6,'#ffecb4')}
   c.restore()
  }
+ Heart.lights(all,night,q,l,u,r,b)
  const named=new Set()
  for(const o of roads){
   if(!o.name||named.has(o.name))continue
@@ -114,18 +115,24 @@ function osmGround(all,l,u,r,b,q,night){
  function roadAt(x,y){let road,best=145;for(const o of roads){const d=o.distance(x,y);if(d<best){best=d;road=o}}return road}
  for(const o of all){
   if(o.order>4)break
+  if(Heart.ground(o,q))continue
   if(o.kind==='play'||o.kind==='bazaar'){ObolonArt.yard(o,q);continue}
   osmFill(o,({park:mat('grass','#839e64'),water:'#5597aa',parking:'#8c9395',plaza:mat('brick','#d1bfaa'),campus:'#b4baa1'})[o.kind])
 
   if(o.kind==='parking')for(const [x,y] of o.dots)if(near(x,y)){
    rect(x-57,y-30,116,3,'#eae8cf')
-   const i=Math.floor(Math.abs(x+y))
+   const i=Math.abs(Math.imul(Math.floor(x),73856093)^Math.imul(Math.floor(y),19349663))
    if(i%4&&o.distance(x,y)>49&&!geoTraffic.obstructed({x,y,angle:0},83))vehicle({x,y,geo:true,kind:i%6,paint:paints[i%7],angle:0,length:83},true)
   }
  }
  for(const level of [...new Set(roads.map(o=>o.level))].sort((a,b)=>a-b)){
   const group=roads.filter(o=>o.level===level)
-  for(const o of group)osmStroke(o,level>0?'#364350':mat('stone','#bcb7aa'),width(o)+68)
+  for(const o of group)if(o.name==='Володимирський узвіз'){
+   // Nested retaining edges suggest the slope without changing road geometry.
+   for(const [w,col] of [[255,'#53563222'],[204,'#53563233'],[136,'#44472e42'],[98,'#8e826e'],[87,'#d3c8b7']])osmStroke(o,col,width(o)+w)
+   osmStroke(o,'#635b4b',width(o)+93,[4,36])
+  }
+  for(const o of group)osmStroke(o,level>0?'#364350':mat('stone','#bcb7aa'),width(o)+(Heart.avenue(o)?174:68))
   for(const o of group)osmStroke(o,'#817d72',width(o)+10)
   for(const o of group)osmStroke(o,'#e3dac6',width(o)+7)
   for(const o of group)osmStroke(o,level<0?'#303b42':mat('road','#535960'),width(o))
@@ -152,6 +159,7 @@ function osmGround(all,l,u,r,b,q,night){
  for(const o of all){
   const {kind:k,l:x,u:y,seed:i}=o
   if(k==='path'&&o.level>=0&&!o.crossing)osmStroke(o,o.h==='steps'?'#998f80':mat('stone','#d5c9b8'),o.h==='pedestrian'?66:25,o.h==='steps'?[5,4]:[])
+  if(k==='incline'){osmStroke(o,'#5b635b',72);osmStroke(o,'#b4ac96',66);osmStroke(o,'#455059',55,[6,13])}
   if(k==='rail'){
    for(const [w,col] of [[32,'#6f6860'],[27,'#272e32'],[25,'#bebdc1'],[22,'#726c67']])osmStroke(o,col,w)
    if(q>=2){c.lineCap='butt';osmStroke(o,'#42362e70',21,[3,9]);c.lineCap='round'}
@@ -182,14 +190,16 @@ function osmGround(all,l,u,r,b,q,night){
    if(keepClear.some(o=>o.l<x+46&&o.r>x-46&&o.u<y+46&&o.b>y-46&&(o.kind!=='rail'||o.distance(x,y)<46)))return false
    return !roads.some(o=>o.distance(x,y)<width(o)/2+12)
   }
-  for(const road of roads)if(!road.level)CityKit.streetscape(road,width(road),clear,q)
+  for(const road of roads)if(!road.level&&!Heart.avenue(road))CityKit.streetscape(road,width(road),clear,q)
  }
+ Heart.boulevard(roads,q,near,all)
  if(settings44.light)for(const o of all)if(o.kind==='house'){
   const d=Math.min(120,(+o.dir||3)*12)
   c.save();c.translate(d*.64,d);osmFill(o,'#19243148');c.restore()
  }
  for(const o of all){
   const {kind:k,l:x,u:y,seed:i}=o
+  if(Heart.paint(o,q,night))continue
   if(k==='house'){
    const far=Math.max(o.r-x,o.b-y)*camera.zoom<75
    if(y<KyivGeo.world([0,-1800])[1]&&ObolonArt.building(o,far?0:q,night))continue

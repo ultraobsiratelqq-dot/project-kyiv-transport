@@ -19,7 +19,7 @@ const stations=[
  ['Іподром',-570,48000,1460,'frame','#9f9290','#ad8256','#543431','255,228,209','просп. Академіка Глушкова','Київський іподром',.56,254],
  ['Теремки',-1550,51600,0,'star','#909da2','#65a5b1','#254962','214,242,255','просп. Академіка Глушкова','Respublika Park',.97,0]
 ].map(([name,x,y,meters,style,floor,stone,trim,light,street,landmark,load,pitch],id)=>({
- id,name,xy:id===5?[3288,25276]:[x,y+(id>5?18000:0)],meters,style,floor,stone,trim,light,street,landmark,load,pitch,
+ id,name,xy:id===5?[3288,25276]:[x,y+(id>5?54000:0)],meters,style,floor,stone,trim,light,street,landmark,load,pitch,
  dwell:26,ambience:.32+.24*load,tracks:[1,-1],platformY:325
 }))
 const lastStop=stations.length-1

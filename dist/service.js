@@ -17,6 +17,7 @@ function drawScene(){
  if(insideCity())return drawInterior()
  if(!ride){
   room()
+  if(zone==='hall'&&station===8)plaque(315,352,232,'↘ Підземний перехід','#24547d')
   if(zone==='platform')for(const t of trains){drawTrainAt(t,station);alighting(t,station)}
   return
  }

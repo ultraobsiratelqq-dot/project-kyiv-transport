@@ -9,12 +9,12 @@ const places=[
  [45,'Під’їзд · Печерськ','home',0,24,'#545d70'],[50,'Сільпо','market',7,23,'#be5728'],
  [53,'Ocean Plaza','mall',10,22,'#075184'],[86,'Respublika Park','mall',10,22,'#553378']
 ].map(([row,name,kind,open,close,color],key)=>{
- if(row>=30)row+=30
+ if(row>=30)row+=90
  const mall=kind==='mall',x=spine(row)+(mall?-453:510),y=row*600
  return {row,name,kind,open,close,color,key,x,y,id:district(y),door:y-(mall?61:73),floors:mall||kind==='home'?3:1}
 })
 const byRow=new Map(places.map(v=>[v.row,v]))
-const settings44={rate:60,traffic:2,people:2,quality:window.matchMedia('(pointer:coarse)').matches?1:2,light:2}
+const settings44={view:.7,rate:60,traffic:2,people:2,quality:window.matchMedia('(pointer:coarse)').matches?1:2,light:2}
 let daySeconds=8*3600,venue=null,floorNo=1,goal=null,roofTime=-1
 const dayHour=()=>daySeconds/3600
 const rush=()=>dayHour()>=7&&dayHour()<10||dayHour()>=17&&dayHour()<20
@@ -26,10 +26,10 @@ const statusOf=v=>(isOpen(v)?'Відчинено':'Зачинено')+' · '+hou
 const insideCity=()=>zone==='inside'
 const preferences=$('urbanOptions')
 for(const [key,label,values] of [
- ['rate','Швидкість часу',[1,15,30,60,120,300]],['traffic','Автомобілі',[0,1,2,3]],['people','Пішоходи',[0,1,2,3]],['quality','Графіка міста',[0,1,2,3]],['light','Освітлення й тіні',[0,1,2]]
+ ['rate','Швидкість часу',[1,15,30,60,120,300]],['traffic','Автомобілі',[0,1,2,3]],['people','Пішоходи',[0,1,2,3]],['view','Масштаб центру',[1,.7,.4,.24]],['quality','Графіка міста',[0,1,2,3]],['light','Освітлення й тіні',[0,1,2]]
 ]){
  const el=document.createElement('select')
- for(const n of values)el.add(new Option(key==='quality'?['Low','Medium','High','Ultra'][n]:key==='rate'?'× '+n:['Мінімум','Низько','Звичайно','Високо'][n],n))
+ for(const n of values)el.add(new Option(key==='view'?Math.round(n*100)+'%':key==='quality'?['Low','Medium','High','Ultra'][n]:key==='rate'?'× '+n:['Мінімум','Низько','Звичайно','Високо'][n],n))
  const row=document.createElement('label');row.textContent=label;row.append(el);preferences.append(row)
  try{const saved=localStorage.getItem('city.'+key);if(saved!==null&&values.includes(+saved))settings44[key]=+saved}catch{}
  el.value=settings44[key];el.onchange=()=>{settings44[key]=+el.value;try{localStorage.setItem('city.'+key,el.value)}catch{}}
@@ -61,6 +61,8 @@ function buildingAction(){
  }
  if(!insideCity())return
  const v=venue
+ if(v.kind==='passage')return Arcade.action(v)
+ if(floorNo===1&&v.link&&Math.abs(x)<115&&y>200&&y<324)return Arcade.down(v.link)
  if(floorNo===1&&Math.abs(x)<82&&y>bounds[1]-100)return doorTravel('Вийти на вулицю','street',v.x,v.door+42,v.id,null)
  const nearest=objects.filter(o=>['chair','lift','flight','flat','shopdoor'].includes(o.type)).sort((a,b)=>dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y))[0]
  if(!nearest||Math.abs(x-nearest.x)>nearest.w/2+48||Math.abs(y-nearest.y)>nearest.h/2+55)return
@@ -68,7 +70,7 @@ function buildingAction(){
  if(o.type==='chair')return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y};p.side=o.face||1}]
  if(o.type==='flat')return ['Квартира · Зачинено',()=>showToast('Приватне помешкання · Зачинено')]
  if(o.type==='lift')return ['Ліфт · Обрати поверх',()=>{keys.clear();touch.clear();$('liftPanel').showModal();for(const b of $('liftPanel').querySelectorAll('[data-floor]'))b.disabled=+b.dataset.floor===floorNo}]
- if(o.type==='flight')return changeFloor(o.to,o.x,v.kind==='mall'?'Ескалатор':'Сходи')
+ if(o.type==='flight')return changeFloor(o.to,o.stairs?Math.sign(o.x)*275:o.x,v.kind==='mall'&&!o.stairs?'Ескалатор':'Сходи')
 }
 function changeFloor(to,x,label){
  return doorTravel(label+' · '+to+' поверх','inside',x,-bounds[1]+177,station,venue,to,label==='Ліфт'?'lift':'steps')
@@ -82,6 +84,7 @@ function venueSize(v){
  return ({mall:[820,586],home:[350,304],coffee:[395,315],market:[620,433],burger:[525,390]})[v.kind]||[450,355]
 }
 function interiorLayout(add){
+ if(venue.kind==='passage')return Arcade.layout(venue,add)
  bounds=venueSize(venue)
  const [w,h]=bounds,k=venue.kind
  function table(x,y){
@@ -98,6 +101,7 @@ function interiorLayout(add){
   add('bench',171,164,112,36);add('plant',-151,208,42,42)
  }else if(k==='mall'){
   for(const side of [-1,1]){
+   if(venue.id===7&&floorNo+side>=1&&floorNo+side<=3)add('flight',side*340,-h+62,98,104,{stairs:true,to:floorNo+side})
    const x=side*563
    add('glass',x,-387,473,16)
    add('glass',x,349,473,16)
@@ -149,6 +153,19 @@ function interiorFixture(o){
  case 'cold':
  case 'rack':{
   rr(a,b,w,h,4,type==='cold'?'#d9faff':'#534739',ink,2)
+  if(k==='market'&&v.id===8&&type==='rack'){
+   for(let j=0;j<7;j++){
+    const y=b+4+j*48
+    rr(a+3,y,w-6,45,2,'#b98553',ink,2)
+    for(let i=0;i<24;i++){
+     const x=a+10+i%6*11,z=y+7+Math.floor(i/6)*10
+     ellipse(x,z,5,5,['#c44130','#f0b941','#689446','#804456'][(j+Math.abs(o.x))%4])
+     ellipse(x-1,z-2,2,1,'#fffae78a')
+    }
+   }
+   plaque(0,b-13,112,Math.abs(x)<200?'ФРУКТИ':Math.abs(x)<400?'ОВОЧІ':'ЯГОДИ','#755136')
+   break
+  }
   const cell=type==='mail'?24:o.style==='books'?10:17
   for(let j=5;j<h-12;j+=25)for(let i=5;i<w-cell+2;i+=cell){
    const palette=type==='mail'?['#bccad1']:o.style==='pharmacy'?['white','#70dfbb','#b6dce2']:o.style==='tech'?['#122c43','#426478','#608b9b']:['#ffc651','#ca463e','#84b06e','#fff4dc','#52a0b7']
@@ -172,8 +189,8 @@ function interiorFixture(o){
   const lift=type==='lift',stairs=type==='flight'
   rr(a,b,w,h,5,ink,steel,4)
   if(stairs){
-   for(let j=0;j<10;j++)rect(a+10,b+6+j*10+(k==='mall'?state.clock*38%10:0),w-20,7,'#93a9af')
-   plaque(0,5,120,(o.to>floorNo?'↑  ':'↓  ')+o.to+' поверх')
+   for(let j=0;j<10;j++)rect(a+10,b+6+j*10+(k==='mall'&&!o.stairs?state.clock*38%10:0),w-20,7,'#93a9af')
+   plaque(0,5,120,(o.stairs?'Сходи ':'')+(o.to>floorNo?'↑  ':'↓  ')+o.to+' поверх')
   }else{
    const gap=lift&&$('liftPanel').open?31:2
    for(let d of [-1,1])rect(d<0?a+3:gap,b+4,w/2-gap-3,h-8,lift?'#90a4ae':'#91634a')
@@ -190,6 +207,7 @@ function interiorFixture(o){
  c.restore()
 }
 function drawInterior(){
+ if(venue.kind==='passage')return Arcade.draw(venue)
  const [w,h]=bounds,v=venue,k=v.kind,wood=['home','coffee','books'].includes(k)
  rr(-w-12,-h-12,2*w+24,2*h+24,13,v.color,ink,5)
  rect(-w,-h,2*w,2*h,wood?'#ae7958':k==='mall'?(v.osm?'#dfcdb0':v.id===17?'#d8cde0':'#a7c7d2'):'#dfd9c7')
@@ -198,6 +216,18 @@ function drawInterior(){
   rect(x,y,Math.min(w-x,wood?126:tile-1),Math.min(h-y,tile-1),Math.cos(x*y)>0?'#ffffff30':'#142d3712')
  }
  if(k==='mall'){
+  if(v.id===7){
+   if(v.link){
+    for(let j=-4;j<=4;j++)for(const side of [-1,1]){
+     const y=j*73
+     rr(side*620-145,y-32,290,64,6,'#417e8c25','#fffbe6',2)
+    }
+   }else{
+    for(let y=-h+24;y<h;y+=74)for(const d of [-1,1]){
+     c.save();c.translate(d*131,y);c.rotate(Math.PI/4);rect(-9,-9,18,18,'#855640');c.restore()
+    }
+   }
+  }
   if(v.osm){
    for(const side of [-1,1]){
     for(let i=-4;i<=4;i++){
@@ -226,8 +256,9 @@ function drawInterior(){
    for(let j=0;j<6;j++)rect(-152+j*52,d*405,44,5,'#f3f5e8')
    for(const x of [-281,281]){ellipse(x,d*407,10,10,'#fdfde9');glow(x,d*407,74,'255,249,199')}
   }
+  if(v.link&&floorNo===1)plaque(0,285,270,'↓ Підземний перехід',v.color)
   center(v.osm?v.name.toUpperCase():v.id===17?'R E S P U B L I K A    P A R K':'O C E A N    P L A Z A',0,388,20,'#285474')
-  plaque(0,-242,316,'↑  Ліфт   ·   Ескалатори',v.color)
+  plaque(0,-242,316,v.id===7?'↑ Ліфт · Ескалатори · Сходи':'↑  Ліфт   ·   Ескалатори',v.color)
   plaque(0,235,287,floorNo===1?'↓  Вихід  ·  '+names[v.id]:'Вихід на 1 поверсі',v.color)
  }else if(k==='coffee'||k==='burger'){
   rect(-w,-h,w*2,36,v.color)

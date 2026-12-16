@@ -5,7 +5,7 @@ const rowId=y=>clamp(Math.round(y/600),0,lastRow)
 function district(y){
  let i=0
  while(i<lastStop&&y>=(stations[i].xy[1]+stations[i+1].xy[1])/2)i++
- return i
+ return y>=74700?Math.max(8,i):i
 }
 function spine(row){return stations[district(600*row)].xy[0]}
 const turns=stations.slice(1).map((s,i)=>Math.ceil((s.xy[1]+stations[i].xy[1])/1200)*600-600)
@@ -16,8 +16,8 @@ function streetLayout(add){
  loadedRow=rowId(player.y)
  for(const row of roads.keys())if(Math.abs(row-loadedRow)>3)roads.delete(row)
  for(let row=Math.max(0,loadedRow-3);row<=Math.min(lastRow,loadedRow+3);row++){
-  if(row<=59)continue
-  const y=row*600,id=district(y),s=stations[id],x=spine(row),near=y===s.xy[1]
+  if(row<=125)continue
+  const y=row*600,id=district(y),s=stations[id],x=spine(row),near=id>=9&&y===s.xy[1]
   if(row>=66)centralBlock(add,row,x,y,id)
   streetExtras(add,row,x,y,id,near)
   const v=byRow.get(row)
@@ -58,8 +58,14 @@ function streetBase(){
  rect(left,top,right-left,bottom-top,'#9dacaa')
  for(let x=left;x<right;x+=36)for(let y=top;y<bottom;y+=36)
   rect(x,y,35,35,Math.cos(x+y*7)>0?'#bbc5c1':'#b6bfbb')
+ if(top<75200&&bottom>74700){
+  for(const [x,y,a,b] of [[3288,74700,3288,75000],[3288,75000,2640,75000],[2640,75000,2640,75220]]){
+   line(x,y,a,b,'#827f72',96);line(x,y,a,b,'#dfd5c1',88)
+   c.setLineDash([12,6]);line(x,y,a,b,'#bd9631',6);c.setLineDash([])
+  }
+ }
  for(let row=Math.max(0,loadedRow-3);row<=Math.min(lastRow,loadedRow+3);row++){
-  if(row<=59)continue
+  if(row<=125)continue
   const x=spine(row),y=row*600,id=district(y)
   rect(x+80,y-410,192,552,paint);rect(x+86,y-410,180,552,road)
   for(let k=-395;k<94;k+=78)rect(x+174,y+k,4,36,paint)
@@ -71,7 +77,7 @@ function streetBase(){
   }
   for(let dy of [84,286])rect(x-41,y+dy,82,11,gold)
   for(let dx of [65,273])rect(x+dx,y-40,10,80,gold)
-  const isStop=stations[id].xy[1]===y
+  const isStop=id>=9&&stations[id].xy[1]===y
   plaque(x-123,y+51,199,isStop?'М   •   Вхід    →':stations[id].street,isStop?'#05649a':ink,'white',13)
   if(row!==26&&row!==60&&turns.includes(y)&&x!==spine(row+1)){
    const i=turns.indexOf(y),nx=spine(row+1),dir=Math.sign(nx-x)
@@ -79,7 +85,7 @@ function streetBase(){
    plaque(nx,y+55,215,'↓   '+names[i+1],'#075482')
    for(let a=x+dir*94;Math.abs(a-x)<Math.abs(nx-x)-20;a+=dir*94)center(dir>0?'»':'«',a,y,26,'#15587f')
   }
-  if(y===stations[id].xy[1]){
+  if(id>=9&&y===stations[id].xy[1]){
    const accent=stations[id].trim
    for(let j=0;j<7;j++)rect(x-737+86*j,y+86,78,6,accent)
    plaque(x-425,y+12,232,stations[id].street,accent)
@@ -165,7 +171,9 @@ function streetHint(){
   }else ax=stations[dest].xy[0]
  }
  if(y>=14415&&y<15900&&ty>=15900)ax=1080
- if(y>=35700&&y<36586&&ty<35700)ax=4560
+ if(y>=74700&&ty<74700&&y<=75014)ax=3288
+ else if(y>=74700&&y<=75014&&ty>75014)ax=2640
+ else if(y>75014&&y<79200&&ty<74700)ax=2640
  const delta=ax-x
  const arrow=Math.abs(delta)>34?(delta>0?'→':'←'):(ty>y?'↓':'↑')
  return arrow+'  '+(goal?.name||names[dest])

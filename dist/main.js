@@ -6,6 +6,7 @@ function resetGame(street,start=0){
 }
 $('reset').onclick=()=>resetGame(false)
 $('podilStart').onclick=()=>{resetGame(true,5);showToast('Контрактова площа · Поділ')}
+$('heartStart').onclick=()=>{resetGame(true,7);showToast('Майдан Незалежності · М2')}
 $('streetStart').onclick=()=>resetGame(true)
 function interact(){
  const action=interaction()
@@ -44,14 +45,14 @@ function update(dt,elapsed=dt){
 }
 function contextHUD(info){
  const action=interaction(),outside=zone==='street'||zone==='hall'||insideCity()
- let hint=insideCity()?(floorNo===1?'↓  Вихід на вулицю':'↑  Ліфт і сходи'):zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':info.end?(station===0?'Посадка на колії 1 ↑':'Посадка на колії 2 ↓'):'Посадка біля відчинених дверей'
+ let hint=venue?.kind==='passage'?'↑ Виходи на поверхню':insideCity()?(floorNo===1?'↓  Вихід на вулицю':'↑  Ліфт і сходи'):zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':info.end?(station===0?'Посадка на колії 1 ↑':'Посадка на колії 2 ↓'):'Посадка біля відчинених дверей'
  $('interaction').querySelector('span').textContent=action?action[0]:routeAdvice()||hint
  $('interaction').classList.toggle('ready',!!action)
  $('action').classList.toggle('ready',!!action)
  $('action').hidden=!action
  $('actionLabel').textContent=action?action[0].split(' · ')[0]:''
  $('interaction').querySelector('kbd').hidden=!action
- $('placeType').textContent=({inside:'Поверх '+floorNo,hall:'Вестибюль',street:'Вулиця',platform:'Платформа',car:'Вагон'})[zone]+(seat?' · Сидите':'')
+ $('placeType').textContent=({inside:venue?.kind==='passage'?'Підземний перехід':'Поверх '+floorNo,hall:'Вестибюль',street:'Вулиця',platform:'Платформа',car:'Вагон'})[zone]+(seat?' · Сидите':'')
  $('task').textContent='Квитки: '+tickets+'   ·   '+money+' ₴'+(state.trips?'   ·   Поїздок: '+state.trips:'')
  document.querySelector('.location').classList.toggle('outside',outside)
  $('travel').style.display=ride?'flex':'none'
@@ -68,7 +69,7 @@ let hudAt=-1,hudZone=null
 function draw(dt){
  if(zone!=="street")Podil.update()
  Podil.stats();soundscape.update()
- const z=camera.zoom=clamp(Math.min(width/1150,height/730),.78,1.75)
+ const z=camera.zoom=clamp(Math.min(width/1150,height/730),.78,1.75)*(Podil.active?1+(settings44.view-1)*clamp(Math.min(player.y-33000,Podil.south-player.y)/840,0,1):1)
  viewX=cam.x
  let y=player.y
  if(zone==='platform')y*=height/z>650?.44:.86

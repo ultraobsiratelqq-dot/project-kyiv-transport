@@ -16,18 +16,25 @@ const Podil=(()=>{
  const firstExit=new Map()
  for(const e of exits)if(!firstExit.has(e.station))firstExit.set(e.station,e)
  firstExit.set(5,main)
+ const central=exits.find(e=>e.id===4898192058)
+ if(central)firstExit.set(7,central)
  for(const [id,e] of firstExit)entrances[id]=e.at
  function nearest(y){
   let id=5
-  for(let i=0;i<5;i++)if(Math.abs(y-entrances[i][1])<Math.abs(y-entrances[id][1]))id=i
+  for(let i=0;i<=8;i++)if(Math.abs(y-entrances[i][1])<Math.abs(y-entrances[id][1]))id=i
   return id
  }
  // Align the boundary with Math.floor(y / 250), including exact negative multiples.
- const strip=y=>clamp(Math.ceil(-y/1000)-1,0,6)
+ const strip=y=>y>=2000?-2:y>=1000?-1:clamp(Math.ceil(-y/1000)-1,0,6)
  const shops=(meta.shops||[]).map(([osm,id,kind,name,a,b,x,y],key)=>{
   const at=world([x,y]),pin=world([a,b])
   const color=kind==='mall'?(name.endsWith('Berry')?'#963769':'#985d16'):({market:'#265783',home:'#48665b',coffee:'#774432',pharmacy:'#14705d'})[kind]
-  const v={osm,id,name,kind,at,pin,x:at[0],y:at[1],door:at[1]-42,color,key:key<7?key:places.length,open:['pharmacy','home'].includes(kind)?0:kind==='mall'?10:7,close:['pharmacy','home'].includes(kind)?24:22,floors:['mall','home'].includes(kind)?3:1}
+  const v={osm,id,name,kind,at,pin,x:at[0],y:at[1],door:at[1]-42,color,key:key<7?key:key>=13&&key<17?key-5:places.length,open:['pharmacy','home'].includes(kind)?0:kind==='mall'?10:7,close:['pharmacy','home'].includes(kind)?24:22,floors:['mall','home'].includes(kind)?3:1}
+  if(id>=6){
+   if(kind==='mall')v.color=name.startsWith('Globus')?'#126478':'#794937'
+   if(name.startsWith('Globus'))v.link=osm
+   if(key<17)byRow.delete(places[v.key].row)
+  }
   places[v.key]=v
   return v
  })
@@ -110,9 +117,12 @@ const Podil=(()=>{
    return [label,()=>{lastExit=e;fn()}]
   }
   for(const shop of shops)if(dist(player.x,player.y,...shop.at)<64){
+   if(shop.link&&!isOpen(shop))return Arcade.down(shop.link)
    if(!isOpen(shop))return ['Зачинено · '+hours(shop),()=>showToast(statusOf(shop))]
    return doorTravel('Увійти · '+shop.name,'inside',0,venueSize(shop)[1]-74,shop.id,shop)
   }
+  const other=Arcade.street()
+  if(other)return other
   const v=places[7]
   if(dist(player.x,player.y,...coffee)<64)return isOpen(v)?doorTravel('Увійти · '+v.name,'inside',0,venueSize(v)[1]-74,5,v):['Зачинено',()=>showToast(statusOf(v))]
   const bench=visible.find(o=>o.kind==='bench'&&dist(player.x,player.y,o.l,o.u)<44)
@@ -123,8 +133,8 @@ const Podil=(()=>{
   const id=selected??(station===lastStop?0:lastStop)
   if(goal===places[7])return [coffee,goal.name]
   if(goal?.at)return [goal.at,goal.name]
-  if(id<=5)return [entrances[id],names[id]]
-  return [id<5?[1080,north]:[4560,south],names[id]]
+  if(id<=8)return [entrances[id],names[id]]
+  return [[3288,south],names[id]]
  }
  function hint(){
   const [end,name]=target()
@@ -153,7 +163,7 @@ const Podil=(()=>{
    if(d<best){best=d;street=o.name}
   }
   const here=nearest(player.y)
-  $('station').textContent=here<=2?'Оболонь':here===3?'Почайна':'Поділ'
+  $('station').textContent=here<=2?'Оболонь':here===3?'Почайна':here<6?'Поділ':names[here]
   $('direction').textContent=best<650?street:names[here]
  }
  function draw(){
@@ -172,13 +182,21 @@ const Podil=(()=>{
    const mx=(o.l+o.r)/2,my=(o.u+o.b)/2
    if(mx>l&&mx<r&&my>u&&my<b)plaque(mx,my,Math.max(164,o.name.length*9),o.name,'#713c30')
   }
-  for(const [x,y,text] of [[4560,south-75,'Поштова площа   ↓']]){
+  for(const [x,y,text] of [[3288,south-75,'Олімпійська   ↓']]){
    if(x>l&&x<r&&y>u&&y<b)plaque(x+155,y,207,text,'#125976')
   }
   for(const x of [west,east-12])rect(x,north,12,south-north,ink)
+  Arcade.markers(l,u,r,b)
   for(const v of shops){
    const [x,y]=v.at
    if(x<l-120||x>r+120||y<u||y>b+90)continue
+   if(v.id>=6){
+    const lit=darkness()*Number(settings44.light>0&&isOpen(v))
+    rr(x-59,y-35,118,22,3,'#263b44')
+    for(let i=-3;i<=3;i++)rect(x+i*16-7,y-32,14,16,lit>.35?'#fff1c1':'#76a3b2')
+    if(lit){c.save();c.globalAlpha=lit*.75;glow(x,y-25,126,'255,200,112');c.restore()}
+    for(let j=0;j<12;j++)rect(x-60+j*10,y-19,10,7,j%2?v.color:'#f4e3bf')
+   }
    rr(x-17,y-13,34,26,4,v.color,'#f9eed1',2)
    center('↳',x,y,18)
    plaque(x,y-48,Math.min(260,50+v.name.length*9),v.name,v.color)
@@ -239,13 +257,13 @@ const Podil=(()=>{
  }
  $('devGeo').onchange=e=>debug=e.target.checked
  addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();$('devGeo').checked=debug=!debug}})
- return {nearest,shops,exitFor:id=>lastExit.station===id?lastExit.at:entrances[id],north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
+ return {nearest,shops,strip,exitFor:id=>lastExit.station===id?lastExit.at:entrances[id],north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
  get active(){return active},get net(){return net},get list(){return visible},get exit(){return lastExit.at},get live(){return cache.size},get ready(){return net&&[...current].every(k=>cache.has(k))}}
 })()
 
 // Weighted A* on precomputed clearance. Prefer surveyed footways and marked crossings.
 function osmRoute(net,a,b){
- const {w,h,mask}=net,l=osmIndex.bounds[0],t=net.top??osmIndex.bounds[1]
+ const {w,h,mask}=net,l=net.left??osmIndex.bounds[0],t=net.top??osmIndex.bounds[1]
  const pos=([x,y])=>clamp(Math.round((y-t)/2),0,h-1)*w+clamp(Math.round((x-l)/2),0,w-1)
  function snap(i){
   if(mask[i])return i
@@ -289,7 +307,8 @@ function osmRoute(net,a,b){
    }
    return path.reverse()
   }
-  if(score[i]+.001<g)continue
+  if(score[i]<g)continue
+  score[i]=0 // Weighted A* finalizes each cell once, even around long blocks.
   for(const d of [1,-1,w,-w]){
    const j=i+d
    if(mask[j]&&Math.abs(j%w-i%w)<=1)push(j,g+mask[j],i)

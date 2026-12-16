@@ -15,6 +15,12 @@ function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
   source(noise,filter(tires,1180,'bandpass'),true,.69)
   return {pan,out,engine,tires}
  })
+ const spray=ctx.createStereoPanner(),feet=ctx.createStereoPanner(),hallSteps=ctx.createStereoPanner()
+ spray.connect(street);feet.connect(street);hallSteps.connect(direct)
+ const water=gain(spray)
+ source(noise,filter(water,2140,'bandpass'),true,1.12)
+ source(noise,filter(gain(water,.6),720,'bandpass'),true,.92)
+ let footAt=0
  let next=0,horn=0,beat=0,note=0,was=false,check=0
  function effect(key){
   if(key==='lift'){tone(792,.6,0,.13,792,direct);tone(528,.7,.21,.11,528,direct)}
@@ -31,9 +37,30 @@ function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
   const kind=inside?venue.kind:''
   level(voices.gain,inside?(kind==='home'?.008:.038):outside?Math.min(.051,walkers.length*.003):0,.29)
   level(murmur.frequency,510+95*Math.sin(time*4))
-  level(wet.gain,kind==='mall'?.61:kind==='home'?.41:kind==='coffee'?.09:.22)
+  level(wet.gain,kind==='passage'?.78:kind==='mall'?.61:kind==='home'?.41:kind==='coffee'?.09:.22)
   level(stepper.gain,kind==='mall'?.45/(1+Math.pow(Math.hypot(Math.abs(player.x)-188,player.y+bounds[1]-66)/181,2)):0)
   if(paused)return
+  const centre=outside&&Podil.active&&player.y>32000
+  let range=920,dx=0
+  if(centre)for(const o of Podil.list)if(o.kind==='fountain'){
+   const x=(o.l+o.r)/2-player.x,d=Math.hypot(x,(o.u+o.b)/2-player.y)
+   if(d<range){range=d;dx=x}
+  }
+  level(water.gain,range<920?.57/(1+(range/212)**2):0,.14)
+  level(spray.pan,clamp(dx/290,-.93,.93))
+  if(time>footAt&&(centre||kind==='passage')){
+   let distance=185,offset=0
+   function hear(x,y){
+    const d=Math.hypot(x-player.x,y-player.y)
+    if(d<distance){distance=d;offset=x-player.x}
+   }
+   if(centre){for(const p of walkers)hear(p.x,p.y)}
+   else for(let i=0;i<settings44.people*2;i++)hear(Math.sin(time*.21+i*2.7)*(bounds[0]-45),i%2?-28:54)
+   const dest=centre?feet:hallSteps
+   level(dest.pan,clamp(offset/160,-.9,.9))
+   if(distance<185)burst(490+Math.random()*240,.095,.15*(1-distance/185),.02,dest)
+   footAt=time+.32
+  }
   if(outside){
    const foliage=(Podil.active?Podil.list.filter(o=>o.kind==='tree'||o.kind==='park').map(o=>({type:'tree',x:o.l,y:o.u})):objects).filter(o=>o.type==='tree').reduce((d,o)=>Math.min(d,dist(player.x,player.y,o.x,o.y)),900)
    level(trees.gain,(.13+.055*Math.sin(time*2))/(1+(foliage/327)**2))

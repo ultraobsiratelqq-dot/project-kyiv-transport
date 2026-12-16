@@ -40,7 +40,7 @@ function enter(place,x,y){
 }
 function blocked(x,y){
  if(zone==="street"&&Podil.inBand(y))return Podil.blocked(x,y)
- return (zone==="street"?x< -2650||x>7200||(y>35674&&y<37500&&x>5427)||y< -400||y>cityEnd+385:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
+ return (zone==="street"?x< -2650||x>7200||y< -400||y>cityEnd+385:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
 }
 function travel(label,place,x,y,duration=.32,target=station){
  return [label,()=>{transfer={left:duration,duration,place,x,y,target}}]
@@ -48,7 +48,7 @@ function travel(label,place,x,y,duration=.32,target=station){
 function interaction(){
  if(transfer||paused||mapPanel.open||$("liftPanel").open)return
  if(seat)return ['Встати',()=>{player=seat;seat=null}]
- const local=buildingAction();if(local)return local
+ const local=Arcade.lobby()||buildingAction();if(local)return local
  const {x,y}=player
  if(zone==='platform'||ride){
   for(let t of trains){

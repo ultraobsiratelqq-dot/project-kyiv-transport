@@ -132,7 +132,7 @@ function roadSegment(row){
  if(!roads.has(row)){
   const x=spine(row),y=row*600
   roads.set(row,{row,x:x+176,y,width:180,lanes:4,stopBay:[x+274,y-130,120,32],
-   name:row>83?stations[district(y)].street:row<=67?'Хрещатик':row===68?'бульв. Тараса Шевченка':row>=82?'Либідська площа':'вул. Велика Васильківська',
+   name:row>143?stations[district(y)].street:row<=67?'Хрещатик':row===68?'бульв. Тараса Шевченка':row>=142?'Либідська площа':'вул. Велика Васильківська',
    junction:[x+176,y+192],next:row<lastRow?row+1:null})
  }
  return roads.get(row)
@@ -146,14 +146,14 @@ function centralRoad(row,x,y){
  const road=roadSegment(row)
  for(let side of [-1,1])for(let i=-394;i<95;i+=42)rect(road.x+side*road.width/4,y+i,2,22,'#afbbc1')
  for(let j=0;j<3;j++)rect(x+road.width/2+12+j*52,y-128,38,3,'#e1e2d4')
- if(row===68||row===67||row===82)plaque(x-200,y+218,254,road.name,'#264967')
+ if(row===68||row===67||row===142)plaque(x-200,y+218,254,road.name,'#264967')
  if(row===68){
   for(let dx=-1220;dx<1250;dx+=220)if(Math.abs(dx)>240){
    rr(x+dx,y+171,180,38,18,'#456c48','#dad2a5',2)
    for(let j=0;j<5;j++)ellipse(x+dx+21+j*34,y+190,13,13,'#6c9e5e')
   }
  }
- if(row===82){
+ if(row===142){
   ellipse(x+176,y+192,101,83,'#d7c698');ellipse(x+176,y+192,96,79,'#414d59')
   ellipse(x+176,y+192,50,37,'#588656');ellipse(x+176,y+192,29,20,'#82a853')
  }

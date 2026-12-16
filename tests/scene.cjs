@@ -41,7 +41,7 @@ for(const e of Podil.exits){
  a[1]();advanceTransition();assert.equal(zone,'hall');assert.equal(station,e.station)
  assert.deepEqual(Podil.exitFor(station),e.at)
 }
-console.log('44 exits OK')
+console.log(Podil.exits.length,'exits OK')
 daySeconds=43200
 for(const v of Podil.shops){
  loadAt(v.at);const action=Podil.action();assert(action&&action[0].includes(v.name),v.name)
@@ -50,7 +50,7 @@ for(const v of Podil.shops){
  player={x:0,y:bounds[1]-65};buildingAction()[1]();advanceTransition();assert.equal(zone,'street');assert(!blocked(player.x,player.y))
 }
 console.log('interiors OK',Podil.shops.length)
-for(let i=0;i<6;i++){
+for(let i=0;i<9;i++){
  loadAt(entrances[i]);daySeconds=43200;selected=null;goal=null
  for(let j=0;j<240;j++)update(.04)
  const t=performance.now();draw(.04);capture('north'+i)
@@ -62,12 +62,12 @@ for(let i=0;i<6;i++){
 for(const [x,y] of [[-1165,-4905],[-1157,-5399],[-1200,-4530],[-1140,-6320],[-1600,-2300]]){
  daySeconds=43200;enter('street',...KyivGeo.world([x,y]));draw(.03);capture('detail'+y)
 }
-for(const [from,to] of [[0,5],[5,0]]){
+for(const [from,to] of [[0,5],[5,0],[5,8],[8,5]]){
  let p=entrances[from]
  for(let j=0;j<9;j++){
   loadAt(p)
-  const [x,y]=KyivGeo.metres(...p),[u,v]=KyivGeo.metres(...entrances[to]),strip=clamp(Math.ceil(-y/1000)-1,0,6)
-  const end=strip===(to===5?0:6)?[u,v]:osmIndex.gates[to===5?6-strip:5-strip][to===5?1:0]
+  const [x,y]=KyivGeo.metres(...p),[u,v]=KyivGeo.metres(...entrances[to]),strip=Podil.strip(y)
+  const end=strip===Podil.strip(v)?[u,v]:osmIndex.gates[v>y?6-strip:5-strip][v>y?1:0]
   const t=performance.now(),route= osmRoute(Podil.net,[x,y],end)
   console.log('route',strip,route.length,Math.round(performance.now()-t))
   assert(route.length);assert(dist(...route.at(-1),...KyivGeo.world(end))<38);for(const [x,y] of route){player.x=x;player.y=y;Podil.update();assert(!blocked(x,y),[x,y].join(","))};p=route.at(-1)
