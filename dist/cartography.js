@@ -2,6 +2,7 @@
 const CityMap=(()=>{
  const sheet=$('cityMap'),canvas=$('citySheet'),mini=$('miniCanvas'),search=$('citySearch')
  const {vector,centers,tracks}=KyivAtlas
+ const [west,north,east,south]=osmIndex.bounds
  const marker=(name,kind,point,more={})=>({name,kind,point,...more})
  const terms=['героев днепра','минская','оболонь','почайна петровка','тараса шевченко','контрактовая площадь','почтовая площадь','майдан независимости площадь независимости','площадь украинских героев льва толстого','олимпийская','дворец украина','лыбедская','демеевская','голосеевская','васильковская','выставочный центр вднх','ипподром','теремки']
  const aliases={'Гостинний':'гостиный двор гостиний двір','філармонія':'филармония','Києво-Могилянська':'киево могилянская академия могилянка','Головпоштамт':'главпочтамт','Монумент':'монумент независимости','Київський фунікулер':'киевский фуникулер','Річковий':'речной вокзал','річковий вокзал':'речной вокзал','Готель':'гостиница отель','адміністрація':'кмда кгга мэрия','Межигірська':'межигорская','Костянтинівська':'константиновская','Велика Васильківська':'большая васильковская красноармейская','Пасаж':'пассаж','Голосіївський парк':'голосеевский парк','Хрещатик':'крещатик','Голосіїв':'голосеев','Васильківська':'васильковская','Глушкова':'глушкова','Лукʼяненка':'лукьяненко маршала малиновского','Бандери':'бандеры','Героїв Дніпра':'героев днепра','Контрактова':'контрактовая','Бессараб':'бессарабский рынок бессарабская площадь','Європейська':'европейская площадь','Володимирський узвіз':'владимирский спуск','Олімпійський':'олимпийский','Україна':'украина','Заболотного':'заболотного','Оболонський':'оболонский','Антоновича':'антоновича горького','Кільцева':'кольцевая дорога','Сагайдачного':'сагайдачного','Respublika':'республика парк республіка','Ocean Plaza':'океан плаза оушен плаза','Globus':'глобус','Dream':'дрим дрім','Іподром':'ипподром','ВДНГ':'вднх','експоцентр':'выставочный центр','Сільпо':'сильпо','Гастроном':'гастроном'}
@@ -30,14 +31,14 @@ const CityMap=(()=>{
  const buckets=new Map(),big=[]
  for(let i=0;i<vector.length;i++){
   const [k,,n,l,u,r,b]=vector[i]
-  if(k!=='path'&&(k!=='road'||n>=2))big.push(i)
+  if(['water','park','plaza','residential','industrial','retail','road'].includes(k))big.push(i)
   for(let x=Math.floor(l/500);x<=Math.floor(r/500);x++)for(let y=Math.floor(u/500);y<=Math.floor(b/500);y++){
    const id=x+','+y
    if(!buckets.has(id))buckets.set(id,[])
    buckets.get(id).push(i)
   }
  }
- const rank={park:0,water:1,plaza:2,house:3,path:4,road:5}
+ const rank={industrial:-4,retail:-3,residential:-2,campus:-1,parking:2,play:2,bazaar:2,park:0,water:1,plaza:2,house:3,path:4,road:5}
  const cached=new Map()
  function shape(i){
   if(cached.has(i))return cached.get(i)
@@ -106,17 +107,17 @@ const CityMap=(()=>{
   const xy=([a,z])=>[(a-l)*s,(z-u)*s]
   const ids=nearby(l,u,r,b,s),roads=[],areas=[]
   g.save();g.scale(s,s);g.translate(-l,-u)
-  g.beginPath()
-  for(const [a,t,d,e] of osmIndex.bands)g.rect(a,t,d-a,e-t)
-  g.clip();g.fillStyle='#f6f5ee';g.fillRect(l,u,r-l,b-u)
+  const edge=KyivGeo.touches(l,u,r,b)||!KyivGeo.contains(x,y)
+  if(edge)g.clip(KyivGeo.limit)
+  g.fillStyle='#f6f5ee';g.fillRect(l,u,r-l,b-u)
   for(const i of ids){
    const [k,name,n,x0,y0,x1,y1,rings]=vector[i]
    if(x1<l||x0>r||y1<u||y0>b)continue
    if(k==='house'&&s<.105||k==='path'&&s<.32)continue
    const path=shape(i)
    if(k==='road'||k==='path'){
-    g.strokeStyle=k==='path'?'#d1bda3':'#99a6af'
-    g.lineWidth=k==='path'?Math.max(1/s,1.3):Math.max(.9/s,n*3.35)
+    g.strokeStyle=k==='path'?'#d1bda3':s<.105&&n===1?'#bcc2bb':'#99a6af'
+    g.lineWidth=k==='path'?Math.max(1/s,1.3):Math.max((s<.105&&n===1?.54:.9)/s,n*3.35)
     g.stroke(path)
     if(!small&&name&&k==='road'&&s>.22)roads.push([name,rings[0],n])
    }else{
@@ -124,12 +125,14 @@ const CityMap=(()=>{
      const x=(x0+x1)/2,y=(y0+y1)/2
      if(g.isPointInPath(path,...xy([x,y]).map(a=>a*ratio),'evenodd'))areas.push([name,...xy([x,y]),k])
     }
-    g.fillStyle=({house:'#cdd3d7',park:'#9dc899',water:'#80c9f0',plaza:'#e3dbc8'})[k]
+    g.fillStyle=({residential:'#e4e9d9',industrial:'#dadbd7',retail:'#eee1d4',campus:'#ede7d7',parking:'#dce1e2',play:'#f1d09e',bazaar:'#edc6ae',house:'#cdd3d7',park:'#9dc899',water:'#80c9f0',plaza:'#e3dbc8'})[k]
     g.fill(path,'evenodd')
     if(k==='house'&&s>.8){g.lineWidth=.55/s;g.strokeStyle='#9fafb8';g.stroke(path)}
    }
   }
   for(const path of tracks)line(g,path,'#1266c7',(small?2:3)/s)
+  if(edge){g.save();g.strokeStyle='#46716b';g.lineWidth=3/s
+  g.setLineDash([7/s,4/s]);g.stroke(KyivGeo.limit);g.restore()}
   routeLayer(g,s,l,u,r,b)
   g.restore()
   if(!small){visiblePins=[];labels=[]}
@@ -284,8 +287,8 @@ const CityMap=(()=>{
    const b=[...pointers.values()].find(x=>x!==a)
    zoom(Math.hypot(p[0]-b[0],p[1]-b[1])/Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),(p[0]+b[0])/2,(p[1]+b[1])/2)
   }else{
-   view.x=clamp(view.x+(a[0]-p[0])/view.s,-5700,1650)
-   view.y=clamp(view.y+(a[1]-p[1])/view.s,-7100,11700)
+   view.x=clamp(view.x+(a[0]-p[0])/view.s,west-350,east+350)
+   view.y=clamp(view.y+(a[1]-p[1])/view.s,north-350,south+350)
   }
   pointers.set(e.pointerId,p);dirty=true
  })
@@ -296,7 +299,7 @@ const CityMap=(()=>{
   const pin=visiblePins.filter(a=>d(a)<15).sort((a,b)=>d(a)-d(b))[0]
   if(pin)return choose(pin.t)
   const x=view.x+(X-canvas.clientWidth/2)/view.s,y=view.y+(Y-canvas.clientHeight/2)/view.s
-  if(!osmIndex.bands.some(([l,t,r,b])=>x>=l&&x<r&&y>=t&&y<b)){
+  if(!KyivGeo.contains(x,y)){
    $('layerTitle').textContent='За межами доступної території';return
   }
   choose(marker('Точка на карті','Пішохідна точка',[x,y]))
@@ -328,8 +331,8 @@ const CityMap=(()=>{
  $('locate').onclick=centerHere
  $('fit').onclick=()=>{
   level=false;const inset=canvas.clientWidth<650?65:0
-  const s=Math.min((canvas.clientWidth-48)/6550,(canvas.clientHeight-70-inset)/17970)
-  Object.assign(view,{x:-2025,y:2305-inset/2/s,s});dirty=true
+  const s=Math.min((canvas.clientWidth-48)/(east-west),(canvas.clientHeight-70-inset)/(south-north))
+  Object.assign(view,{x:(west+east)/2,y:(north+south)/2-inset/2/s,s});dirty=true
  }
  addEventListener('resize',resize)
  addEventListener('keydown',e=>{

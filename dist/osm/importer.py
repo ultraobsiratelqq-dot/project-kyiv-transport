@@ -54,17 +54,28 @@ if src.is_dir():
   (-3140,8930,-1890,9550),(-4500,9550,-2010,9980),(-5280,9980,-2220,10200),
   (-5300,10200,-3200,10640),(-4830,10640,-3770,11290)])
  B=(-5300,-6680,1250,11290)
- area=unary_union([box(*b) for b in bands])
+ from districts import footprint,network_extents,waterfront
+ from shapely import prepare
+ legacy=unary_union([box(*b) for b in bands])
+ extracts=[]
+ for f in sorted(src.glob('*,*.osm')):
+  l,b,r,t=map(float,f.stem.split(','))
+  extracts.append(box(*xy(l,t),*xy(r,b)))
+ river=waterfront(ways,nodes)
+ area=footprint(legacy,[metro],ways,nodes,unary_union(extracts),river,rels)
+ B,bands=network_extents(area)
+ print('coverage',legacy.area,area.area,B,len(area.exterior.coords),flush=True)
+ prepare(area)
 stationNames=['Героїв Дніпра','Мінська','Оболонь','Почайна','Тараса Шевченка','Контрактова площа','Поштова площа','Майдан Незалежності','Площа Українських Героїв','Олімпійська','Палац Україна','Либідська','Деміївська','Голосіївська','Васильківська','Виставковий центр','Іподром','Теремки']
 transit=[]
 name=lambda t:t.get('name:uk',t.get('name',''))
-def emit(k,id,geom,*args):
- if geom.is_empty or not geom.intersects(area):return
- if bands and k=='park' and geom.bounds[3]>7000:
+def emit(k,id,geom,*args,clipped_once=False):
+ if geom.is_empty or not area.intersects(geom):return
+ if bands and k in ('park','residential','industrial','retail') and not clipped_once:
   if isinstance(geom,Polygon) and not area.covers(geom):
    clipped=geom.intersection(area)
    for j,a in enumerate(getattr(clipped,'geoms',[clipped])):
-    if isinstance(a,Polygon) and not a.is_empty:emit(k,str(id)+'c'+str(j),a,*args)
+    if isinstance(a,Polygon) and not a.is_empty:emit(k,str(id)+'c'+str(j),a,*args,clipped_once=True)
    return
  l,u,r,b=geom.bounds
  f=[k,str(id),mapping(geom)['coordinates'],*args]
@@ -81,10 +92,12 @@ def typ(t):
  if t.get('natural')=='water' or t.get('waterway')=='riverbank':return 'water'
  if t.get('place')=='square' or t.get('highway')=='pedestrian' and t.get('area')=='yes':return 'plaza'
  if t.get('public_transport')=='platform' or t.get('railway')=='platform':return 'platform'
+ if not t.get('highway'):
+  return {'residential':'residential','retail':'retail','commercial':'retail','industrial':'industrial'}.get(t.get('landuse'))
 def linegeom(ids):return LineString([nodes[i] for i in ids]) if len(ids)>1 and all(i in nodes for i in ids) else LineString()
 houses=[];labels=[];access=[];segments=[];walk=[];tram=[];ban=[];used=set();entrances=[];chairs=[]
 def poly(k,id,g,t):
- if not g.intersects(area):return
+ if not area.intersects(g):return
  for j,a in enumerate(getattr(g,'geoms',[g])):
   if not isinstance(a,Polygon) or a.is_empty:continue
   label=name(t)
@@ -107,18 +120,17 @@ for i,m,t in rels:
  used.update(v for r,v,_ in m if v in ways and typ(ways[v][1])==k)
 for i,(ids,t) in ways.items():
  g=linegeom(ids)
- if g.is_empty or not g.intersects(area):continue
+ if g.is_empty or not area.intersects(g):continue
  buskeys=[k for k in t if k.startswith(('busway','lanes:bus','bus:lanes','psv:lanes','lanes:psv','trolley_wire'))]
  if bands and (buskeys or t.get('junction') in ['roundabout','circular'] or t.get('trolley_wire') or t.get('railway')=='tram' or t.get('highway') in ('turning_loop','turning_circle') or t.get('public_transport')=='platform' or t.get('electrified')=='contact_line'):
   transit.append(['way',i,list(g.coords),{k:t[k] for k in (*buskeys,'name','railway','electrified','trolley_wire','highway','junction','oneway','public_transport') if k in t}])
  k=typ(t)
  if bands and i in (315589075,315589104):k='canopy'
  if bands and i==436160459:k='park'
- if bands and g.centroid.y>3150 and t.get('leisure')=='playground':k='play'
+ if bands and t.get('leisure')=='playground':k='play'
  if bands and i==1228847812:
   # Kyiv branch of the Dnipro, relation 66398. Close on the east edge of the extract only.
-  shore=Polygon([*g.coords,(1350,-249),(1350,1158)])
-  poly('water',i,make_valid(shore).intersection(box(700,570,1250,1158)),{'name:uk':'Дніпро'})
+  poly('water',i,river.intersection(area.buffer(8)),{'name:uk':'Дніпро'})
  if bands and g.centroid.y>570:
   if i==101164909:k='feature'
   if t.get('amenity')=='fountain':k='fountain'
@@ -143,7 +155,9 @@ for i,(ids,t) in ways.items():
  except:lanes=2
  kind='rail' if rail else 'road' if road else 'path'
  crossing=t.get('footway')=='crossing'
- emit(kind,i,g,name(t),lanes,d,level,h,crossing)
+ # A service driveway's destination note is not a street name.
+ street='' if h=='service' and name(t).startswith('до ') else name(t)
+ emit(kind,i,g,street,lanes,d,level,h,crossing)
  for a,b in zip(ids,ids[1:]):
   p,q=nodes[a],nodes[b]
   if p==q or not area.covers(Point(p)) or not area.covers(Point(q)):continue
@@ -187,7 +201,7 @@ if bands:
  from scipy.ndimage import label
  arr=np.array(im)
  legal=Image.new('L',(W,H))
- for x,y,r,b in bands:ImageDraw.Draw(legal).rectangle([grid((x,y)),grid((r,b))],fill=1)
+ ImageDraw.Draw(legal).polygon([grid(p) for p in area.exterior.coords],1)
  arr[np.array(legal)==0]=0
  regions,_=label(arr)
  arr[regions!=np.bincount(regions.ravel())[1:].argmax()+1]=0
@@ -238,7 +252,7 @@ if bands:
  def anchor(i):
   p=nodes[i]
   return [i,*p,*landing(p)]
- meta.update(bands=bands,shops=shops,
+ meta.update(bands=bands,outline=list(area.exterior.coords),area=area.area,previousArea=legacy.area,shops=shops,
   closed=[anchor(i) for i in [4621837155,1485646305,3916013414,10312790277] if i in nodes],
   passages=[[anchor(i) for i in group if i in nodes] for group in [
    [13050105977,13063384075],
@@ -247,7 +261,7 @@ if bands:
  (out/'transit.json').write_text(compact(transit))
  # Tie navigation across overlapping strips to a shared accessible point.
  meta['gates']=[[landing((x,y-150)),landing((x,y+150))] for x,y in [(-1200,-6000),(-1200,-5000),(-1200,-4000),(-1200,-3000),(-1200,-2000),(-810,-1000),(857,1000),(505,2000),(90,3000),(180,4000),(397,5000),(650,6000),(110,7000),(-1680,8000),(-2440,9000),(-3350,10000),(-4360,11000)]]
- for j in range(-11,7):
+ for j in range(min(-11,-math.floor(B[3]/1000)),max(7,math.ceil(-B[1]/1000))):
   mid=-1000*j
   lo=max(B[1],mid-(1650 if j>=0 else 650))
   hi=min(B[3],mid+(650 if j>0 else 1650))

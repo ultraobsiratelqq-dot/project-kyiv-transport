@@ -72,6 +72,8 @@ let hudAt=-1,hudZone=null
 function draw(dt){
  if(zone!=="street")Podil.update()
  Podil.stats();soundscape.update()
+ // Keep the train clock, traffic, navigation and audio live behind the modal map.
+ if($('cityMap').open){Journey.tick();Session.tick();CityMap.tick();return}
  const base=clamp(Math.min(width/1150,height/730),.78,1.75)
  const factor=Podil.active?1+(settings44.view-1)*clamp((player.y-33000)/840,0,1):1
  // Never expose the edge of the resident three-by-three tile window.

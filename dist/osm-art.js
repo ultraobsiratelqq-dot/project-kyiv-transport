@@ -1,4 +1,4 @@
-const osmStyle={water:0,canopy:12,fountain:11,feature:12,incline:8,park:1,play:3,bazaar:3,campus:2,plaza:3,parking:4,road:6,path:7,rail:8,platform:9,cross:10,house:12,stop:13,bench:14,tree:15,signal:16,lamp:17,metro:18}
+const osmStyle={industrial:-4,retail:-3,residential:-2,water:0,canopy:12,fountain:11,feature:12,incline:8,park:1,play:3,bazaar:3,campus:2,plaza:3,parking:4,road:6,path:7,rail:8,platform:9,cross:10,house:12,stop:13,bench:14,tree:15,signal:16,lamp:17,metro:18}
 function osmShape([kind,id,raw,name,lanes,dir,level,h,crossing]){
  const area=osmStyle[kind]<=4||kind==='house'||kind==='platform'||kind==='fountain'||kind==='feature'||kind==='canopy'
  const point=typeof raw[0]==='number'
@@ -65,6 +65,28 @@ function osmLighting(all,night,q,l,u,r,b){
  Heart.lights(all,night,q,l,u,r,b)
  if(night&&q&&settings44.light&&b>74700)Southern.lights(all,night,l,u,r,b)
 }
+// Reuse the exact screen projection when the camera is stationary. Actors and
+// signals are painted after this layer. One extra bitmap at most, capped at 6 MiB.
+function paintTerrain(frame){
+ const blit=g=>g.drawImage(frame.el,frame.x,frame.y,frame.el.width/frame.scale,frame.el.height/frame.scale)
+ const w=c.canvas.width,h=c.canvas.height
+ if(w*h>1500000||!c.getTransform)return blit(c)
+ const m=c.getTransform()
+ const tag=[w,h,m.a,m.d,m.e,m.f].join('/')
+ if(tag!==frame.view){
+  frame.view=tag;frame.still=0
+  return blit(c)
+ }
+ if(++frame.still<4)return blit(c)
+ if(frame.still===4){
+  const el=frame.screen??=document.createElement('canvas')
+  el.width=w;el.height=h
+  const g=el.getContext('2d')
+  g.setTransform(m.a,m.b,m.c,m.d,m.e,m.f)
+  blit(g)
+ }
+ c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(frame.screen,0,0);c.restore()
+}
 function osmPaint(all,l,u,r,b,debug,source=all){
  const q=Math.min(settings44.quality,camera.zoom<.32&&u<32000?0:camera.zoom<.56?1:3)
  const night=darkness(),width=podilWidth,roads=all.filter(o=>o.kind==='road')
@@ -87,7 +109,7 @@ function osmPaint(all,l,u,r,b,debug,source=all){
   frame=podilFrame={key,source,x,y,endX,endY,el,scale}
  }
  c.save()
- c.drawImage(frame.el,frame.x,frame.y,frame.el.width/frame.scale,frame.el.height/frame.scale)
+ paintTerrain(frame)
  for(const o of all)if(o.kind==='signal'){
   const x=o.l,y=o.u
   signal(x+12,y,geoTraffic.green(+o.id,0));signal(x-12,y,geoTraffic.green(+o.id,Math.PI/2))
@@ -116,12 +138,17 @@ function osmGround(all,l,u,r,b,q,night){
  const mat=(type,col)=>CityKit.surface(type,col,q)
  const footways=all.filter(o=>o.kind==='path'||o.kind==='play'||o.kind==='parking'||o.kind==='plaza')
  const planted=new Set()
- rect(l,u,r-l,b-u,mat('stone','#bdb8a8'))
+ rect(l,u,r-l,b-u,mat('ground','#bfbba9'))
  const roads=all.filter(o=>o.kind==='road')
  const near=(x,y)=>x>l&&x<r&&y>u&&y<b
  function roadAt(x,y){let road,best=145;for(const o of roads){const d=o.distance(x,y);if(d<best){best=d;road=o}}return road}
  for(const o of all){
   if(o.order>4)break
+  if(o.kind==='residential'||o.kind==='industrial'||o.kind==='retail'){
+   const home=o.kind==='residential'
+   osmFill(o,home?mat('grass',['#aab58a','#a7b487','#abb194'][o.seed%3]):o.kind==='retail'?mat('brick','#c1b6a5'):mat('ground','#a5a49d'))
+   continue
+  }
   if(Southern.ground(o,q)||Heart.ground(o,q))continue
   if(o.kind==='play'||o.kind==='bazaar'){ObolonArt.yard(o,q);continue}
   osmFill(o,({park:mat('grass','#839e64'),water:'#5597aa',parking:'#8c9395',plaza:mat('brick','#d1bfaa'),campus:'#b4baa1'})[o.kind])
@@ -131,6 +158,10 @@ function osmGround(all,l,u,r,b,q,night){
    const i=Math.abs(Math.imul(Math.floor(x),73856093)^Math.imul(Math.floor(y),19349663))
    if(i%4&&o.distance(x,y)>49&&!geoTraffic.obstructed({x,y,angle:0},83))vehicle({x,y,geo:true,kind:i%6,paint:paints[i%7],angle:0,length:83},true)
   }
+ }
+ // A paved apron follows the real footprint, leaving courtyards open.
+ if(all.some(o=>o.kind==='residential'))for(const o of all){
+  if(o.kind==='house')osmStroke(o,mat('stone','#c5c0ae'),35)
  }
  for(const level of [...new Set(roads.map(o=>o.level))].sort((a,b)=>a-b)){
   const group=roads.filter(o=>o.level===level)
@@ -168,6 +199,7 @@ function osmGround(all,l,u,r,b,q,night){
  }
  for(const o of all){
   const {kind:k,l:x,u:y,seed:i}=o
+  if(k==='path'&&o.level>=0&&!o.crossing&&q)osmStroke(o,'#8e907f',o.h==='pedestrian'?70:28)
   if(k==='path'&&o.level>=0&&!o.crossing)osmStroke(o,o.h==='steps'?'#998f80':mat('stone','#d5c9b8'),o.h==='pedestrian'?66:25,o.h==='steps'?[5,4]:[])
   if(k==='incline'){osmStroke(o,'#5b635b',72);osmStroke(o,'#b4ac96',66);osmStroke(o,'#455059',55,[6,13])}
   if(k==='rail'){
@@ -226,20 +258,23 @@ function osmGround(all,l,u,r,b,q,night){
    if(y<KyivGeo.world([0,-1800])[1]&&ObolonArt.building(o,far?0:q,night))continue
    CityKit.house(o,far?0:q,night,PodilDetails[o.id])
   }
-  else if(k==='park'&&y>=74700&&i!==436160459){
-   const stride=q===0?192:112
+  else if(k==='park'&&y>=74700&&i!==436160459||k==='residential'&&q){
+   const yard=k==='residential'
+   const stride=yard?221:q===0?192:112
    for(let ix=Math.ceil((Math.max(l-65,x))/stride);ix*stride<Math.min(o.r,r+65);ix++){
     for(let iy=Math.ceil(Math.max(u-65,y)/stride);iy*stride<Math.min(o.b,b+65);iy++){
      const hash=Math.abs(Math.imul(ix,73856093)^Math.imul(iy,19349663))
-     if(hash%9===0)continue
+     if(yard?hash%5>1:hash%9===0)continue
      const a=ix*stride+hash%69-34,z=iy*stride+(hash>>7)%63-31
      if(!o.contains(a,z)||Podil.blocked(a,z))continue
+     if(yard&&all.some(t=>a>t.l-48&&a<t.r+48&&z>t.u-48&&z<t.b+48&&
+       (t.kind==='tree'||t.kind==='house'&&t.distance(a,z)<43||t.kind==='park'&&t.contains(a,z))))continue
      if(roads.some(t=>a>t.l-218&&a<t.r+218&&z>t.u-218&&z<t.b+218&&t.distance(a,z)<width(t)/2+33))continue
      if(footways.some(t=>a>t.l-55&&a<t.r+55&&z>t.u-55&&z<t.b+55&&(t.kind==='path'?t.distance(a,z)<42:t.contains(a,z))))continue
      const cell=ix+':'+iy
      if(planted.has(cell))continue
      planted.add(cell)
-     CityKit.tree(a,z,38+hash%31,q,hash%6)
+     CityKit.tree(a,z,yard?26+hash%23:38+hash%31,q,hash%6)
     }
    }
   }

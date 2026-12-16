@@ -1,0 +1,74 @@
+"""Plan the game's common coverage in local metres before emitting any scene tiles."""
+import math
+from shapely import make_valid, prepare, STRtree
+from shapely.geometry import LineString, MultiLineString, Polygon, box, Point
+from shapely.ops import unary_union, polygonize, linemerge
+
+def waterfront(ways,nodes):
+ # Western bank of relation 66398. The closing edge is outside the playable footprint.
+ shore=linemerge([[nodes[n] for n in ways[k][0]] for k in (1520718734,1520718735,1228847812,120735924)])
+ pts=list(shore.coords)
+ if pts[0][1]>pts[-1][1]:pts.reverse()
+ return make_valid(Polygon(pts+[(4000,pts[-1][1]),(4000,pts[0][1])]))
+
+def footprint(legacy, corridors, ways, nodes, available, river, relations):
+ # Union all lines before deduplicating and clipping, including future corridors.
+ tracks=MultiLineString([[nodes[n] for n in ways[i][0]] for ids in corridors for i in sorted(ids) if i in ways and ways[i][1].get('railway')=='subway'])
+ core=tracks.buffer(715).union(legacy)
+ limit=tracks.buffer(910).union(legacy.buffer(95)).intersection(available)
+ assert available.buffer(.01).covers(core),'missing OSM extracts'
+ # Keep a visible strip of the Dnipro, without extending onto the opposite bank.
+ core=core.difference(river.buffer(-90)).union(legacy)
+ roads=[]; parcels=[];junctions={}
+ for ids,t in ways.values():
+  if len(ids)<2:continue
+  kind=t.get('highway')
+  if kind in ('residential','unclassified','tertiary','secondary','primary','trunk','living_street') and t.get('layer','0')=='0':
+   roads.append(LineString([nodes[n] for n in ids]))
+   for n in ids:junctions[n]=junctions.get(n,0)+1
+  if len(ids)>3 and ids[0]==ids[-1] and (t.get('building') or t.get('leisure')=='playground' or t.get('amenity')=='parking' or t.get('landuse')=='residential'):
+   p=make_valid(Polygon([nodes[n] for n in ids]))
+   if p.area and (t.get('building') or p.area<150000):parcels.append(p)
+ for i,m,t in relations:
+  if not t.get('building'):continue
+  outlines=[LineString([nodes[n] for n in ways[j][0]]) for role,j,k in m if role=='outer' and j in ways and len(ways[j][0])>1]
+  parcels.extend(polygonize(outlines))
+ blocks=list(polygonize(unary_union(roads)))
+ prepare(core);prepare(limit)
+ additions=[]
+ for p in blocks:
+  if p.area>350000 or not p.intersects(core.boundary) or not limit.covers(p):continue
+  if p.intersection(core).area>p.area*.32:additions.append(p)
+ area=unary_union([core,*additions]).buffer(19).intersection(limit)
+ # Complete edge parcels, junctions and roofs, even when a newly added parcel touches another.
+ parts=parcels+[Point(nodes[i]).buffer(21,quad_segs=4) for i,n in junctions.items() if n>=2]
+ tree=STRtree(parts)
+ for _ in range(8):
+  more=[]
+  for j in tree.query(area.boundary,predicate='intersects'):
+   p=parts[j]
+   if not area.covers(p) and limit.covers(p):more.append(p.buffer(3,quad_segs=2))
+  if not more:break
+  area=unary_union([area,*more])
+ area=Polygon(area.exterior).simplify(.4).union(legacy)
+ # Finish any adjacent building components without cutting a facade.
+ roofs=[p for p in parcels if p.area<120000]
+ tree=STRtree(roofs)
+ for _ in range(60):
+  edges=[roofs[j] for j in tree.query(area.boundary,predicate='intersects') if not area.covers(roofs[j]) and available.covers(roofs[j])]
+  if not edges:break
+  area=Polygon(unary_union([area,*[p.buffer(1.25,quad_segs=2) for p in edges]]).exterior)
+ assert area.buffer(.001).covers(legacy)
+ assert area.difference(available).area<1, 'Additional boundary extract needed'
+ area=area.intersection(available)
+ assert area.covers(legacy)
+ assert area.geom_type=='Polygon' and not area.interiors
+ return area
+
+def network_extents(area):
+ x,y,r,b=area.bounds
+ limits=(math.floor(x/2)*2,math.floor(y/2)*2,math.ceil(r/2)*2,math.ceil(b/2)*2)
+ bands=[]
+ for t in range(limits[1],limits[3],100):
+  bands.append(area.intersection(box(x-1,t,r+1,t+100)).bounds)
+ return limits,bands

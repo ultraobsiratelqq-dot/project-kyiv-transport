@@ -4,7 +4,44 @@ const KyivGeo=(()=>{
  const world=([x,y])=>[ox+x*scale,oy+y*scale],metres=(x,y)=>[(x-ox)/scale,(y-oy)/scale]
  function project(longitude,latitude){return world([(longitude-lng)*kx,(lat-latitude)*ky])}
  function inverse(x,y){const [u,v]=metres(x,y);return [lng+u/kx,lat-v/ky]}
- return {scale,world,metres,project,inverse}
+ // Both canvases and the save validator share the importer's playable outline.
+ const limit=new Path2D(),boundary=new Path2D(),edges=new Map(),borderCells=new Set()
+ const rings=osmIndex.outline?[osmIndex.outline]:(osmIndex.bands||[osmIndex.bounds]).map(([l,t,r,b])=>[[l,t],[r,t],[r,b],[l,b],[l,t]])
+ for(const ring of rings){
+  limit.moveTo(...ring[0]);boundary.moveTo(...world(ring[0]))
+  for(let i=1;i<ring.length;i++){
+   const [x,y]=ring[i-1],[u,v]=ring[i]
+   limit.lineTo(u,v);boundary.lineTo(...world(ring[i]))
+   for(let a=Math.floor(Math.min(x,u)/125);a<=Math.floor(Math.max(x,u)/125);a++)
+    for(let b=Math.floor(Math.min(y,v)/125);b<=Math.floor(Math.max(y,v)/125);b++)borderCells.add(a+'/'+b)
+   if(y===v)continue
+   for(let j=Math.floor(Math.min(y,v)/32);j<=Math.floor(Math.max(y,v)/32);j++){
+    if(!edges.has(j))edges.set(j,[])
+    edges.get(j).push([x,y,v,(u-x)/(v-y)])
+   }
+  }
+  limit.closePath();boundary.closePath()
+ }
+ function touches(l,t,r,b){
+  if((r-l)*(b-t)>2500000)return true
+  for(let i=Math.floor(l/125);i<=Math.floor(r/125);i++)
+   for(let j=Math.floor(t/125);j<=Math.floor(b/125);j++)if(borderCells.has(i+'/'+j))return true
+  return false
+ }
+ // The outline is immutable. Only cells touched by its edges need a ray test.
+ const interior=new Map()
+ function contains(x,y){
+  const cell=Math.floor(x/125)+'/'+Math.floor(y/125)
+  const known=interior.get(cell)
+  if(known!==undefined)return known
+  let inside=false
+  for(const [a,t,b,m] of edges.get(Math.floor(y/32))||[]){
+   if((t>y)!==(b>y)&&x<a+(y-t)*m)inside=!inside
+  }
+  if(!borderCells.has(cell)&&interior.size<12000)interior.set(cell,inside)
+  return inside
+ }
+ return {scale,world,metres,project,inverse,contains,touches,limit,boundary}
 })()
 const Podil=(()=>{
  const {scale:S,world,metres,inverse}=KyivGeo,meta=osmIndex
@@ -12,7 +49,6 @@ const Podil=(()=>{
  const inBand=y=>y>=north&&y<south
  const exits=meta.exits.map(([id,x,y,u,v,station=5])=>({id,station,at:world([u,v]),pin:world([x,y])}))
  const main=exits.find(e=>e.id===1175709114)||exits[0],coffee=world(meta.cafe.slice(2))
- const bands=(meta.bands||[meta.bounds]).map(([a,b,d,e])=>[...world([a,b]),...world([d,e])])
  const firstExit=new Map()
  for(const e of exits)if(!firstExit.has(e.station))firstExit.set(e.station,e)
  firstExit.set(5,main)
@@ -28,7 +64,7 @@ const Podil=(()=>{
   return result
  }
  // Align the boundary with Math.floor(y / 250), including exact negative multiples.
- const strip=y=>y>=1000?-Math.floor(y/1000):clamp(Math.ceil(-y/1000)-1,0,6)
+ const strip=y=>y>=1000?-Math.floor(y/1000):clamp(Math.ceil(-y/1000)-1,0,Math.max(6,Math.ceil(-T/1000)-1))
  const shops=(meta.shops||[]).map(([osm,id,kind,name,a,b,x,y],key)=>{
   const at=world([x,y]),pin=world([a,b])
   const color=kind==='mall'?(name.endsWith('Berry')?'#963769':'#985d16'):({market:'#265783',home:'#48665b',coffee:'#774432',pharmacy:'#14705d'})[kind]
@@ -120,8 +156,8 @@ const Podil=(()=>{
   rebuild()
  }
  function blocked(x,y){
-  if(!bands.some(([l,t,r,b])=>x>=l+12&&x<r-12&&y>=t&&y<b))return true
   const p=metres(x,y)
+  if(!KyivGeo.contains(...p))return true
   if(!cache.has(key(...p)))return true
   for(const o of buildings.get(Math.floor(x/512)+"/"+Math.floor(y/512))||[]){
    if(!o.solid||x<o.l-10||x>o.r+10||y<o.u-10||y>o.b+10)continue
@@ -165,7 +201,8 @@ const Podil=(()=>{
   const j=strip(start[1]),dest=strip(finish[1])
   let local=finish
   if(meta.gates&&Math.abs(start[1]-finish[1])>600&&dest!==j){
-   local=dest>j?meta.gates[5-j][0]:meta.gates[6-j][1]
+   local=dest>j?meta.gates[5-j]?.[0]:meta.gates[6-j]?.[1]
+   local??=finish
   }
   if(!nav||nav.strip!==j||nav.end!==end.toString()||dist(player.x,player.y,...(nav.path[0]||nav.start))>155){
    nav={strip:j,start:[player.x,player.y],end:end.toString(),path:osmRoute(net,start,local)}
@@ -193,7 +230,8 @@ const Podil=(()=>{
   const dx=width/camera.zoom/2+100,dy=height/camera.zoom/2+100
   const l=cam.x-dx,r=cam.x+dx,u=cam.y-dy,b=cam.y+dy
   if(u>south||b<north)return
-  c.save();c.beginPath();for(const [x,y,a,z] of bands)c.rect(x,y,a-x,z-y);c.clip()
+  const edge=KyivGeo.touches(...metres(l,u),...metres(r,b))
+  c.save();if(edge)c.clip(KyivGeo.boundary)
   rect(l,u,r-l,b-u,'#c7c4b8')
 
   const seen=visible.filter(o=>o.r>l-145&&o.l<r+145&&o.u<b+145&&o.b>u-145)
@@ -204,7 +242,7 @@ const Podil=(()=>{
    const mx=(o.l+o.r)/2,my=(o.u+o.b)/2
    if(mx>l&&mx<r&&my>u&&my<b)plaque(mx,my,Math.max(164,o.name.length*9),o.name,'#713c30')
   }
-  for(const x of [west,east-12])rect(x,north,12,south-north,ink)
+  if(edge){c.save();c.strokeStyle='#405962';c.lineWidth=12;c.setLineDash([25,15]);c.stroke(KyivGeo.boundary);c.restore()}
   Arcade.markers(l,u,r,b)
   for(const v of shops){
    const [x,y]=v.at

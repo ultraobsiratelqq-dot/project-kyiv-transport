@@ -10,7 +10,7 @@ for(const s of ['Велика Васильківська вулиця','Голо
 const data={nodes:{},lights:[],cross:[],paths:[],rails:[]}
 for(const k of ['roads','restrictions']){
  const records=new Map()
- for(let j=-11;j<7;j++){
+ for(let j=-Math.floor(meta.bounds[3]/1000);j<Math.ceil(-meta.bounds[1]/1000);j++){
   const raw=read('osm/network'+(j||'')),part=JSON.parse(raw.slice(raw.indexOf(',')+1,-1))
   Object.assign(data.nodes,part.nodes)
   for(const a of part[k])records.set(JSON.stringify(a),a)

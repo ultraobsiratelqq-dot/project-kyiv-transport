@@ -113,12 +113,15 @@ const geoTraffic=(()=>{
    if(car&&Math.abs(Math.sin(q.angle-angle))>.48)o.blink=true
    if(car&&cross.has(q.id)&&walkers.some(w=>dist(w.x,w.y,q.x,q.y)<65)&&left>o.length/2)limit=Math.min(limit,left-o.length/2-24)
   }
-  if(car)for(const other of [...motors,...walkers,player]){
+  const cos=car?Math.cos(o.angle):0,sin=car?Math.sin(o.angle):0
+  if(car)for(let k=-1;k<motors.length+walkers.length;k++){
+   const other=k<0?player:k<motors.length?motors[k]:walkers[k-motors.length]
    if(other===o||other===player&&o.level<0||other.level!=null&&other.level!==o.level)continue
    const dx=other.x-o.x,dy=other.y-o.y
-   const lead=dx*Math.cos(o.angle)+dy*Math.sin(o.angle)
+   if(dx*dx+dy*dy>300*300+39*39)continue
+   const lead=dx*cos+dy*sin
    if(other.length&&Math.cos(o.angle-other.angle)<-.6)continue
-   if(lead<=0||lead>300||Math.abs(dx*Math.sin(o.angle)-dy*Math.cos(o.angle))>39)continue
+   if(lead<=0||lead>300||Math.abs(dx*sin-dy*cos)>39)continue
    limit=Math.min(limit,lead-o.length/2-(other.length||18)/2-15)
   }
   const v=Math.min(o.max,Math.sqrt(Math.max(0,205*limit)))
@@ -127,8 +130,9 @@ const geoTraffic=(()=>{
   if(s>=o.path.at(-1).s)return false
   const q=at(o,s)
   if(obstructed(q,car&&o.length))return false
-  const conflict=motors.some(a=>a!==o&&a.level===q.level&&dist(a.x,a.y,q.x,q.y)<160&&(car?carOverlap(q,o.length,a,3):nearBody(a,q.x,q.y)))
-  if(!conflict&&(!car||!walkers.some(w=>w.level===q.level&&nearBody({...q,length:o.length},w.x,w.y)))&&(!car||q.level<0||!nearBody({...q,length:o.length},player.x,player.y))){
+  if(car)q.length=o.length
+  const conflict=motors.some(a=>a!==o&&a.level===q.level&&(a.x-q.x)**2+(a.y-q.y)**2<25600&&(car?carOverlap(q,o.length,a,3):nearBody(a,q.x,q.y)))
+  if(!conflict&&(!car||!walkers.some(w=>w.level===q.level&&nearBody(q,w.x,w.y)))&&(!car||q.level<0||!nearBody(q,player.x,player.y))){
    Object.assign(o,q);o.s=s
   }else o.speed=0
   o.blocked=o.speed<1?o.blocked+dt:0

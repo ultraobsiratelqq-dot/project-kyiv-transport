@@ -56,8 +56,8 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro)
  print('Roof adjustments',len(changed))
  vector=[];candidates={};aliases={}
  def record(kind,line,title,attr):
-  if not line.intersects(area):return
-  part=line.intersection(area)
+  if not area.intersects(line):return
+  part=line if area.covers(line) else line.intersection(area)
   for g in getattr(part,'geoms',[part]):
    if g.is_empty or g.geom_type not in ['LineString','Polygon']:continue
    g=g.simplify(.65)
@@ -70,7 +70,7 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro)
    paths=[g.exterior,*g.interiors] if g.geom_type=='Polygon' else [g]
    data=[[round(n,1) for p in r.coords for n in p] for r in paths]
    vector.append([kind,title,attr,*[round(x,1) for x in g.bounds],data])
- codes={'park','water','house','path','road','plaza'}
+ codes={'park','water','house','path','road','plaza','parking','play','campus','bazaar','residential','industrial','retail'}
  for (kind,key),a in rows.items():
   if kind not in codes:continue
   name=a[3]
@@ -89,6 +89,9 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro)
  road=Image.new('L',(w,h));rd=ImageDraw.Draw(road)
  closed=Image.new('L',(w,h));cd=ImageDraw.Draw(closed)
  walk=Image.new('L',(w,h));wd=ImageDraw.Draw(walk)
+ # Keep restricted parcels separate from linear barriers. A mapped public crossing
+ # may traverse a motorway at a different level, but never opens a private yard.
+ restricted=Image.new('L',(w,h));pd=ImageDraw.Draw(restricted)
  for i,(ids,v) in ways.items():
   if not ids or not all(n in nodes for n in ids):continue
   typ=v.get('highway','')
@@ -98,9 +101,10 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro)
   if v.get('indoor')=='yes' or v.get('access')=='customers':continue
   pts=[grid(nodes[n]) for n in ids]
   if forbidden and len(ids)>3 and ids[0]==ids[-1] and not typ:
-   cd.polygon(pts,1);continue
-  if forbidden or wall:cd.line(pts,1,1)
-  if ('road',str(i)) in rows:
+   pd.polygon(pts,1);continue
+  if wall:cd.line(pts,1,1)
+  elif forbidden and v.get('layer','0')=='0':rd.line(pts,31,1)
+  if not forbidden and ('road',str(i)) in rows:
    lanes=rows['road',str(i)][4]
    rd.line(pts,25 if lanes>2 else 13,max(2,round(lanes*1.65)))
   if not forbidden and typ in ('path','footway','pedestrian','steps','living_street') and v.get('access')!='private':
@@ -110,16 +114,20 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro)
    x,y=grid(nodes[i]);cd.rectangle((x-1,y-1,x+1,y+1),0)
  cost=arr.copy();asphalt=np.asarray(road);trails=np.asarray(walk)
  cost[asphalt>0]=asphalt[asphalt>0]
- cost[np.asarray(closed)>0]=0
+ cost[asphalt==31]=0
  cost[trails>0]=trails[trails>0]
+ cost[np.asarray(closed)>0]=0
+ cost[np.asarray(restricted)>0]=0
  cost[arr==0]=0
  left,top,right,bottom=meta['bounds']
  # Raster rounding at the east/south edge must not create holes in world collision.
  inside=Image.new('L',(w,h));draw=ImageDraw.Draw(inside)
- for l,t,r,b in meta['bands']:
-  draw.rectangle((math.ceil((l+.75-left)/2),math.ceil((t-top)/2),math.floor((r-.76-left)/2),math.ceil((b-top)/2)-1),1)
+ for part in getattr((safe:=area.buffer(-2)),'geoms',[safe]):
+  draw.polygon([grid(p) for p in part.exterior.coords],1)
  cost[np.asarray(inside)==0]=0
- regions,_=label(cost);cost[regions!=np.bincount(regions.ravel())[1:].argmax()+1]=0
+ regions,_=label(cost)
+ print('components',sorted(np.bincount(regions.ravel())[1:],reverse=True)[:6],flush=True)
+ cost[regions!=np.bincount(regions.ravel())[1:].argmax()+1]=0
  del regions
  def snap(x,y):
   i,j=grid((x,y));z=cost[max(0,j-65):j+66,max(0,i-65):i+66]

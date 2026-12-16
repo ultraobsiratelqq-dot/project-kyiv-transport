@@ -10,28 +10,51 @@ https://opendatacommons.org/licenses/dbcl/1-0/
 
 Архів data.zip містить похідну базу даних без графіки. Завантаження відбувається з сервера гри. Вхідні дані отримано через API OpenStreetMap з таких ділянок (WGS84, захід, південь, схід, північ).
 
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.435,50.36,30.451,50.38
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.445,50.357,30.468,50.363
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.449,50.37,30.472,50.389
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.45,50.362,30.463,50.371
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.462,50.361,30.478,50.375
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.466,50.388,30.471,50.394
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.47,50.374,30.49,50.399
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.471,50.487,30.476,50.492
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.474,50.479,30.493,50.493
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.475,50.398,30.488,50.403
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.477,50.366,30.487,50.375
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.480,50.477,30.487,50.480
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.480,50.482,30.512,50.495
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.481,50.494,30.511,50.505
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.481,50.504,30.511,50.515
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.481,50.514,30.511,50.528
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.485,50.472,30.489,50.480
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.487,50.387,30.507,50.402
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.487,50.401,30.506,50.407
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.487,50.527,30.511,50.533
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.488,50.469,30.520,50.483
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.489,50.378,30.503,50.388
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.492,50.459,30.506,50.470
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.502,50.428,30.510,50.440
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.502,50.439,30.514,50.448
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.503,50.402,30.516,50.416
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.503,50.415,30.512,50.429
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.505,50.393,30.527,50.405
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.505,50.457,30.530,50.471
-
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.506,50.387,30.522,50.394
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.508,50.427,30.530,50.438
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.508,50.447,30.518,50.458
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.509,50.436,30.523,50.442
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.510,50.494,30.514,50.527
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.511,50.416,30.532,50.428
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.513,50.438,30.530,50.447
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.515,50.403,30.535,50.417
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.515,50.446,30.534,50.454
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.517,50.453,30.534,50.462
-
-- https://api.openstreetmap.org/api/0.6/map?bbox=30.508,50.427,30.530,50.438
-- https://api.openstreetmap.org/api/0.6/map?bbox=30.511,50.416,30.532,50.428
-- https://api.openstreetmap.org/api/0.6/map?bbox=30.515,50.403,30.535,50.417
-- https://api.openstreetmap.org/api/0.6/map?bbox=30.505,50.393,30.527,50.405
-- https://api.openstreetmap.org/api/0.6/map?bbox=30.487,50.387,30.507,50.402
-- https://api.openstreetmap.org/api/0.6/map?bbox=30.47,50.374,30.49,50.399
-- https://api.openstreetmap.org/api/0.6/map?bbox=30.449,50.37,30.472,50.389
-- https://api.openstreetmap.org/api/0.6/map?bbox=30.435,50.36,30.451,50.38
-- https://api.openstreetmap.org/api/0.6/map?bbox=30.45,50.362,30.463,50.371
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.519,50.470,30.527,50.476
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.526,50.397,30.533,50.404
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.529,50.427,30.542,50.439
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.529,50.438,30.542,50.452
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.529,50.451,30.542,50.469
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.531,50.405,30.540,50.428
 
 - https://api.openstreetmap.org/api/0.6/relation/1448682/full
 - https://api.openstreetmap.org/api/0.6/relation/1652207/full
@@ -45,7 +68,7 @@ python -m pip install osmium shapely pillow scipy
 python importer.py source output
 ```
 
-Межі гри звужено за допомогою bands. Вісімнадцять файлів network*.js мають перекриття. Поле top визначає північний край локальної маски. Останнє поле exits містить індекс станції М2 від нуля. У shops збережено OSM ID, індекс станції, категорію, назву, координати об’єкта та безпечної точки взаємодії. Години роботи і внутрішнє планування є ігровими. transit.json містить геометрію та доступні теги зупинок, контактної мережі, кругового руху та трамвайних колій. Пасажирський рух на поверхні не запускається.
+Контур гри задає outline. Поле bands містить допоміжні межі для побудови локальних графів. Дев’ятнадцять файлів network*.js мають перекриття. Поле top визначає північний край локальної маски. Останнє поле exits містить індекс станції М2 від нуля. У shops збережено OSM ID, індекс станції, категорію, назву, координати об’єкта та безпечної точки взаємодії. Години роботи і внутрішнє планування є ігровими. transit.json містить геометрію та доступні теги зупинок, контактної мережі, кругового руху та трамвайних колій. Пасажирський рух на поверхні не запускається.
 
 ## Імпорт окремого файлу
 
@@ -73,9 +96,17 @@ python importer.py region.geojson output_json "-662,-525,848,712.5"
 
 ## Мапа та пішохідна навігація М2
 
-Покладіть atlas.py поруч із importer.py. Для імпорту коридору потрібні Shapely 2, NumPy, SciPy, Pillow та osmium. У тих самих витягах OSM містяться обидва напрямки М2, відношення [3598362](https://www.openstreetmap.org/relation/3598362) та [3602959](https://www.openstreetmap.org/relation/3602959). Імпортер перевіряє порядок усіх 18 проєкцій станцій на кожній колії. Якщо геометрія відсутня, не публікуйте часткову збірку.
+Покладіть atlas.py та districts.py поруч із importer.py. Для імпорту коридору потрібні Shapely 2, NumPy, SciPy, Pillow та osmium. У тих самих витягах OSM містяться обидва напрямки М2, відношення [3598362](https://www.openstreetmap.org/relation/3598362) та [3602959](https://www.openstreetmap.org/relation/3602959). Імпортер перевіряє порядок усіх 18 проєкцій станцій на кожній колії. Якщо геометрія відсутня, не публікуйте часткову збірку.
 
 - atlas.js містить спрощені контури в метрах, проєкції колій, станції, пошуковий індекс і доступні підходи до пам’яток. Файл живить повну мапу та мінімапу. Номер будинку або назва не гарантують відкритого інтер’єру.
 - walk.js завантажується на запит. Це кодована у Base64 маска, де крок дорівнює 2 м. Для кожного рядка спочатку записані початкова колонка і довжина. Далі йдуть 16-бітові слова little-endian. Старші 5 біт задають вартість руху, молодші 11 біт задають довжину серії. Нульова вартість забороняє рух.
 - Точки входу можуть бути зсунуті від вузлів OSM до доступної ділянки біля фасаду. Властивості переходів та алгоритм вибору маршруту належать до ігрової моделі. Ці дані не призначено для навігації в реальному місті.
 - Відтворюйте atlas.js, walk.js, index.js, файли мережі й усі фрагменти з того самого набору витягів. До data.zip входять файли JS бази даних, transit.json та ця довідка. Умови ODbL поширюються також на похідні дані для навігації.
+
+## Повне міське покриття М2
+
+Завантажуйте тільки зазначені 45 витягів і два відношення. Збережіть назви файлів bbox без зміни точності координат. districts.py об'єднує стару територію і зони навколо колій у спільній системі координат. Функція footprint приймає список наборів ідентифікаторів OSM. Перед додаванням наступної лінії перевірте джерела та межі витягів. Після об’єднання контурів повторно створіть спільні фрагменти та графи. Прямокутники bands не призначено для перевірки доступності гравцем.
+
+За основу взято відступ 715 м з коригуванням за вулицями, ділянками, розв’язками, будинками й берегом. Ділянки residential, retail та industrial впливають на вигляд дворів і карту. Рослинність у дворах частково декоративна. Дані OSM не є гарантією фактичного доступу до приватних територій. Межі, колізії та підписи перевірено ігровими тестами. Файли network7.js та network6.js містять північні ділянки.
+
+В архіві data.zip використовуються ті самі файли даних, що й у грі. Геометрію кварталів завантажуйте за списком keys у index.js. Навігаційну маску з walk.js не потрібно відкривати для перегляду карти.

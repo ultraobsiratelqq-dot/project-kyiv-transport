@@ -44,9 +44,7 @@ const Session=(()=>{
   if(!s||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car'].includes(s.zone)||
     ![s.at?.x,s.at?.y,s.clock,s.daySeconds,s.money,s.tickets,s.trips].every(Number.isFinite)||
     s.clock<0||s.daySeconds<0||s.daySeconds>=86400||s.trains?.length!==trains.length||!validTarget(s.target))throw Error('checkpoint')
-  if(s.zone==='street'&&!osmIndex.bands.some(([l,t,r,b])=>{
-   const [x,y]=KyivGeo.metres(s.at.x,s.at.y);return x>=l&&x<r&&y>=t&&y<b
-  }))throw Error('bounds')
+  if(s.zone==='street'&&!KyivGeo.contains(...KyivGeo.metres(s.at.x,s.at.y)))throw Error('bounds')
   const interior=s.passage==null?places[s.venue]:Arcade.groups[s.passage]
   if(s.zone==='inside'&&(!interior||!Number.isInteger(s.floorNo)||s.floorNo<1||s.floorNo>interior.floors))throw Error('venue')
   if(s.zone==='car'&&(!trains[s.ride]||!cars.includes(s.car)))throw Error('car')

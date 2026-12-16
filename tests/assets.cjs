@@ -20,7 +20,7 @@ for(const k of m.keys){
  }
 }
 const roads=new Set()
-for(const r of features.values())if(r[0]==='road'&&r[3]){assert(!/[ыъэёa-z]/i.test(r[3]),r[3]);roads.add(r[3])}
+for(const r of features.values())if(r[0]==='road'&&r[3]){assert(!/[ыъэёa-z]/i.test(r[3].replace(/ [IVXLCDM]+$/,'')),r[3]);roads.add(r[3])}
 const onMap=new Set(run("KyivAtlas.vector.filter(v=>v[0]==='road').map(v=>v[1])"))
 const missing=[...roads].filter(name=>!onMap.has(name))
 assert.deepEqual(missing,[])
