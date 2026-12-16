@@ -21,3 +21,69 @@ daySeconds=43200;enter('street',...Podil.coffee);update(.03);draw(.03);Podil.act
 for(let j=0;j<90;j++){update(.03);draw(.03)}
 if(zone!=="inside")throw Error("cafe");console.log(zone)
 `,ctx)
+ctx.assert=require('node:assert/strict')
+ctx.capture=name=>fs.writeFileSync('/tmp/'+name+'.jpg',nodes.world.toBuffer('image/jpeg'))
+nodes.world.clientWidth=1000;nodes.world.clientHeight=620
+vm.runInContext(`
+size()
+$('streetStart').onclick()
+assert.equal(Podil.nearest(player.y),0)
+function loadAt(p){
+ enter('street',...p);Podil.update()
+ assert(Podil.ready&&Podil.live<=10)
+ assert(!blocked(...p),p.join(','))
+}
+function advanceTransition(){
+ for(let n=0;n<16;n++)update(.035)
+}
+for(const e of Podil.exits){
+ loadAt(e.at);const a=Podil.action();assert(a&&a[0].includes(names[e.station]),e.id)
+ a[1]();advanceTransition();assert.equal(zone,'hall');assert.equal(station,e.station)
+ assert.deepEqual(Podil.exitFor(station),e.at)
+}
+console.log('44 exits OK')
+daySeconds=43200
+for(const v of Podil.shops){
+ loadAt(v.at);const action=Podil.action();assert(action&&action[0].includes(v.name),v.name)
+ action[1]();advanceTransition();assert.equal(venue,v);draw(.03)
+ if(v.kind==='mall'){capture(v.name);changeFloor(2,188,'Ескалатор')[1]();advanceTransition();assert.equal(floorNo,2);changeFloor(1,188,'Ліфт')[1]();advanceTransition()}
+ player={x:0,y:bounds[1]-65};buildingAction()[1]();advanceTransition();assert.equal(zone,'street');assert(!blocked(player.x,player.y))
+}
+console.log('interiors OK',Podil.shops.length)
+for(let i=0;i<6;i++){
+ loadAt(entrances[i]);daySeconds=43200;selected=null;goal=null
+ for(let j=0;j<240;j++)update(.04)
+ const t=performance.now();draw(.04);capture('north'+i)
+ const startTime=performance.now()
+ for(let n=0;n<8;n++){draw(.04);c.getImageData(0,0,1,1)}
+ console.log(names[i],Podil.live,motors.length,walkers.length,Math.round(startTime-t),Math.round((performance.now()-startTime)/8))
+ daySeconds=82800;draw(.03);capture('night'+i)
+}
+for(const [x,y] of [[-1165,-4905],[-1157,-5399],[-1200,-4530],[-1140,-6320],[-1600,-2300]]){
+ daySeconds=43200;enter('street',...KyivGeo.world([x,y]));draw(.03);capture('detail'+y)
+}
+for(const [from,to] of [[0,5],[5,0]]){
+ let p=entrances[from]
+ for(let j=0;j<9;j++){
+  loadAt(p)
+  const [x,y]=KyivGeo.metres(...p),[u,v]=KyivGeo.metres(...entrances[to]),strip=clamp(Math.ceil(-y/1000)-1,0,6)
+  const end=strip===(to===5?0:6)?[u,v]:osmIndex.gates[to===5?6-strip:5-strip][to===5?1:0]
+  const t=performance.now(),route= osmRoute(Podil.net,[x,y],end)
+  console.log('route',strip,route.length,Math.round(performance.now()-t))
+  assert(route.length);assert(dist(...route.at(-1),...KyivGeo.world(end))<38);for(const [x,y] of route){player.x=x;player.y=y;Podil.update();assert(!blocked(x,y),[x,y].join(","))};p=route.at(-1)
+  if(dist(...p,...entrances[to])<38)break
+ }
+ assert(dist(...p,...entrances[to])<38)
+}
+`,ctx)
+nodes.world.clientWidth=390;nodes.world.clientHeight=740
+vm.runInContext(`
+size();settings44.quality=1
+for(let i=0;i<5;i++){
+ loadAt(entrances[i]);update(.03);draw(.03)
+ const startTime=performance.now()
+ for(let n=0;n<12;n++){update(.03);draw(.03);c.getImageData(0,0,1,1)}
+ console.log('mobile canvas',names[i],Math.round((performance.now()-startTime)/12))
+ capture('mobile'+i)
+}
+`,ctx)

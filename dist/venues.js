@@ -26,7 +26,7 @@ const statusOf=v=>(isOpen(v)?'Відчинено':'Зачинено')+' · '+hou
 const insideCity=()=>zone==='inside'
 const preferences=$('urbanOptions')
 for(const [key,label,values] of [
- ['rate','Швидкість часу',[1,15,30,60,120,300]],['traffic','Автомобілі',[0,1,2,3]],['people','Пішоходи',[0,1,2,3]],['quality','Графіка міста · Поділ',[0,1,2,3]],['light','Освітлення й тіні',[0,1,2]]
+ ['rate','Швидкість часу',[1,15,30,60,120,300]],['traffic','Автомобілі',[0,1,2,3]],['people','Пішоходи',[0,1,2,3]],['quality','Графіка міста',[0,1,2,3]],['light','Освітлення й тіні',[0,1,2]]
 ]){
  const el=document.createElement('select')
  for(const n of values)el.add(new Option(key==='quality'?['Low','Medium','High','Ultra'][n]:key==='rate'?'× '+n:['Мінімум','Низько','Звичайно','Високо'][n],n))
@@ -192,12 +192,30 @@ function interiorFixture(o){
 function drawInterior(){
  const [w,h]=bounds,v=venue,k=v.kind,wood=['home','coffee','books'].includes(k)
  rr(-w-12,-h-12,2*w+24,2*h+24,13,v.color,ink,5)
- rect(-w,-h,2*w,2*h,wood?'#ae7958':k==='mall'?(v.id===17?'#d8cde0':'#a7c7d2'):'#dfd9c7')
+ rect(-w,-h,2*w,2*h,wood?'#ae7958':k==='mall'?(v.osm?'#dfcdb0':v.id===17?'#d8cde0':'#a7c7d2'):'#dfd9c7')
  const tile=wood?32:62
  for(let y=-h;y<h;y+=tile)for(let x=-w;x<w;x+=wood?128:tile){
   rect(x,y,Math.min(w-x,wood?126:tile-1),Math.min(h-y,tile-1),Math.cos(x*y)>0?'#ffffff30':'#142d3712')
  }
  if(k==='mall'){
+  if(v.osm){
+   for(const side of [-1,1]){
+    for(let i=-4;i<=4;i++){
+     const x=side*244,y=i*86
+     rr(x-10,y-40,20,80,5,'#826952')
+     rr(x-7,y-35,14,70,4,'#ecd2a2')
+     ellipse(x,y,5,5,'#fffada')
+    }
+   }
+   for(const r of [176,165,148,94])ellipse(0,0,r,r*.79,r===176||r===148?v.color:'#f7ebd8')
+   for(let i=0;i<32;i++){
+    const a=i*Math.PI/16
+    ellipse(158*Math.cos(a),124*Math.sin(a),5,5,'#9b7955')
+   }
+   for(const d of [-1,1])for(let i=0;i<7;i++){
+    rect(d*204-13,342+i*30,26,26,i%2?v.color:'#eedfbf')
+   }
+  }
   for(const side of [-1,1]){
    rect(side*278-3,-h,6,h*2,'#effdff')
    const names=[['ЕЛЕКТРОНІКА','ТЕХНІКА'],['КНИГИ','КАНЦЕЛЯРІЯ'],['КАВ’ЯРНЯ','ФУДКОРТ']]
@@ -208,7 +226,7 @@ function drawInterior(){
    for(let j=0;j<6;j++)rect(-152+j*52,d*405,44,5,'#f3f5e8')
    for(const x of [-281,281]){ellipse(x,d*407,10,10,'#fdfde9');glow(x,d*407,74,'255,249,199')}
   }
-  center(v.id===17?'R E S P U B L I K A    P A R K':'O C E A N    P L A Z A',0,388,20,'#285474')
+  center(v.osm?v.name.toUpperCase():v.id===17?'R E S P U B L I K A    P A R K':'O C E A N    P L A Z A',0,388,20,'#285474')
   plaque(0,-242,316,'↑  Ліфт   ·   Ескалатори',v.color)
   plaque(0,235,287,floorNo===1?'↓  Вихід  ·  '+names[v.id]:'Вихід на 1 поверсі',v.color)
  }else if(k==='coffee'||k==='burger'){

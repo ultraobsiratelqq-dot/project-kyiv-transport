@@ -80,7 +80,7 @@ function interaction(){
   switch(o.type){
    case 'seat':case 'bench':return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y}}]
    case 'entry':if(y>o.y+107&&Math.abs(x-o.x)<163)return travel('Увійти · '+names[o.id],'hall',0,345,.32,o.id);break
-   case 'exit':return travel('Вийти в місто','street',...(station===5?Podil.exit:entrances[station]))
+   case 'exit':return travel('Вийти в місто','street',...(Podil.exitFor(station)))
    case 'machine':case 'kiosk':return ['Купити квиток · 8 ₴',()=>{
     if(money<8)return showToast('Недостатньо коштів')
     money-=8;tickets++;chime();showToast('Квиток придбано')

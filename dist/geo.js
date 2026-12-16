@@ -10,9 +10,27 @@ const Podil=(()=>{
  const {scale:S,world,metres,inverse}=KyivGeo,meta=osmIndex
  const [L,T,R,B]=meta.bounds,[west,north]=world([L,T]),[east,south]=world([R,B])
  const inBand=y=>y>=north&&y<south
- const exits=meta.exits.map(([id,x,y,u,v])=>({id,at:world([u,v]),pin:world([x,y])}))
+ const exits=meta.exits.map(([id,x,y,u,v,station=5])=>({id,station,at:world([u,v]),pin:world([x,y])}))
  const main=exits.find(e=>e.id===1175709114)||exits[0],coffee=world(meta.cafe.slice(2))
- entrances[5]=main.at
+ const bands=(meta.bands||[meta.bounds]).map(([a,b,d,e])=>[...world([a,b]),...world([d,e])])
+ const firstExit=new Map()
+ for(const e of exits)if(!firstExit.has(e.station))firstExit.set(e.station,e)
+ firstExit.set(5,main)
+ for(const [id,e] of firstExit)entrances[id]=e.at
+ function nearest(y){
+  let id=5
+  for(let i=0;i<5;i++)if(Math.abs(y-entrances[i][1])<Math.abs(y-entrances[id][1]))id=i
+  return id
+ }
+ // Align the boundary with Math.floor(y / 250), including exact negative multiples.
+ const strip=y=>clamp(Math.ceil(-y/1000)-1,0,6)
+ const shops=(meta.shops||[]).map(([osm,id,kind,name,a,b,x,y],key)=>{
+  const at=world([x,y]),pin=world([a,b])
+  const color=kind==='mall'?(name.endsWith('Berry')?'#963769':'#985d16'):({market:'#265783',home:'#48665b',coffee:'#774432',pharmacy:'#14705d'})[kind]
+  const v={osm,id,name,kind,at,pin,x:at[0],y:at[1],door:at[1]-42,color,key:key<7?key:places.length,open:['pharmacy','home'].includes(kind)?0:kind==='mall'?10:7,close:['pharmacy','home'].includes(kind)?24:22,floors:['mall','home'].includes(kind)?3:1}
+  places[v.key]=v
+  return v
+ })
  Object.assign(places[7],{id:5,x:coffee[0],y:coffee[1],door:coffee[1]-42})
  let lastExit=main,active=false,debug=false,net=null,visible=[],centerKey='',nav=null,frameTime=0,fps=0,last=0
  const cache=new Map(),pending=new Map(),known=new Set(meta.keys),errors=new Map()
@@ -34,11 +52,11 @@ const Podil=(()=>{
  function receive(k,data){
   if(!wanted.has(k))return
   errors.delete(k)
-  if(k==='network'){
+  if(k.startsWith('network')){
    const mask=new Uint8Array(data.w*data.h)
    let p=0
    for(let j=0;j<data.mask.length;j+=2){const n=data.mask[j+1];mask.fill(data.mask[j],p,p+n);p+=n}
-   data.mask=mask;net=data;geoTraffic.init(data)
+   data.mask=mask;net=data;nav=null;geoTraffic.init(data)
    cache.set(k,true)
   }else{
    cache.set(k,data.map(osmShape));rebuild()
@@ -64,7 +82,9 @@ const Podil=(()=>{
   if(active!==inBand(player.y)){clearStreet();nav=null}
   active=inBand(player.y)
   if(id===centerKey){if(errors.size)for(const k of wanted)load(k);return}
-  centerKey=id;current=new Set();wanted=new Set(['network'])
+  const network='network'+(meta.bands&&strip(y)||'')
+  if(!cache.has(network)&&net){net=nav=null;geoTraffic.reset()}
+  centerKey=id;current=new Set();wanted=new Set([network])
   const a=Math.floor(x/250),b=Math.floor(y/250)
   for(let n=0;n<=1;n++)for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
    const k=(a+i)+'_'+(b+j)
@@ -75,7 +95,7 @@ const Podil=(()=>{
   rebuild()
  }
  function blocked(x,y){
-  if(x<west+12||x>east-12)return true
+  if(!bands.some(([l,t,r,b])=>x>=l+12&&x<r-12&&y>=t&&y<b))return true
   const p=metres(x,y)
   if(!cache.has(key(...p)))return true
   for(const o of buildings.get(Math.floor(x/512)+"/"+Math.floor(y/512))||[]){
@@ -86,8 +106,12 @@ const Podil=(()=>{
  }
  function action(){
   for(const e of exits)if(dist(player.x,player.y,...e.at)<62){
-   const [label,fn]=travel('Увійти · Контрактова площа','hall',0,345,.32,5)
+   const [label,fn]=travel('Увійти · '+names[e.station],'hall',0,345,.32,e.station)
    return [label,()=>{lastExit=e;fn()}]
+  }
+  for(const shop of shops)if(dist(player.x,player.y,...shop.at)<64){
+   if(!isOpen(shop))return ['Зачинено · '+hours(shop),()=>showToast(statusOf(shop))]
+   return doorTravel('Увійти · '+shop.name,'inside',0,venueSize(shop)[1]-74,shop.id,shop)
   }
   const v=places[7]
   if(dist(player.x,player.y,...coffee)<64)return isOpen(v)?doorTravel('Увійти · '+v.name,'inside',0,venueSize(v)[1]-74,5,v):['Зачинено',()=>showToast(statusOf(v))]
@@ -98,16 +122,24 @@ const Podil=(()=>{
  function target(){
   const id=selected??(station===lastStop?0:lastStop)
   if(goal===places[7])return [coffee,goal.name]
-  if(id===5)return [main.at,names[5]]
+  if(goal?.at)return [goal.at,goal.name]
+  if(id<=5)return [entrances[id],names[id]]
   return [id<5?[1080,north]:[4560,south],names[id]]
  }
  function hint(){
   const [end,name]=target()
   if(end[1]===north&&dist(player.x,player.y,...end)<38)return '↑  '+name
   if(end[1]===south&&dist(player.x,player.y,...end)<38)return '↓  '+name
-  if(!net)return 'Поділ · Завантаження…'
+  if(!net)return 'Завантаження…'
+  if(selected===null&&!goal){nav=null;return names[nearest(player.y)]+' · М2'}
+  const start=metres(player.x,player.y),finish=metres(...end)
+  const j=strip(start[1]),dest=strip(finish[1])
+  let local=finish
+  if(meta.gates&&Math.abs(start[1]-finish[1])>600&&dest!==j){
+   local=dest>j?meta.gates[5-j][0]:meta.gates[6-j][1]
+  }
   if(!nav||nav.end!==end.toString()||dist(player.x,player.y,...(nav.path[0]||nav.start))>155){
-   nav={start:[player.x,player.y],end:end.toString(),path:osmRoute(net,metres(player.x,player.y),metres(...end))}
+   nav={start:[player.x,player.y],end:end.toString(),path:osmRoute(net,start,local)}
   }
   while(nav.path.length>1&&dist(player.x,player.y,...nav.path[0])<27)nav.path.shift()
   const [x,y]=nav.path[0]||end
@@ -120,26 +152,41 @@ const Podil=(()=>{
    const d=o.distance(player.x,player.y)
    if(d<best){best=d;street=o.name}
   }
-  $('station').textContent='Поділ'
-  $('direction').textContent=best<650?street:'Контрактова площа'
+  const here=nearest(player.y)
+  $('station').textContent=here<=2?'Оболонь':here===3?'Почайна':'Поділ'
+  $('direction').textContent=best<650?street:names[here]
  }
  function draw(){
   if(!centerKey)return
   const dx=width/camera.zoom/2+100,dy=height/camera.zoom/2+100
   const l=cam.x-dx,r=cam.x+dx,u=cam.y-dy,b=cam.y+dy
   if(u>south||b<north)return
-  c.save();c.beginPath();c.rect(west,north,east-west,south-north);c.clip()
+  c.save();c.beginPath();for(const [x,y,a,z] of bands)c.rect(x,y,a-x,z-y);c.clip()
   rect(l,u,r-l,b-u,'#c7c4b8')
-  if(!cache.has(key(...metres(cam.x,cam.y)))&&active)plaque(cam.x,cam.y+80,230,'Завантаження Подолу…')
+
   const seen=visible.filter(o=>o.r>l-145&&o.l<r+145&&o.u<b+145&&o.b>u-145)
   osmPaint(seen,l,u,r,b,debug,visible)
   if(active)geoTraffic.draw(debug)
-  for(const [x,y,text] of [[1080,north+75,'↑   Тараса Шевченка'],[4560,south-75,'Поштова площа   ↓']]){
+  if(!cache.has(key(...metres(cam.x,cam.y)))&&active)plaque(cam.x,cam.y+80,230,'Завантаження карти…')
+  for(const o of seen)if(o.kind==='bazaar'&&o.name){
+   const mx=(o.l+o.r)/2,my=(o.u+o.b)/2
+   if(mx>l&&mx<r&&my>u&&my<b)plaque(mx,my,Math.max(164,o.name.length*9),o.name,'#713c30')
+  }
+  for(const [x,y,text] of [[4560,south-75,'Поштова площа   ↓']]){
    if(x>l&&x<r&&y>u&&y<b)plaque(x+155,y,207,text,'#125976')
   }
   for(const x of [west,east-12])rect(x,north,12,south-north,ink)
+  for(const v of shops){
+   const [x,y]=v.at
+   if(x<l-120||x>r+120||y<u||y>b+90)continue
+   rr(x-17,y-13,34,26,4,v.color,'#f9eed1',2)
+   center('↳',x,y,18)
+   plaque(x,y-48,Math.min(260,50+v.name.length*9),v.name,v.color)
+   if(goal===v||dist(player.x,player.y,x,y)<165)plaque(x,y-81,178,statusOf(v),ink,'#f8daa3',11)
+  }
   for(const e of exits){
-   const [x,y]=e.pin
+   // Inside a covered concourse the reachable marker is at the exterior landing.
+   const [x,y]=dist(...e.pin,...e.at)>52?e.at:e.pin
    if(x<l||x>r||y<u||y>b)continue
    rr(x-32,y-21,64,42,4,ink,'#e1d6b7',3)
    for(const side of [-1,1]){
@@ -148,6 +195,13 @@ const Podil=(()=>{
    }
    rect(x-26,y-14,50,28,'#465461')
    for(let i=-4;i<=4;i++)rect(x+i*5,y-14,3,28,'hsl(205 8% '+(51+i*6)+'%)')
+   if(e.station===0){
+    rr(x-41,y-28,82,16,5,'#973e33','#e0c3a2',2)
+    for(let j=-35;j<=35;j+=10)rect(x+j,y-26,3,12,'#c87352')
+   }else if(e.station<4){
+    rect(x-32,y-23,64,6,'#467284')
+    for(let i=-1;i<=1;i++)rect(x+i*29-2,y-22,4,43,'#acc4ca')
+   }
    rr(x-15,y-43,30,27,6,'#06845d','white',2);center('М',x,y-30,18)
   }
   const [x,y]=coffee
@@ -181,24 +235,34 @@ const Podil=(()=>{
   const [lng,lat]=inverse(player.x,player.y)
   el.textContent=fps+' FPS · Chunks '+(cache.size-(net?1:0))+' · Будівлі '+visible.filter(o=>o.kind==='house').length+
    '\nNPC '+walkers.length+' · Авто '+motors.length+' · XY '+Math.round(player.x)+' / '+Math.round(player.y)+
-   (active?'\n'+lat.toFixed(6)+', '+lng.toFixed(6)+' · Поділ\nАвто — блакитний · Пішоходи — рожевий':'\nПоза географічною ділянкою')
+   (active?'\n'+lat.toFixed(6)+', '+lng.toFixed(6)+' · '+names[nearest(player.y)]+'\nАвто — блакитний · Пішоходи — рожевий':'\nПоза географічною ділянкою')
  }
  $('devGeo').onchange=e=>debug=e.target.checked
  addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();$('devGeo').checked=debug=!debug}})
- return {north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
+ return {nearest,shops,exitFor:id=>lastExit.station===id?lastExit.at:entrances[id],north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
  get active(){return active},get net(){return net},get list(){return visible},get exit(){return lastExit.at},get live(){return cache.size},get ready(){return net&&[...current].every(k=>cache.has(k))}}
 })()
 
 // Weighted A* on precomputed clearance. Prefer surveyed footways and marked crossings.
 function osmRoute(net,a,b){
- const {w,h,mask}=net,[l,t]=osmIndex.bounds
+ const {w,h,mask}=net,l=osmIndex.bounds[0],t=net.top??osmIndex.bounds[1]
  const pos=([x,y])=>clamp(Math.round((y-t)/2),0,h-1)*w+clamp(Math.round((x-l)/2),0,w-1)
- const start=pos(a),end=pos(b),ex=end%w,ey=Math.floor(end/w)
- const score=new Float32Array(w*h).fill(Infinity),prev=new Int32Array(w*h),heap=[]
+ function snap(i){
+  if(mask[i])return i
+  for(let r=1;r<=16;r++)for(let d=-r;d<=r;d++){
+   for(const j of [i+r*w+d,i-r*w+d,i+d*w+r,i+d*w-r])if(mask[j]&&Math.abs(i%w-j%w)<=r)return j
+  }
+  return i
+ }
+ const start=snap(pos(a)),end=snap(pos(b)),ex=end%w,ey=Math.floor(end/w)
+ // One scratch buffer per loaded strip, reused when the player leaves the route.
+ const scratch=net.scratch??={score:new Uint32Array(w*h),prev:new Int8Array(w*h)}
+ const {score,prev}=scratch,heap=[]
+ score.fill(0xffffffff)
  function push(i,g,p){
   if(g>=score[i])return
-  prev[i]=p;score[i]=g
-  const f=g+Math.hypot(i%w-ex,Math.floor(i/w)-ey)
+  prev[i]=p<0?0:p-i===w?2:p-i===-w?-2:p-i;score[i]=g
+  const f=g+5*Math.hypot(i%w-ex,Math.floor(i/w)-ey)
   let k=heap.length
   while(k&&heap[(k-1)>>1].f>f){heap[k]=heap[(k-1)>>1];k=(k-1)>>1}
   heap[k]={i,g,f}
@@ -218,7 +282,11 @@ function osmRoute(net,a,b){
   }
   if(i===end){
    const path=[]
-   for(let j=i;j!==-1;j=prev[j])path.push(KyivGeo.world([l+j%w*2,t+Math.floor(j/w)*2]))
+   for(let j=i;;){
+    path.push(KyivGeo.world([l+j%w*2,t+Math.floor(j/w)*2]))
+    if(j===start)break
+    j+=Math.abs(prev[j])===2?prev[j]/2*w:prev[j]
+   }
    return path.reverse()
   }
   if(score[i]+.001<g)continue

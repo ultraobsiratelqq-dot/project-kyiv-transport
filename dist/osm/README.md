@@ -1,4 +1,4 @@
-# Поділ · дані та імпортер
+# Поділ та Оболонь · дані та імпортер
 
 © OpenStreetMap contributors
 https://www.openstreetmap.org/copyright
@@ -8,9 +8,28 @@ https://opendatacommons.org/licenses/odbl/1-0/
 Тексти окремих об'єктів бази даних підпадають під Database Contents License 1.0.
 https://opendatacommons.org/licenses/dbcl/1-0/
 
-Джерелом є [фрагмент OSM XML](https://api.openstreetmap.org/api/0.6/map?bbox=30.505,50.457,30.530,50.471). Архів data.zip містить всю похідну базу без графіки гри. Під час гри запити до OSM не виконуються. Години роботи і назви доступних закладів у грі є ігровими.
+Архів data.zip містить похідну базу даних без графіки. Завантаження відбувається з сервера гри. Вхідні дані отримано через API OpenStreetMap з таких ділянок (WGS84, захід, південь, схід, північ).
 
-## Повторний імпорт
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.474,50.479,30.493,50.493
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.480,50.482,30.512,50.495
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.481,50.494,30.511,50.505
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.481,50.504,30.511,50.515
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.481,50.514,30.511,50.528
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.488,50.469,30.520,50.483
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.505,50.457,30.530,50.471
+
+## Північний коридор
+
+Збережіть відповіді як файли bbox.osm у каталозі source, використовуючи координати як назву файлу. Сценарій об’єднує об’єкти за OSM ID. Каталог output має бути порожній.
+
+```
+python -m pip install osmium shapely pillow scipy
+python importer.py source output
+```
+
+Межі гри звужено за допомогою bands. Сім файлів network*.js мають перекриття. Поле top визначає північний край локальної маски. Останнє поле exits містить індекс станції М2 від нуля. У shops збережено OSM ID, індекс станції, категорію, назву, координати об’єкта та безпечної точки взаємодії. Години роботи і внутрішнє планування є ігровими. transit.json містить геометрію та доступні теги зупинок, контактної мережі, кругового руху та трамвайних колій. Пасажирський рух на поверхні не запускається.
+
+## Імпорт окремого файлу
 
 Потрібні Python 3.12, osmium, Shapely та Pillow. Файл імпортуйте в окремий порожній каталог.
 

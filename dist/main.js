@@ -1,11 +1,11 @@
-function resetGame(street){
+function resetGame(street,start=0){
  Podil.reset();clearStreet();goal=venue=null;daySeconds=28800;floorNo=1;soundscape.reset();setRun(false);selected=null;station=0;ride=transfer=null;money=Math.max(80,stations.length*8);tickets=state.trips=state.clock=0
  resetDispatch()
- setHelp(false);enter(street?'street':'platform',street?entrances[0][0]:-135,street?0:-171)
+ setHelp(false);station=start;enter(street?'street':'platform',...(street?entrances[start]:[-135,-171]))
  showToast('Нова поїздка')
 }
 $('reset').onclick=()=>resetGame(false)
-$('podilStart').onclick=()=>{resetGame(true);station=5;enter('street',...entrances[5]);showToast('Контрактова площа · Поділ')}
+$('podilStart').onclick=()=>{resetGame(true,5);showToast('Контрактова площа · Поділ')}
 $('streetStart').onclick=()=>resetGame(true)
 function interact(){
  const action=interaction()

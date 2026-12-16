@@ -16,7 +16,7 @@ function streetLayout(add){
  loadedRow=rowId(player.y)
  for(const row of roads.keys())if(Math.abs(row-loadedRow)>3)roads.delete(row)
  for(let row=Math.max(0,loadedRow-3);row<=Math.min(lastRow,loadedRow+3);row++){
-  if(row>=27&&row<=59)continue
+  if(row<=59)continue
   const y=row*600,id=district(y),s=stations[id],x=spine(row),near=y===s.xy[1]
   if(row>=66)centralBlock(add,row,x,y,id)
   streetExtras(add,row,x,y,id,near)
@@ -59,7 +59,7 @@ function streetBase(){
  for(let x=left;x<right;x+=36)for(let y=top;y<bottom;y+=36)
   rect(x,y,35,35,Math.cos(x+y*7)>0?'#bbc5c1':'#b6bfbb')
  for(let row=Math.max(0,loadedRow-3);row<=Math.min(lastRow,loadedRow+3);row++){
-  if(row>=27&&row<=59)continue
+  if(row<=59)continue
   const x=spine(row),y=row*600,id=district(y)
   rect(x+80,y-410,192,552,paint);rect(x+86,y-410,180,552,road)
   for(let k=-395;k<94;k+=78)rect(x+174,y+k,4,36,paint)
@@ -135,6 +135,7 @@ function landmark(id){
  if(id!==11&&id!==17)plaque(0,101,292,s.landmark)
 }
 function cityPosition(){
+ if(Podil.active)return Podil.nearest(player.y)
  const {x,y}=player
  let i=0
  while(i<lastStop-1&&y>stations[i+1].xy[1])i++

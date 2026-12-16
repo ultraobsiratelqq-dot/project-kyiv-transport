@@ -7,25 +7,25 @@ const run=s=>vm.runInContext(s,ctx)
 run(`
 let c=createCanvas(1000,620).getContext('2d'),document={createElement:()=>createCanvas(1,1),head:{append(){}}}
 const $=()=>({}),addEventListener=()=>{},rush=()=>true,zone='street',entrances=[],places=Array.from({length:8},()=>({})),player={},state={clock:0}
-const camera={zoom:1},cam={},settings44={light:2,quality:2,traffic:2,people:2},clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),dist=(x,y,a,b)=>Math.hypot(x-a,y-b)
+const names=['','','','','','Контрактова площа'],camera={zoom:1},cam={},settings44={light:2,quality:2,traffic:2,people:2},clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),dist=(x,y,a,b)=>Math.hypot(x-a,y-b)
 let night=0;const darkness=()=>night,travel=t=>[t,()=>{}],isOpen=()=>true,doorTravel=travel,venueSize=()=>[300,300]
 `)
 run(read('game').split('\n').slice(25,30).join('\n')+read('art').split('function room')[0])
 run(read('traffic').split('\n').slice(7).join('\n'))
-for(const f of ['street-art','osm/index','city-kit','osm-art','osm-traffic','geo'])run(read(f))
+for(const f of ['street-art','osm/index','city-kit','obolon','osm-art','osm-traffic','geo'])run(read(f))
 run('function go([x,y]){Object.assign(player,{x,y});Object.assign(cam,player);Podil.update()} ;go(Podil.main.at)')
 run(read('osm/network'))
 for(const key of run('osmIndex.keys'))run(read('osm/'+key))
 run(`
 assert(Podil.ready)
-for(const e of Podil.exits){
+for(const e of Podil.exits.filter(e=>e.station===5)){
  Object.assign(player,{x:e.at[0],y:e.at[1]})
  assert(!Podil.blocked(...e.at),e.id)
  assert(Podil.action()[0].includes('Контрактова'))
  assert(osmRoute(Podil.net,KyivGeo.metres(...e.at),KyivGeo.metres(...Podil.coffee)).length)
 }
 Object.assign(player,{x:Podil.coffee[0],y:Podil.coffee[1]});assert(!Podil.blocked(...Podil.coffee));assert(Podil.action())
-console.log(Podil.exits.length,'metro access points, cafe and foot routes OK')
+console.log(Podil.exits.filter(e=>e.station===5).length,'metro access points, cafe and foot routes OK')
 `)
 run(`
 let carCount=0,walkerCount=0

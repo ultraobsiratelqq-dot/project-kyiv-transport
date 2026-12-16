@@ -1,4 +1,4 @@
-const osmStyle={water:0,park:1,campus:2,plaza:3,parking:4,road:6,path:7,rail:8,platform:9,cross:10,house:12,stop:13,bench:14,tree:15,signal:16,lamp:17,metro:18}
+const osmStyle={water:0,park:1,play:3,bazaar:3,campus:2,plaza:3,parking:4,road:6,path:7,rail:8,platform:9,cross:10,house:12,stop:13,bench:14,tree:15,signal:16,lamp:17,metro:18}
 function osmShape([kind,id,raw,name,lanes,dir,level,h,crossing]){
  const area=osmStyle[kind]<=4||kind==='house'||kind==='platform'
  const point=typeof raw[0]==='number'
@@ -114,6 +114,7 @@ function osmGround(all,l,u,r,b,q,night){
  function roadAt(x,y){let road,best=145;for(const o of roads){const d=o.distance(x,y);if(d<best){best=d;road=o}}return road}
  for(const o of all){
   if(o.order>4)break
+  if(o.kind==='play'||o.kind==='bazaar'){ObolonArt.yard(o,q);continue}
   osmFill(o,({park:mat('grass','#839e64'),water:'#5597aa',parking:'#8c9395',plaza:mat('brick','#d1bfaa'),campus:'#b4baa1'})[o.kind])
 
   if(o.kind==='parking')for(const [x,y] of o.dots)if(near(x,y)){
@@ -191,6 +192,7 @@ function osmGround(all,l,u,r,b,q,night){
   const {kind:k,l:x,u:y,seed:i}=o
   if(k==='house'){
    const far=Math.max(o.r-x,o.b-y)*camera.zoom<75
+   if(y<KyivGeo.world([0,-1800])[1]&&ObolonArt.building(o,far?0:q,night))continue
    CityKit.house(o,far?0:q,night,PodilDetails[o.id])
   }
   else if(k==='park'&&q){

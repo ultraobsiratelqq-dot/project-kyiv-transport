@@ -3,6 +3,7 @@ const geoTraffic=(()=>{
  let roads,paths,rails,nodes,lights,cross,rules,timer=0
  function reset(){sectors.clear();distant=[];roads=paths=rails=nodes=lights=cross=rules=null;timer=0}
  function init(data){
+  sectors.clear()
   nodes=new Map(Object.entries(data.nodes).map(([id,p])=>[+id,KyivGeo.world(p)]))
   lights=new Set(data.lights);cross=new Set(data.cross);rules=new Map()
   for(const [from,via,to,rule] of data.restrictions){
@@ -42,11 +43,11 @@ const geoTraffic=(()=>{
   return ped?t>=24&&t<30:Math.abs(Math.cos(angle))>.707?t<10:t>=12&&t<22
  }
  function route(edge,car){
-  const g=car?roads:paths,points=[]
+  const g=car?roads:paths,points=[],lane=Math.random()
   let total=0,prev=null
   for(let n=0;n<65&&total<4600;n++){
    const [x,y]=nodes.get(edge.a),[u,v]=nodes.get(edge.b)
-   const shift=car?(edge.one?0:27):0
+   const shift=car?(edge.one?(Math.floor(lane*edge.lanes)-(edge.lanes-1)/2)*53.6:edge.lanes<2?0:26.8):0
    const dx=-Math.sin(edge.angle)*shift,dy=Math.cos(edge.angle)*shift
    const dest=[u+dx,v+dy]
    if(!prev)points.push({x:x+dx,y:y+dy,s:0})

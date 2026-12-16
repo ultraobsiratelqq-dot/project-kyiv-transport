@@ -38,8 +38,18 @@ if src.suffix.lower() in ['.geojson','.json']:
      for ring in a.interiors:
       k=len(ways)+1;ways[k]=(refs(ring.coords),{});members.append(('inner',k,'w'))
      rels.append((j,members,t))
+elif src.is_dir():
+ for file in sorted(src.glob('*.osm')):Reader().apply_file(str(file))
+ rels=list({i:(i,m,t) for i,m,t in rels}.values())
 else:Reader().apply_file(osmium.io.File(str(src),'pbf' if src.suffix=='.pbf' else 'osm'))
 B=tuple(map(float,sys.argv[3].split(","))) if len(sys.argv)>3 else (-662,-525,848,712.5);area=box(*B);chunks=collections.defaultdict(list);counts=collections.Counter()
+bands=[]
+if src.is_dir():
+ bands=[(-2030,-6680,-490,-2680),(-2830,-2680,-490,-2270),(-2420,-2270,-490,-2000),(-2180,-2000,-490,-1800),(-2000,-1800,-180,-1510),(-1750,-1510,-180,-1040),(-1330,-1040,270,-525),(-662,-525,848,712.5)]
+ B=(-2830,-6680,848,712.5)
+ area=unary_union([box(*b) for b in bands])
+stationNames=['Героїв Дніпра','Мінська','Оболонь','Почайна','Тараса Шевченка','Контрактова площа']
+transit=[]
 name=lambda t:t.get('name:uk',t.get('name',''))
 def emit(k,id,geom,*args):
  if geom.is_empty or not geom.intersects(area):return
@@ -68,7 +78,8 @@ def poly(k,id,g,t):
   if label and (k=='campus' or 'Гостин' in label or 'Контрактова площа'==label):
    pt=a.representative_point();labels.append([label,pt.x,pt.y,a.area])
   if k in ['house','water']:houses.append(a)
-  emit(k,str(id)+'/'+str(j),a,label,t.get('building',''),t.get('building:levels',''))
+  detail=[t.get('building:material',''),t.get('start_date',''),t.get('shop','')] if k=='house' and a.centroid.y<-525 else []
+  emit(k,str(id)+'/'+str(j),a,label,t.get('building',''),t.get('building:levels',''),*detail)
 for i,m,t in rels:
  if t.get('restriction'):
   refs={r:v for r,v,k in m}
@@ -84,12 +95,17 @@ for i,m,t in rels:
 for i,(ids,t) in ways.items():
  g=linegeom(ids)
  if g.is_empty or not g.intersects(area):continue
+ if bands and (t.get('junction') in ['roundabout','circular'] or t.get('trolley_wire') or t.get('railway')=='tram' or t.get('highway') in ('turning_loop','turning_circle') or t.get('public_transport')=='platform' or t.get('electrified')=='contact_line'):
+  transit.append(['way',i,list(g.coords),{k:t[k] for k in ('name','railway','electrified','trolley_wire','highway','junction','oneway','public_transport') if k in t}])
  k=typ(t)
+ if bands and g.centroid.y<-525 and k!='house':
+  if t.get('amenity')=='marketplace' or i==47905316:k='bazaar'
+  if t.get('leisure')=='playground':k='play'
  if k and ids[0]==ids[-1] and len(ids)>3:
   if i not in used:poly(k,i,make_valid(Polygon(g.coords)),t)
   continue
  h=t.get('highway','');rail=t.get('railway')=='tram'
- if not rail and h not in 'primary primary_link secondary secondary_link tertiary tertiary_link residential unclassified living_street service pedestrian footway path steps cycleway track'.split():continue
+ if not rail and h not in 'trunk trunk_link primary primary_link secondary secondary_link tertiary tertiary_link residential unclassified living_street service pedestrian footway path steps cycleway track'.split():continue
  if t.get('indoor')=='yes' or t.get('location')=='underground':continue
  road=h not in ['','footway','pedestrian','path','steps','cycleway']
  oneway=t.get('oneway','yes' if t.get('junction')=='roundabout' else 'no')
@@ -105,15 +121,19 @@ for i,(ids,t) in ways.items():
   if p==q or not area.covers(Point(p)) or not area.covers(Point(q)):continue
   if rail:tram.append([a,b,i,d,level])
   elif road:
-   if t.get('access') not in ['private','no'] and t.get('motor_vehicle') not in ['no','private'] and h not in ['track'] and level>=0:segments.append([a,b,i,d,level,lanes,h=='service'])
+   if t.get('access') not in ['private','no'] and t.get('motor_vehicle') not in ['no','private'] and h not in ['track'] and (level>=0 or (h in ('primary','secondary','trunk') and t.get('tunnel')=='yes')):segments.append([a,b,i,d,level,lanes,h=='service'])
   elif level>=0 and t.get('access') not in ['no','private']:walk.append([a,b,i,0,level,crossing])
 for i,t in nt.items():
  p=Point(nodes[i])
  if not area.covers(p):continue
  h=t.get('highway','');r=t.get('railway','')
- k='metro' if r=='subway_entrance' and 'Контрактова' in name(t) else 'stop' if r=='tram_stop' or h=='bus_stop' or t.get('public_transport')=='platform' else 'tree' if t.get('natural')=='tree' else 'bench' if t.get('amenity')=='bench' else 'lamp' if h=='street_lamp' else 'signal' if h=='traffic_signals' else 'cross' if h=='crossing' else None
+ st=name(t)
+ if not st and r=='subway_entrance' and bands:st={747746433:'Оболонь',5575923217:'Героїв Дніпра',5575923220:'Героїв Дніпра'}.get(i,'')
+ k='metro' if r=='subway_entrance' and st in (stationNames if bands else stationNames[5:]) else 'stop' if r=='tram_stop' or h=='bus_stop' or t.get('public_transport')=='platform' else 'tree' if t.get('natural')=='tree' else 'bench' if t.get('amenity')=='bench' else 'lamp' if h=='street_lamp' else 'signal' if h=='traffic_signals' else 'cross' if h=='crossing' else None
  if t.get('entrance') not in [None,'no','emergency','exit','service'] and t.get('access')!='private':access.append(p)
- if k=='metro':entrances.append([i,*nodes[i]])
+ if k=='metro':entrances.append([i,*nodes[i],stationNames.index(st)])
+ if bands and (k=='stop' or h in ('turning_circle','turning_loop') or t.get('public_transport')=='stop_position'):
+  transit.append(['node',i,nodes[i],{k:t[k] for k in ('name','railway','highway','bus','trolleybus','tram','public_transport') if k in t}])
  if k=='bench':chairs.append(nodes[i])
  if k:emit(k,i,p,name(t),t.get('crossing',''))
 # Two-metre routing raster, kept separately from exact polygon collision.
@@ -127,13 +147,36 @@ for g in houses:
  for a in getattr(g,'geoms',[g]):
   draw.polygon([grid(p) for p in a.exterior.coords],0)
   for ring in a.interiors:draw.polygon([grid(p) for p in ring.coords],4)
+if bands:
+ import numpy as np
+ from scipy.ndimage import label
+ arr=np.array(im)
+ legal=Image.new('L',(W,H))
+ for x,y,r,b in bands:ImageDraw.Draw(legal).rectangle([grid((x,y)),grid((r,b))],fill=1)
+ arr[np.array(legal)==0]=0
+ regions,_=label(arr)
+ arr[regions!=np.bincount(regions.ravel())[1:].argmax()+1]=0
+ im=Image.fromarray(arr)
 def free(p):
  x,y=grid(p)
  return x>=0 and y>=0 and x<W and y<H and im.getpixel((x,y))
 def landing(p):
  x,y=grid(p)
- return min(((i*2+B[0],j*2+B[1]) for i in range(x-10,x+11) for j in range(y-10,y+11) if free((i*2+B[0],j*2+B[1]))),key=lambda q:math.dist(q,p)+free(q)*.24,default=p)
-exits=[[i,x,y,*landing((x,y))] for i,x,y in entrances]
+ return min(((i*2+B[0],j*2+B[1]) for i in range(x-24,x+25) for j in range(y-24,y+25) if free((i*2+B[0],j*2+B[1]))),key=lambda q:math.dist(q,p)+free(q)*.24,default=p)
+exits=[[i,x,y,*landing((x,y)),st] for i,x,y,st in entrances]
+shops=[]
+if bands:
+ for i,st,kind,title in [
+  (10798905450,0,'market',''),(5770576294,0,'home','Під’їзд · Героїв Дніпра'),(5880846149,2,'market',''),
+  (6334147699,2,'coffee',''),(6531697147,0,'market',''),(4326075512,4,'pharmacy',''),(5880942176,1,'home','Під’їзд · Мінська'),
+  (3201649014,1,'mall','Dream Yellow'),(10589826636,1,'mall','Dream Berry'),(10031182968,3,'market',''),
+  (11087510924,1,'pharmacy',''),(5517564229,3,'coffee',''),(5254768821,4,'market','')]:
+  if i not in nodes:continue
+  p=nodes[i];q=landing(p)
+  assert free(q),(i,p)
+  shops.append([i,st,kind,title or name(nt[i]),*p,*q])
+ for e in exits:assert free(e[3:5]),e
+
 cafe=nodes.get(3359340193)
 door=min(access,key=lambda p:p.distance(Point(cafe))) if cafe and access else None
 def compact(a):return json.dumps(a,ensure_ascii=False,separators=(',',':'))
@@ -142,8 +185,26 @@ mask=[v for val,group in groupby(im.tobytes()) for v in (val,len(list(group)))]
 keys={n for e in segments+walk+tram for n in e[:2]}
 net=dict(nodes={n:nodes[n] for n in sorted(keys)},roads=segments,paths=walk,rails=tram,restrictions=ban,lights=[n for n in keys if nt.get(n,{}).get('highway')=='traffic_signals' or nt.get(n,{}).get('crossing')=='traffic_signals'],cross=[n for n in keys if nt.get(n,{}).get('highway')=='crossing'],mask=mask,w=W,h=H)
 meta=dict(origin=[lon,lat],units=[kx,ky],bounds=B,size=250,exits=exits,cafe=[door.x,door.y,*landing((door.x,door.y))] if door else None,labels=sorted(labels,key=lambda e:-e[-1]),counts=counts,keys=[str(a)+'_'+str(b) for a,b in chunks])
+if bands:
+ # Overlap includes the longest route generated by the local traffic simulator.
+ meta.update(bands=bands,shops=shops)
+ (out/'transit.json').write_text(compact(transit))
+ # Tie navigation across overlapping strips to a shared accessible point.
+ meta['gates']=[[landing((x,y-150)),landing((x,y+150))] for x,y in [(-1200,-6000),(-1200,-5000),(-1200,-4000),(-1200,-3000),(-1200,-2000),(-810,-1000)]]
+ for j in range(7):
+  lo=max(B[1],-1000*j-1650);hi=min(B[3],-1000*j+650 if j else B[3])
+  y0,y1=grid((0,lo))[1],grid((0,hi))[1]
+  part=dict(w=W,h=y1-y0+1,top=B[1]+y0*2)
+  part['mask']=[v for val,group in groupby(arr[y0:y1+1].tobytes()) for v in (val,len(list(group)))]
+  keep=set()
+  for k in ('roads','paths','rails'):
+   part[k]=[e for e in net[k] if any(lo<=nodes[n][1]<=hi for n in e[:2])]
+   keep.update(n for e in part[k] for n in e[:2])
+  part.update(nodes={n:nodes[n] for n in sorted(keep)},lights=[n for n in net['lights'] if n in keep],cross=[n for n in net['cross'] if n in keep],restrictions=[a for a in ban if a[1] in keep])
+  key='network'+(str(j) if j else '')
+  (out/(key+'.js')).write_text('Podil.receive('+compact(key)+','+compact(part)+')')
 for (x,y),features in chunks.items():(out/f'{x}_{y}.js').write_text('Podil.receive('+compact(str(x)+'_'+str(y))+','+compact(features)+')',encoding='utf8')
 (out/'index.js').write_text('const osmIndex='+compact(meta),encoding='utf8')
-(out/'network.js').write_text('Podil.receive("network",'+compact(net)+')',encoding='utf8')
+if not bands:(out/'network.js').write_text('Podil.receive("network",'+compact(net)+')',encoding='utf8')
 print(counts, len(chunks),len(tram),len(ban),meta['cafe'],meta['labels'][:6],exits)
 
