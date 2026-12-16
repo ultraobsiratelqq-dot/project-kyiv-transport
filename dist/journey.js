@@ -1,0 +1,327 @@
+// Public coordinates are in local metres. Only scene interactions use world pixels.
+const Journey=(()=>{
+ const pos=()=>KyivGeo.metres(player.x,player.y)
+ const at=e=>KyivGeo.metres(...e.at)
+ const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+ const stops=KyivAtlas.centers
+ const passages=Arcade.groups.map(g=>g.doors.map(at))
+ const nearest=(list,p)=>list.reduce((best,e)=>gap(at(e),p)<gap(at(best),p)?e:best)
+ const exit=(i,p)=>nearest(Podil.exits.filter(e=>e.station===i),p)
+ const byPoint=p=>nearest(Podil.exits,p)
+ let worker,serial=0,active=null,facing=-Math.PI/2,lastTick=-1,lastZone='',planError=''
+ function railPath(a,b){
+  const segments=KyivAtlas.rails[a<b?0:1].slice(Math.min(a,b),Math.max(a,b)).flat()
+  return a<b?segments:segments.reverse()
+ }
+ function location(){
+  if(zone==='street')return pos()
+  if(insideCity()){
+   if(venue.kind!=='passage')return KyivGeo.metres(venue.x,venue.door+42)
+   return at(venue.doors.reduce((a,b)=>Math.abs(a.x-player.x)<Math.abs(b.x-player.x)?a:b))
+  }
+  if(ride?.leg.kind==='run'){
+   const track=railPath(ride.s,ride.leg.to)
+   let left=ride.distance/ride.leg.m*track.reduce((n,p,i)=>i?n+gap(p,track[i-1]):0,0)
+   for(let i=1;i<track.length;i++){
+    const a=track[i-1],b=track[i],length=gap(a,b)
+    if(left<=length&&length)return [lerp(a[0],b[0],left/length),lerp(a[1],b[1],left/length)]
+    left-=length
+   }
+   return track.at(-1)
+  }
+  return stops[station]
+ }
+ function reset(){
+  serial++;active=null;planError='';lastTick=-1
+  if(worker){worker.terminate();worker=null}
+  $('guide').hidden=true
+ }
+ function cancel(){reset();selected=null;goal=null;hudAt=-1}
+ function build(target,mode='walk'){
+  const dest=target.point
+  const p=location(),startStation=zone==='street'||insideCity()?byPoint(p).station:station
+  const endStation=target.station??byPoint(dest).station
+  const rail=mode==='metro'&&startStation!==endStation
+  const entry=exit(startStation,p),out=exit(endStation,dest)
+  const onRail=rail&&(zone==='car'||zone==='hall'||zone==='platform')
+  const start=onRail?at(entry):zone==='hall'||zone==='platform'||zone==='car'?KyivGeo.metres(...Podil.exitFor(station)):p
+  const pairs=rail?[[start,at(entry)],[at(out),dest]]:[[start,dest]]
+  const request={serial:++serial,origin:osmIndex.bounds,pairs,portals:passages}
+  active={target,mode,rail,from:startStation,to:endStation,entry,out,paths:[],cursor:0,leg:onRail?1:0,status:'pending',created:state.clock,origin:p,serial}
+  selected=rail?(onRail?endStation:startStation):endStation
+  goal=null;lastTick=-1;hudAt=-1;planError=''
+  if(local)return locally(request)
+  try{
+   if(!worker){
+    worker=new Worker('router.js')
+    worker.onmessage=e=>accept(e.data)
+    worker.onerror=()=>{worker?.terminate();worker=null;if(active)locally(latest)}
+   }
+   latest=request;worker.postMessage(request)
+  }catch{locally(request)}
+ }
+ let latest,local,loading
+ function locally(request){
+  loading??=new Promise((resolve,reject)=>{
+   const tag=document.createElement('script')
+   tag.src='osm/walk.js';tag.onload=resolve;tag.onerror=reject;document.head.append(tag)
+  })
+  loading.then(()=>{
+   if(request.serial!==serial)return
+   local??=createRouter(walkPack,request.origin,request.portals)
+   accept(local(request))
+  }).catch(()=>{
+   loading=null
+   if(active&&request.serial===serial){active.status='error';planError='Навігація недоступна'}
+  })
+ }
+ function accept({serial:id,paths}){
+  if(id!==serial||!active)return
+  if(!paths){active.status='error';planError='Немає доступного шляху. Оберіть інше місце';return}
+  active.paths=paths.map(points=>{
+   let m=0
+   for(let j=points.length-1;j>=0;j--){
+    if(j+1<points.length)m+=gap(points[j],points[j+1])
+    points[j][4]=m
+   }
+   points.tiles=[]
+   for(let i=0;i<points.length;i+=64){
+    let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity
+    for(let j=i;j<Math.min(i+65,points.length);j++){
+     const [x,y]=points[j];l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)
+    }
+    points.tiles.push([l,t,r,b])
+   }
+   return points
+  })
+  const last=paths.at(-1).at(-1)
+  active.end=last.slice(0,2)
+  active.status='ok';lastTick=-1
+ }
+ function recalc(){if(active)build(active.target,active.mode)}
+ function floorTarget(){return active?.target.floor||1}
+ function store(){return places.find(v=>v.key===active?.target.key)}
+ function transition(){
+  if(!active)return
+  const a=active;a.arrived=false
+  if(zone==='hall'&&a.rail&&station!==a.from&&a.leg===0){recalc();return}
+  if(zone==='hall'&&a.rail&&station===a.from&&a.leg===0){a.leg=1;selected=a.to}
+  if(zone==='street'){
+   if(a.rail&&station===a.to&&a.leg===1)build(a.target,'walk')
+   else recalc()
+  }
+  if(zone==='platform'&&a.rail&&station!==a.from&&station!==a.to)recalc()
+ }
+ function preferredExit(id){
+  if(active?.rail&&active.to===id&&active.leg===1)return active.out.at
+  return Podil.exitFor(id)
+ }
+ function passage(){
+  const path=active?.paths[0]||[]
+  for(let i=active?.cursor||0;i<path.length;i++){
+   const link=path[i][3]
+   if(link)return {index:i,group:Arcade.groups[link[0]],inlet:Arcade.groups[link[0]].doors[link[1]],outlet:Arcade.groups[link[0]].doors[link[2]]}
+  }
+ }
+ function accessDoor(){
+  const osm=active?.target.door
+  if(osm)for(const group of Arcade.groups){
+   const inlet=group.doors.find(d=>d.osm===osm)
+   if(inlet)return {group,inlet,outlet:inlet}
+  }
+ }
+ function street(){
+  const a=active,path=a.paths[0],p=pos()
+  const start=a.cursor
+  let best=Infinity,idx=start
+  for(let i=Math.max(0,start-3);i<Math.min(path.length,start+34);i++){
+   if(i>start&&path[i][3])break
+   const d=gap(path[i],p)
+   if(d<best){best=d;idx=i}
+  }
+  if(best>11&&state.clock-a.created>.85){recalc();return 'Оновлюємо маршрут…'}
+  a.cursor=idx
+  const next=path[idx+1],here=path[idx]
+  a.left=here[4]+best
+  if(next?.[3]&&best<5){
+   const door=passage()?.inlet
+   return 'Увійдіть у підземний перехід'+(door?' · '+door.label:'')
+  }
+  if(!next&&best<4||gap(p,path.at(-1))<3.6){
+   if(a.rail)return (gap(p,at(a.entry))<3.86?'Увійдіть до метро · ':'Підійдіть до входу · ')+names[a.from]
+   const v=store()
+   if(v&&gap(p,a.target.point)>=3.99)return 'Підійдіть до дверей · '+v.name
+   if(v)return isOpen(v)?'Увійдіть · '+v.name:'Зачинено · '+hours(v)
+   if(a.target.door)return 'Увійдіть у підземний перехід'
+   a.arrived=true;return 'Ви прибули до місця призначення'
+  }
+  a.arrived=false
+  if(next?.[2]===2||here[2]===2)return 'Перейдіть дорогу на переході'
+  if(next?.[2]>=13)return 'Пропустіть автомобілі перед переходом'
+  const look=path[Math.min(idx+3,path.length-1)]
+  const arrow='→↘↓↙←↖↑↗'[(Math.round(Math.atan2(look[1]-p[1],look[0]-p[0])*4/Math.PI)+8)%8]
+  for(let i=idx+1;i<path.length&&i<idx+57;i++){
+   const d=Math.round(here[4]-path[i][4])
+   if(path[i][3])return arrow+' До підземного переходу · '+d+' м'
+   if(i<idx+2||i+5>=path.length)continue
+   const u=path[Math.max(0,i-5)],v=path[i],w=path[i+5]
+   const x=v[0]-u[0],y=v[1]-u[1],dx=w[0]-v[0],dy=w[1]-v[1]
+   const angle=Math.atan2(x*dy-y*dx,x*dx+y*dy)
+   if(Math.abs(angle)>1.05)return arrow+' Через '+d+' м поверніть '+(angle>0?'праворуч':'ліворуч')
+  }
+  return arrow+' '+(a.rail?'Прямуйте до станції «'+names[a.from]+'»':a.target.name)
+ }
+ function indoorTarget(){
+  const a=active
+  if(!a||a.arrived||zone==='street')return
+  const leave=!a.rail||station===a.to
+  if(ride)return [portals.reduce((x,y)=>Math.abs(x-player.x)<Math.abs(y-player.x)?x:y),20*ride.dir]
+  if(zone==='platform')return leave?[100,player.y<0?-86:86]:[-135,-175*Math.sign(a.to-station)]
+  if(zone==='hall'){
+   if(!a.rail&&station===8&&player.y>0&&(passage()||accessDoor())?.group.k===2)return [315,352]
+   if(leave)return player.y<0?[0,-60]:[0,384]
+   if(player.y<0)return [100,-214]
+   return tickets?[0,60]:[154,215]
+  }
+  if(venue.kind==='passage'){
+   const leg=passage(),d=leg?.group===venue?leg.outlet:nearest(venue.doors,a.target.point)
+   return [d.x,-80]
+  }
+  if(venue===store()&&floorNo!==floorTarget()||venue!==store()&&floorNo>1)return [0,-bounds[1]+126]
+  if(floorNo===1&&venue.link&&(passage()||accessDoor())?.inlet.osm===venue.link)return [0,280]
+  return [0,bounds[1]-65]
+ }
+ // Reverse flood field shared by successive player positions on the same floor.
+ let field
+ function indoorPath(){
+  const target=indoorTarget()
+  if(!target||seat||active.status!=='ok')return []
+  const step=10,w=Math.ceil(bounds[0]/step),h=Math.ceil(bounds[1]/step),cols=w*2+1
+  const key=(x,y)=>(Math.round(y/step)+h)*cols+Math.round(x/step)+w
+  const point=k=>[(k%cols-w)*step,(Math.floor(k/cols)-h)*step]
+  const end=key(...target)
+  if(field?.scene!==objects||field.end!==end){
+   const next=new Int32Array(cols*(2*h+1)).fill(-1)
+   const queue=[]
+   for(let r=0;!queue.length&&r<4;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
+    const k=end+j*cols+i
+    if(!blocked(...point(k))&&gap(point(k),target)<35){queue.push(k);next[k]=k}
+   }
+   for(let i=0;i<queue.length;i++){
+    const k=queue[i]
+    for(const n of [k-1,k+1,k-cols,k+cols]){
+     if(next[n]!==-1)continue
+     if(blocked(...point(n))){next[n]=-2;continue}
+     next[n]=k;queue.push(n)
+    }
+   }
+   field={scene:objects,end,next}
+  }
+  const {next}=field,at=key(player.x,player.y)
+  const near=[at,at+1,at-1,at+cols,at-cols,at-cols-1,at-cols+1,at+cols-1,at+cols+1]
+  let k=near.find(i=>next[i]>=0)
+  if(k===undefined)return []
+  const path=[]
+  while(next[k]!==k){path.push(point(k));k=next[k]}
+  path.push(point(k))
+  return path
+ }
+ function instruction(){
+  const a=active
+  if(!a)return ''
+  if(a.status==='pending')return 'Прокладаємо маршрут…'
+  if(a.status==='error')return planError
+  if(zone==='street')return street()
+  if(insideCity()){
+   const leg=passage()
+   if(venue.kind==='passage'){
+    if(a.target.door&&venue.doors.some(d=>d.osm===a.target.door)){a.arrived=true;return 'Ви прибули до місця призначення'}
+    const d=leg?.group===venue?leg.outlet:nearest(venue.doors,a.target.point)
+    return (Math.abs(player.x-d.x)<90?'↑ ':player.x<d.x?'→ ':'← ')+'Вихід · '+d.label
+   }
+   a.arrived=false
+   if(venue===store()){
+    if(floorNo===floorTarget()){a.arrived=true;return 'Ви прибули до місця призначення'}
+    return '↑ Ліфт або сходи · '+floorTarget()+' поверх'
+   }
+   if(venue.link&&(leg||accessDoor())?.inlet.osm===venue.link&&floorNo===1)return '↑ Увійдіть у підземний перехід'
+   return floorNo>1?'↑ Ліфт · 1 поверх':'↓ Вийдіть на вулицю'
+  }
+  if(ride){
+   const direction=names[ride.dir>0?17:0],stop=a.rail?a.to:station
+   if(ride.s===stop&&doorsOpen(ride))return seat?'Встаньте та прямуйте до дверей':'Вийдіть на станції «'+names[stop]+'»'
+   if(!a.rail||(stop-ride.s)*ride.dir<=0&&ride.s!==stop)return 'Вийдіть на найближчій станції та змініть напрямок'
+   return 'До «'+direction+'» · вихід на «'+names[stop]+'»'
+  }
+  const leave=!a.rail||station===a.to
+  if(zone==='platform'){
+   if(leave)return 'Підніміться до вестибюля · ескалатор у центрі'
+   const dir=Math.sign(a.to-station)
+   const info=boardInfo(station,dir)
+   return (info.at&&doorsOpen(info.at)?'Сідайте в поїзд':'Колія '+(dir>0?1:2))+' у напрямку «'+info.dest+'»'
+  }
+  if(!a.rail&&station===8&&player.y>0&&(passage()||accessDoor())?.group.k===2)return "Увійдіть у підземний перехід праворуч"
+  if(leave)return player.y<0?'Пройдіть через турнікети до виходу':'↓ Скористайтеся виходом зі станції'
+  return player.y<0?'↑ Спустіться на платформу':tickets?'↑ Прикладіть квиток до турнікета':'Купіть квиток у касі або терміналі'
+ }
+ function estimate(){
+  const a=active
+  if(!a||a.status!=='ok')return ''
+  if(a.arrived)return '0 м'
+  let walk=(a.leg?0:a.left??a.paths[0][0][4])+(a.rail?a.paths[1][0][4]:0)
+  let meters=0,seconds=0
+  if(!ride)walk+=Math.max(0,indoorPath().length-1)*10/KyivGeo.scale
+  if(a.rail){
+   let i=ride?ride.s:a.leg?station:a.from
+   const dir=Math.sign(a.to-i)
+   if(!ride&&dir){
+    const access=(a.leg?Math.max(0,indoorPath().length-1)*10/KyivGeo.scale:a.left??a.paths[0][0][4])*KyivGeo.scale/(running?220:138)
+    const stop=arrivals.get(platformKey(i,dir))
+    // First departure whose boarding window has not closed when the player arrives.
+    let wait=Infinity
+    for(const train of trains){
+     let arrival=stop-cycleStart[train.index]-train.t-access
+     arrival+=period*Math.ceil((-stations[i].dwell+1.6-arrival)/period)
+     wait=Math.min(wait,arrival+stations[i].dwell)
+    }
+    seconds+=wait
+   }else if(ride&&ride.leg.kind==='stop'&&dir)seconds+=ride.leg.duration-ride.t
+   while(i!==a.to){
+    const leg=route.find(l=>l.kind==='run'&&l.s===i&&l.dir===dir)
+    if(!leg)break
+    const moving=ride?.leg===leg
+    meters+=leg.m-(moving?ride.distance:0)
+    seconds+=leg.duration-(moving?ride.t:0)+(i+dir===a.to?0:stations[i+dir].dwell)
+    i+=dir
+   }
+  }
+  seconds+=walk*KyivGeo.scale/(running?220:138)
+  return ((meters+walk)>1000?((meters+walk)/1000).toFixed(1)+' км':Math.round(meters+walk)+' м')+' · ≈ '+timeText(seconds)
+ }
+ function tick(){
+  if(lastZone!==zone){transition();lastZone=zone;lastTick=-1}
+  if(!active)return
+  if(lastTick>state.clock&&lastTick-state.clock<.21)return
+  lastTick=state.clock+.15
+  const line=instruction()
+  $('guide').hidden=false;$('guideText').textContent=line
+  $('guideTime').textContent=estimate()
+ }
+ function trail(){
+  const a=active
+  if(zone!=='street'){
+   const path=indoorPath()
+   for(let i=1;i<path.length;i+=2)ellipse(...path[i],4,4,'#ff912a')
+   return
+  }
+  if(!a||a.status!=='ok'||a.leg||a.arrived)return
+  const path=a.paths[0]
+  for(let i=a.cursor;i<Math.min(a.cursor+55,path.length);i++){
+   if(i>a.cursor&&path[i][3])break
+   const [x,y]=KyivGeo.world(path[i])
+   ellipse(x,y,6,6,'#87400d');ellipse(x,y,4.7,4.7,'#ff942c')
+  }
+ }
+ return {get active(){return active},railPath,indoorPath,indoorTarget,location,exit,at,build,cancel,reset,tick,trail,preferredExit,passage,accept,
+  get facing(){return facing},turn(a){facing=a}}
+})()

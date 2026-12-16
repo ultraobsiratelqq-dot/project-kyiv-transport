@@ -65,7 +65,7 @@ function updateHUD(){
  $('timerFill').style.width=100*clamp(seconds/(r?.duration||period/trains.length),0,1)+'%'
  $('timerFill').style.background=$('liveDot').style.background=$('countdown').style.color=warn?'#ffb964':moving||!t?'#73ceff':'#71efbc'
  $('station').textContent=names[station]
- $('direction').textContent=moving&&r.kind==='turn'?'Оборот за станцією':info.end?'Кінцева станція':'Наступна · '+names[station+dir]
+ $('direction').textContent=moving&&r.kind==='turn'?'Оборот за станцією':info.end?'Кінцева станція':'Наступна · '+names[station+dir]+(ride?' · До '+info.dest:'')
  $('clock').textContent=new Date(daySeconds*1000).toISOString().slice(11,16)
  const pos=zone==="street"?cityPosition()/lastStop:(station+(moving&&r.kind==='run'?dir*t.distance/r.m:0))/(stations.length-1)
  $('routeProgress').style.width=pos*100+'%'

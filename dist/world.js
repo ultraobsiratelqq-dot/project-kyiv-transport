@@ -4,6 +4,7 @@ let gateEffect=null
 function enter(place,x,y){
 
  if(zone==='street'&&place!=='street')clearStreet()
+ if(place!=='inside'&&zone==='inside')venue=null
  zone=place;seat=null;player={x,y};cam={x,y};objects=[]
  function add(type,x,y,w,h,extra={}){objects.push({type,x,y,w,h,...extra})}
  function access(y){
@@ -71,7 +72,7 @@ function interaction(){
  }
  if(ride){
   const free=seats.filter(s=>!occupied(ride,car,s)).sort((a,b)=>dist(x,y,a.x,a.y)-dist(x,y,b.x,b.y))[0]
-    if(dist(x,y,free.x,free.y)<58)return ['Сісти',()=>{seat=player;player={...free};beep(370,.06)}]
+    if(free&&dist(x,y,free.x,free.y)<58)return ['Сісти',()=>{seat=player;player={...free};beep(370,.06)}]
  }
  const distanceTo=o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.w/2),Math.max(0,Math.abs(y-o.y)-o.h/2))
  for(let o of objects.filter(o=>["bench","entry","exit","machine","kiosk","stairs","escalator"].includes(o.type)).sort((a,b)=>distanceTo(a)-distanceTo(b))){
@@ -80,7 +81,7 @@ function interaction(){
   switch(o.type){
    case 'seat':case 'bench':return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y}}]
    case 'entry':if(y>o.y+107&&Math.abs(x-o.x)<163)return travel('Увійти · '+names[o.id],'hall',0,345,.32,o.id);break
-   case 'exit':return travel('Вийти в місто','street',...(Podil.exitFor(station)))
+   case 'exit':return travel('Вийти в місто','street',...Journey.preferredExit(station))
    case 'machine':case 'kiosk':return ['Купити квиток · 8 ₴',()=>{
     if(money<8)return showToast('Недостатньо коштів')
     money-=8;tickets++;chime();showToast('Квиток придбано')

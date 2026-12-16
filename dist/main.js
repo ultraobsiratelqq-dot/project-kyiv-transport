@@ -1,5 +1,5 @@
 function resetGame(street,start=0){
- Podil.reset();clearStreet();goal=venue=null;daySeconds=28800;floorNo=1;soundscape.reset();setRun(false);selected=null;station=0;ride=transfer=null;money=Math.max(80,stations.length*8);tickets=state.trips=state.clock=0
+ Session.reset();Journey.reset();$('welcome').hidden=true;Podil.reset();clearStreet();goal=venue=null;daySeconds=28800;floorNo=1;soundscape.reset();setRun(false);selected=null;station=0;ride=transfer=null;money=Math.max(80,stations.length*8);tickets=state.trips=state.clock=0
  resetDispatch()
  setHelp(false);station=start;enter(street?'street':'platform',...(street?entrances[start]:[-135,-171]))
  showToast('Нова поїздка')
@@ -10,6 +10,7 @@ $('southStart').onclick=()=>{resetGame(true,15);showToast('Виставкови�
 $('heartStart').onclick=()=>{resetGame(true,7);showToast('Майдан Незалежності · М2')}
 $('streetStart').onclick=()=>resetGame(true)
 function interact(){
+ if($('cityMap').open||paused)return
  const action=interaction()
  if(action){hudAt=-1;action[1]();if(!action[0].startsWith('Прикласти')&&!action[0].startsWith('Пройти'))beep(460,.08)}
 }
@@ -32,9 +33,10 @@ function update(dt,elapsed=dt){
   return
  }
  if(zone==='street'){streamCity();if(Podil.active)geoTraffic.tick(dt);else advanceStreet(dt)}
- if(seat||mapPanel.open||$("liftPanel").open)return
+ if(seat||$('cityMap').open||mapPanel.open||$("liftPanel").open)return
  let x=+isDown('right')-isDown('left'),y=+isDown('down')-isDown('up')
  if(!x&&!y){walk=0;footTime=0;return}
+ Journey.turn(Math.atan2(y,x))
  const prev={...player}
  const speed=((isDown('run')||running)?220:138)*dt/Math.hypot(x,y)
  const clear=(x,y)=>!blocked(x,y)&&(zone!=="street"||!motors.some(a=>!(a.level<0)&&nearBody(a,x,y)))
@@ -87,9 +89,11 @@ function draw(dt){
  c.setTransform(dpr,0,0,dpr,0,0)
  rect(0,0,width,height,'#101d27')
  c.save();c.translate(width/2-cam.x*z,height*.52-cam.y*z);c.scale(z,z)
- gallery.begin();drawScene()
+ Journey.tick();gallery.begin();drawScene()
+ Journey.trail()
  person(player.x,player.y,'#ffb833',1,walk,!!seat,seat&&ride?-Math.sign(player.y):p.side)
  c.restore()
+ Session.tick();CityMap.tick()
  if(transfer?.duration===1.35){gallery.begin();drawIncline()}
  else if(transfer)rect(0,0,width,height,'rgba(9,24,34,'+Math.sin(Math.PI*transfer.left/transfer.duration)+')')
  if(hudZone!==zone||hudAt<0||state.clock>=hudAt||state.clock<hudAt-.09){

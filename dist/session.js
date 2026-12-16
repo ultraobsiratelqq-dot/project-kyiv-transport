@@ -1,0 +1,95 @@
+// A checkpoint contains identities and positions, never terrain, audio or graphics.
+const Session=(()=>{
+ const key='kyiv.m2.session.1'
+ let due=0,pending=null,warned=false
+ const safeIndex=i=>Number.isInteger(i)&&!!stations[i]
+ function snapshot(){
+  const target=Journey.active?.target
+  return {version:1,station,zone,at:seat||player,angle:Journey.facing,clock:state.clock,daySeconds,trips:state.trips,money,tickets,
+   ride:ride?.id,car,venue:venue?.key,passage:venue?.k,floorNo,exit:Podil.lastId(),
+   trains:trains.map(t=>[t.index,t.t,t.model.id]),selected,target,mode:Journey.active?.mode}
+ }
+ function save(){
+  if(transfer||pending||!$('welcome').hidden)return
+  try{
+   const json=JSON.stringify(snapshot())
+   const last=localStorage.getItem(key)
+   if(last&&last!==json){try{if(JSON.parse(last)?.version===1)localStorage.setItem(key+'.previous',last)}catch{}}
+   localStorage.setItem(key,json)
+  }catch{if(!warned){warned=true;showToast('Автозбереження недоступне у цьому браузері')}}
+ }
+ function safe(i){
+  ride=null;venue=null;floorNo=1;transfer=null;station=safeIndex(i)?i:0
+  enter('platform',-135,-171)
+  showToast('Позицію відновлено на платформі · '+names[station])
+ }
+ function check(){
+  if(!pending)return
+  if(zone!==pending.zone){pending=null;return}
+  if(zone==='street'&&!Podil.ready)return
+  const point=pending;pending=null
+  if(blocked(player.x,player.y)){
+   if(zone==='street'){
+    const e=Journey.exit(Podil.nearest(player.y),Journey.location())
+    station=e.station;enter('street',...e.at)
+   }else safe(station)
+  }
+  if(point.target)Journey.build(point.target,point.mode==='metro'?'metro':'walk')
+ }
+ function validTarget(t){
+  return !t||typeof t.name==='string'&&Array.isArray(t.point)&&t.point.length===2&&t.point.every(Number.isFinite)&&
+   (t.station==null||safeIndex(t.station))&&(t.floor==null||[1,2,3].includes(t.floor))
+ }
+ function restore(s){
+  if(!s||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car'].includes(s.zone)||
+    ![s.at?.x,s.at?.y,s.clock,s.daySeconds,s.money,s.tickets,s.trips].every(Number.isFinite)||
+    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||s.trains?.length!==trains.length||!validTarget(s.target))throw Error('checkpoint')
+  if(s.zone==='street'&&!osmIndex.bands.some(([l,t,r,b])=>{
+   const [x,y]=KyivGeo.metres(s.at.x,s.at.y);return x>=l&&x<r&&y>=t&&y<b
+  }))throw Error('bounds')
+  const interior=s.passage==null?places[s.venue]:Arcade.groups[s.passage]
+  if(s.zone==='inside'&&(!interior||!Number.isInteger(s.floorNo)||s.floorNo<1||s.floorNo>interior.floors))throw Error('venue')
+  if(s.zone==='car'&&(!trains[s.ride]||!cars.includes(s.car)))throw Error('car')
+  locks.clear()
+  for(const t of trains){
+   const [i,elapsed,model]=s.trains[t.id]
+   if(!Number.isInteger(i)||!route[i]||!Number.isFinite(elapsed)||elapsed<0||elapsed>route[i].duration+.001||
+      !metroPlans.M2.some(([id])=>id===model)||!reserve(t,i,elapsed))throw Error('train')
+   t.t=elapsed;t.model=metroModels.get(model);t.party=t.cut=null;t.swaps=new Set();motion(t)
+  }
+  station=s.station;state.clock=s.clock;state.trips=s.trips;daySeconds=s.daySeconds;money=s.money;tickets=s.tickets
+  Podil.restoreExit(s.exit);selected=safeIndex(s.selected)?s.selected:null
+  if(Number.isFinite(s.angle))Journey.turn(s.angle)
+  ride=s.zone==='car'?trains[s.ride]:null;car=ride?s.car:0
+  if(ride)station=ride.s
+  venue=s.zone==='inside'?interior:null;floorNo=venue?s.floorNo:1
+  transfer=null;seat=null;goal=null;hudAt=-1;roofTime=-1
+  enter(s.zone,s.at.x,s.at.y);pending=s;check()
+ }
+ function resume(){
+  let candidate,found=false
+  for(const suffix of ['', '.previous']){
+   try{
+    const raw=localStorage.getItem(key+suffix)
+    if(!raw)continue
+    found=true;candidate=JSON.parse(raw);restore(candidate);return true
+   }catch{resetDispatch();pending=null}
+  }
+  if(found)safe(candidate?.station)
+  return found
+ }
+ function tick(){
+  check()
+  if(!paused&&performance.now()>=due){due=performance.now()+5000;save()}
+ }
+ const launch=$('welcome')
+ launch.hidden=false;paused=true
+ const saved=resume()
+ $('continueGame').textContent=saved?'Продовжити гру':'Почати гру'
+ $('continueGame').onclick=()=>{launch.hidden=true;setHelp(false);last=performance.now()}
+ $('newTrip').onclick=()=>{pending=null;resetGame(false);save()}
+ $('setOptions').onclick=()=>{launch.hidden=true;setHelp(true)}
+ addEventListener('pagehide',save)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
+ return {tick,snapshot,restore,save,resume,reset(){pending=null}}
+})()

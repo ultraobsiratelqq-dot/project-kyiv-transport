@@ -55,11 +55,21 @@ function osmNearest(o,x,y){
 }
 const podilWidth=o=>Math.max(o.dir||o.lanes===1?58:104,Math.min(360,o.lanes*3.35*KyivGeo.scale))
 let podilFrame
+function osmLighting(all,night,q,l,u,r,b){
+ if(night){
+  rect(l,u,r-l,b-u,'rgba(9,21,52,'+.58*night+')')
+  c.save();c.globalAlpha=night
+  for(const o of all)if(o.kind==='lamp'){if(q&&settings44.light)glow(o.l,o.u,settings44.light===2&&q>=2?156:90,'255,223,152');ellipse(o.l,o.u,6,6,'#ffecb4')}
+  c.restore()
+ }
+ Heart.lights(all,night,q,l,u,r,b)
+ if(night&&q&&settings44.light&&b>74700)Southern.lights(all,night,l,u,r,b)
+}
 function osmPaint(all,l,u,r,b,debug,source=all){
  const q=Math.min(settings44.quality,camera.zoom<.32&&u<32000?0:camera.zoom<.56?1:3)
  const night=darkness(),width=podilWidth,roads=all.filter(o=>o.kind==='road')
  const near=(x,y)=>x>l&&x<r&&y>u&&y<b
- const step=Math.round(night*12),pad=112
+ const step=Math.round(night*12),pad=clamp(170/camera.zoom,140,450)
  const scale=Math.min(Math.max(.31,camera.zoom*1.14),[.65,.8,1,1.4][q],Math.sqrt(4200000/((r-l+2*pad)*(b-u+2*pad))))
  const key=[q,step,settings44.light,scale.toFixed(3)].join('/')
  let frame=podilFrame
@@ -70,7 +80,9 @@ function osmPaint(all,l,u,r,b,debug,source=all){
   try{
    c=el.getContext('2d')
    c.setTransform(scale,0,0,scale,-x*scale,-y*scale)
-   osmGround(source.filter(o=>o.r>x-160&&o.l<endX+160&&o.b>y-160&&o.u<endY+160),x,y,endX,endY,q,step/12)
+   const visible=source.filter(o=>o.r>x-160&&o.l<endX+160&&o.b>y-160&&o.u<endY+160)
+   osmGround(visible,x,y,endX,endY,q,step/12)
+   osmLighting(visible,step/12,q,x,y,endX,endY)
   }finally{c=screen}
   frame=podilFrame={key,source,x,y,endX,endY,el,scale}
  }
@@ -80,14 +92,6 @@ function osmPaint(all,l,u,r,b,debug,source=all){
   const x=o.l,y=o.u
   signal(x+12,y,geoTraffic.green(+o.id,0));signal(x-12,y,geoTraffic.green(+o.id,Math.PI/2))
  }
- if(night){
-  rect(l,u,r-l,b-u,'rgba(9,21,52,'+.58*night+')')
-  c.save();c.globalAlpha=night
-  for(const o of all)if(o.kind==='lamp'){if(q&&settings44.light)glow(o.l,o.u,settings44.light===2&&q>=2?156:90,'255,223,152');ellipse(o.l,o.u,6,6,'#ffecb4')}
-  c.restore()
- }
- Heart.lights(all,night,q,l,u,r,b)
- if(night&&q&&settings44.light&&b>74700)Southern.lights(all,night,l,u,r,b)
  const named=new Set()
  for(const o of roads){
   if(!o.name||named.has(o.name))continue

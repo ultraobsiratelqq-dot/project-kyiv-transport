@@ -9,13 +9,14 @@ lon,lat=30.5150809,50.4658354
 kx,ky=111320*math.cos(math.radians(lat)),111320
 def xy(a,b,*z):return (round((a-lon)*kx,2),round((lat-b)*ky,2))
 out=Path(sys.argv[2]);out.mkdir(exist_ok=True,parents=True)
-nodes={};nt={};ways={};rels=[]
+nodes={};nt={};ways={};rels=[];metro=set()
 class Reader(osmium.SimpleHandler):
  def node(self,n):
   nodes[n.id]=xy(n.location.lon,n.location.lat)
   if n.tags:nt[n.id]=dict(n.tags)
  def way(self,w):ways[w.id]=([n.ref for n in w.nodes],dict(w.tags))
  def relation(self,r):
+  if r.id in (3598362,3602959):metro.update(m.ref for m in r.members if m.type=="w" and not m.role)
   if r.tags.get('type') in ['restriction','multipolygon']:rels.append((r.id,[(m.role,m.ref,m.type) for m in r.members],dict(r.tags)))
 src=Path(sys.argv[1])
 if src.suffix.lower() in ['.geojson','.json']:
@@ -117,7 +118,7 @@ for i,(ids,t) in ways.items():
  if bands and i==1228847812:
   # Kyiv branch of the Dnipro, relation 66398. Close on the east edge of the extract only.
   shore=Polygon([*g.coords,(1350,-249),(1350,1158)])
-  poly('water',i,make_valid(shore).intersection(box(700,570,1250,1158)),{})
+  poly('water',i,make_valid(shore).intersection(box(700,570,1250,1158)),{'name:uk':'Дніпро'})
  if bands and g.centroid.y>570:
   if i==101164909:k='feature'
   if t.get('amenity')=='fountain':k='fountain'
@@ -263,6 +264,9 @@ if bands:
   part.update(nodes={n:nodes[n] for n in sorted(keep)},lights=[n for n in net['lights'] if n in keep],cross=[n for n in net['cross'] if n in keep],restrictions=[a for a in ban if a[1] in keep])
   key='network'+(str(j) if j else '')
   (out/(key+'.js')).write_text('Podil.receive('+compact(key)+','+compact(part)+')')
+if bands:
+ from atlas import compile_city
+ compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,sorted(metro))
 for (x,y),features in chunks.items():(out/f'{x}_{y}.js').write_text('Podil.receive('+compact(str(x)+'_'+str(y))+','+compact(features)+')',encoding='utf8')
 (out/'index.js').write_text('const osmIndex='+compact(meta),encoding='utf8')
 if not bands:(out/'network.js').write_text('Podil.receive("network",'+compact(net)+')',encoding='utf8')

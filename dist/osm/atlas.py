@@ -1,0 +1,178 @@
+"""Generate cartography, search and a compact worker grid from the scene import."""
+from pathlib import Path
+import math, json,base64,struct
+from itertools import groupby
+import numpy as np
+from PIL import Image,ImageDraw
+from shapely import STRtree,make_valid
+from shapely.geometry import Polygon,LineString,Point
+from scipy.ndimage import label
+
+def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro):
+ def compact(a):return json.dumps(a,ensure_ascii=False,separators=(',',':'))
+ rows={(a[0],a[1]):a for v in chunks.values() for a in v}
+ # Subtract overlapping parts from the larger roof. Physical union stays unchanged.
+ roofs=[a for a in rows.values() if a[0]=='house']
+ shapes=[make_valid(Polygon(a[2][0],a[2][1:])) for a in roofs]
+ tree=STRtree(shapes)
+ changed=set();duplicate=set()
+ for i,shape in enumerate(shapes):
+  for j in tree.query(shape):
+   if j>=i or i in duplicate or j in duplicate:continue
+   if shape.equals(shapes[j]):duplicate.add(j if roofs[i][3] else i)
+ for i in duplicate:del rows['house',roofs[i][1]]
+ if duplicate:
+  for v in chunks.values():v[:]=[a for a in v if (a[0],a[1]) in rows]
+ for i,shape in enumerate(shapes):
+  for j in tree.query(shape):
+   if j>=i or i in duplicate or j in duplicate or shape.intersection(shapes[j]).area<.01:continue
+   large,small=(i,j) if shapes[i].area>shapes[j].area else (j,i)
+   cut=shapes[large].difference(shapes[small])
+   if cut.area>.001:
+    shapes[large]=cut;changed.add(large)
+ for i in changed:
+  parts=sorted((z for z in getattr(shapes[i],'geoms',[shapes[i]]) if z.geom_type=='Polygon' and z.area>.00001),key=lambda z:-z.area)
+  for n,z in enumerate(parts):
+   a=roofs[i]
+   if n:
+    a=a.copy();a[1]+=':part'+str(n);a[3]=''
+    rows['house',a[1]]=a
+    for v in chunks.values():
+     if roofs[i] in v:v.append(a)
+   a[2]=[list(r.coords) for r in [z.exterior,*z.interiors]]
+ # Cutting a composite roof may leave a component identical to a separate building.
+ unique={};drop=set()
+ for key,a in rows.items():
+  if a[0]!='house':continue
+  z=Polygon(a[2][0],a[2][1:]).normalize().wkb
+  if z in unique:
+   old=unique[z]
+   if rows[old][3] or not a[3]:drop.add(key);continue
+   drop.add(old)
+  unique[z]=key
+ for key in drop:del rows[key]
+ for v in chunks.values():v[:]=[a for a in v if (a[0],a[1]) not in drop]
+ meta['counts']['house']=sum(1 for k,i in rows if k=='house')
+ print('Roof adjustments',len(changed))
+ vector=[];candidates={};aliases={}
+ def record(kind,line,title,attr):
+  if not line.intersects(area):return
+  part=line.intersection(area)
+  for g in getattr(part,'geoms',[part]):
+   if g.is_empty or g.geom_type not in ['LineString','Polygon']:continue
+   g=g.simplify(.65)
+   if g.is_empty:continue
+   if title and (kind in ('road','park','plaza') or kind=='house' and len(title)<64):
+    size=g.area if kind!='road' else g.length
+    if size>candidates.get(title,(0,))[0]:
+     p=g.representative_point() if g.geom_type=='Polygon' else g.interpolate(.5,normalized=True)
+     candidates[title]=(size,kind,p.x,p.y)
+   paths=[g.exterior,*g.interiors] if g.geom_type=='Polygon' else [g]
+   data=[[round(n,1) for p in r.coords for n in p] for r in paths]
+   vector.append([kind,title,attr,*[round(x,1) for x in g.bounds],data])
+ codes={'park','water','house','path','road','plaza'}
+ for (kind,key),a in rows.items():
+  if kind not in codes:continue
+  name=a[3]
+  if kind in ('path','road'):
+   if a[6]<0 and kind=='path':continue
+   g=LineString(a[2]);attr=a[4] if kind=='road' else 0
+   if name:
+    v=ways[int(key)][1]
+    if v.get('name:ru'):aliases[name]=v['name:ru']
+  else:
+   g=make_valid(Polygon(a[2][0],a[2][1:]));attr=0
+  record(kind,g,name,attr)
+ # Keep only pedestrian-safe cells in the playable bands. Block explicitly closed
+ # areas and inaccessible alignments. Public mapped crossings take precedence.
+ h,w=arr.shape
+ road=Image.new('L',(w,h));rd=ImageDraw.Draw(road)
+ closed=Image.new('L',(w,h));cd=ImageDraw.Draw(closed)
+ walk=Image.new('L',(w,h));wd=ImageDraw.Draw(walk)
+ for i,(ids,v) in ways.items():
+  if not ids or not all(n in nodes for n in ids):continue
+  typ=v.get('highway','')
+  forbidden=v.get('foot',v.get('access')) in ('private','no','permit')
+  wall=v.get('barrier') in ['wall','fence','retaining_wall','city_wall']
+  if not (typ or forbidden or wall):continue
+  if v.get('indoor')=='yes' or v.get('access')=='customers':continue
+  pts=[grid(nodes[n]) for n in ids]
+  if forbidden and len(ids)>3 and ids[0]==ids[-1] and not typ:
+   cd.polygon(pts,1);continue
+  if forbidden or wall:cd.line(pts,1,1)
+  if ('road',str(i)) in rows:
+   lanes=rows['road',str(i)][4]
+   rd.line(pts,25 if lanes>2 else 13,max(2,round(lanes*1.65)))
+  if not forbidden and typ in ('path','footway','pedestrian','steps','living_street') and v.get('access')!='private':
+   wd.line(pts,2 if v.get('footway')=='crossing' else 1,3)
+ for i,v in nt.items():
+  if v.get('barrier') in ('gate','entrance','lift_gate') and v.get('access') not in ('no','private'):
+   x,y=grid(nodes[i]);cd.rectangle((x-1,y-1,x+1,y+1),0)
+ cost=arr.copy();asphalt=np.asarray(road);trails=np.asarray(walk)
+ cost[asphalt>0]=asphalt[asphalt>0]
+ cost[np.asarray(closed)>0]=0
+ cost[trails>0]=trails[trails>0]
+ cost[arr==0]=0
+ left,top,right,bottom=meta['bounds']
+ # Raster rounding at the east/south edge must not create holes in world collision.
+ inside=Image.new('L',(w,h));draw=ImageDraw.Draw(inside)
+ for l,t,r,b in meta['bands']:
+  draw.rectangle((math.ceil((l+.75-left)/2),math.ceil((t-top)/2),math.floor((r-.76-left)/2),math.ceil((b-top)/2)-1),1)
+ cost[np.asarray(inside)==0]=0
+ regions,_=label(cost);cost[regions!=np.bincount(regions.ravel())[1:].argmax()+1]=0
+ del regions
+ def snap(x,y):
+  i,j=grid((x,y));z=cost[max(0,j-65):j+66,max(0,i-65):i+66]
+  yy,xx=np.nonzero(z)
+  if not len(xx):return
+  k=np.argmin((xx+max(0,i-65)-i)**2+(yy+max(0,j-65)-j)**2+z[yy,xx]*.4)
+  return [left+2*(int(xx[k])+max(0,i-65)),top+2*(int(yy[k])+max(0,j-65))]
+ search=[]
+ for title,(_,kind,x,y) in candidates.items():
+  at=snap(x,y)
+  if at:search.append([title,kind,*at,aliases.get(title,'')])
+ # Existing landmark artwork is keyed by these OSM ways/relations.
+ sights=[]
+ for key,title in {
+  'r179506':'Гостинний двір','45513954':'Києво-Могилянська академія','45444046':'Контрактовий будинок',
+  '46974596':'Національна філармонія України','112474664':'Київський фунікулер',
+  '173607149':'Головпоштамт','173607150':'Телерадіоцентр','171599273':'Монумент Незалежності',
+  '27830362':'Український дім','62805181':'Готель «Дніпро»','30643028':'Готель «Україна»',
+  '27830597':'Київська міська державна адміністрація','114572891':'Пасаж',
+  '27818316':'Київський річковий вокзал','260794544':'Будинок профспілок'
+ }.items():
+  a=rows.get(('house',key+'/0')) or rows.get(('feature',key+'/0'))
+  if not a:continue
+  p=Polygon(a[2][0],a[2][1:]).representative_point()
+  access=snap(p.x,p.y)
+  if access:sights.append([title,*access,key])
+ centers=[]
+ for name in stationNames:
+  i=next(i for i,v in nt.items() if v.get('railway')=='station' and v.get('station')=='subway' and v.get('name:uk',v.get('name','')).replace('«','').replace('»','')==name)
+  centers.append(nodes[i])
+ tracks=[[nodes[j] for j in ways[i][0]] for i in metro if i in ways and ways[i][1].get('railway')=='subway']
+ from shapely.ops import linemerge,substring
+ rails=[]
+ for line in linemerge(tracks).geoms:
+  if line.length<15000:continue
+  if line.coords[0][1]>line.coords[-1][1]:line=LineString(list(line.coords)[::-1])
+  at=[line.project(Point(p)) for p in centers]
+  assert all(a<b for a,b in zip(at,at[1:]))
+  rails.append([list(substring(line,a,b).coords) for a,b in zip(at,at[1:])])
+ assert len(rails)==2
+ rails.sort(key=lambda a:a[0][0][0])
+ print('M2 tracks',len(tracks),'labels',len(search),'vectors',len(vector))
+ (out/'atlas.js').write_text('const KyivAtlas='+compact(dict(centers=centers,tracks=tracks,rails=rails,sights=sights,search=search,vector=vector)))
+ # Row-local horizontal coordinates let the worker avoid allocating a whole bounding box.
+ blob=bytearray()
+ for row in cost:
+  indices=np.flatnonzero(row)
+  lo,hi=(indices[0],indices[-1]+1) if len(indices) else (0,0)
+  blob.extend(struct.pack('<HH',lo,hi-lo))
+  for z,group in groupby(row[lo:hi]):
+   length=len(list(group))
+   while length>0:
+    n=min(length,2047);blob.extend(struct.pack('<H',int(z)*2048+n));length-=n
+ (out/'walk.js').write_text("const walkPack='"+base64.b64encode(blob).decode()+"'")
+ print('shifted access points',[(e[0],snap(*e[3:5])) for e in meta['exits'] if snap(*e[3:5])!=e[3:5]])
+ print('shifted shops',[(e[3],snap(*e[-2:])) for e in meta['shops'] if snap(*e[-2:])!=e[-2:]])

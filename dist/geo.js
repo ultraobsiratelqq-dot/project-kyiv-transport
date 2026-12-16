@@ -20,17 +20,12 @@ const Podil=(()=>{
  if(central)firstExit.set(7,central)
  for(const [id,e] of firstExit)entrances[id]=e.at
  function nearest(y){
-  if(y>74700&&Number.isFinite(player.x)){
-   let closest=Infinity,result=8
-   for(const e of exits)if(e.station>=8){
-    const d=dist(player.x,y,...e.at)
-    if(d<closest){closest=d;result=e.station}
-   }
-   return result
+  let closest=Infinity,result=5
+  for(const e of exits){
+   const d=dist(player.x,y,...e.at)
+   if(d<closest){closest=d;result=e.station}
   }
-  let id=5
-  for(let i=0;i<18;i++)if(Math.abs(y-entrances[i][1])<Math.abs(y-entrances[id][1]))id=i
-  return id
+  return result
  }
  // Align the boundary with Math.floor(y / 250), including exact negative multiples.
  const strip=y=>y>=1000?-Math.floor(y/1000):clamp(Math.ceil(-y/1000)-1,0,6)
@@ -59,7 +54,7 @@ const Podil=(()=>{
  Object.assign(places[7],{id:5,x:coffee[0],y:coffee[1],door:coffee[1]-42})
  let lastExit=main,active=false,debug=false,net=null,visible=[],centerKey='',nav=null,frameTime=0,fps=0,last=0
  const cache=new Map(),pending=new Map(),known=new Set(meta.keys),errors=new Map()
- let buildings=new Map()
+ let buildings=new Map(),loading=false,dirty=false
  let wanted=new Set(),current=new Set()
  const key=(x,y)=>Math.floor(x/250)+'_'+Math.floor(y/250)
  function release(){
@@ -84,10 +79,11 @@ const Podil=(()=>{
    data.mask=mask;net=data;nav=null;geoTraffic.init(data)
    cache.set(k,true)
   }else{
-   cache.set(k,data.map(osmShape));rebuild()
+   cache.set(k,data.map(osmShape));dirty=true;if(!loading&&k===centerKey)rebuild()
   }
  }
  function rebuild(){
+  dirty=false
   const unique=new Map()
   for(const k of current)for(const o of cache.get(k)||[])unique.set(o.kind+o.id,o)
   buildings.clear()
@@ -106,7 +102,11 @@ const Podil=(()=>{
   const [x,y]=metres(player.x,player.y),id=key(x,y)
   if(active!==inBand(player.y)){clearStreet();nav=null}
   active=inBand(player.y)
-  if(id===centerKey){if(errors.size)for(const k of wanted)load(k);return}
+  if(id===centerKey){
+   if(dirty)rebuild()
+   if(errors.size)for(const k of wanted)load(k)
+   return
+  }
   const network='network'+(meta.bands&&strip(y)||'')
   if(!cache.has(network)&&net){net=nav=null;geoTraffic.reset()}
   centerKey=id;current=new Set();wanted=new Set([network])
@@ -116,7 +116,7 @@ const Podil=(()=>{
    if(known.has(k)){wanted.add(k);current.add(k)}
   }
   for(const k of cache.keys())if(!wanted.has(k))cache.delete(k)
-  for(const k of wanted)load(k)
+  loading=true;try{for(const k of wanted)load(k)}finally{loading=false}
   rebuild()
  }
  function blocked(x,y){
@@ -154,6 +154,7 @@ const Podil=(()=>{
   return [entrances[id],names[id]]
  }
  function hint(){
+  if(typeof Journey!=='undefined'&&Journey.active)return 'Виконуйте підказки маршруту'
   const [end,name]=target()
   if(end[1]===north&&dist(player.x,player.y,...end)<38)return '↑  '+name
   if(end[1]===south&&dist(player.x,player.y,...end)<38)return '↓  '+name
@@ -174,15 +175,18 @@ const Podil=(()=>{
   const a=Math.round(Math.atan2(y-player.y,x-player.x)*4/Math.PI)
   return '→↘↓↙←↖↑↗'[(a+8)%8]+'  '+name+' · '+Math.round(dist(player.x,player.y,...end)/S)+' м'
  }
- function hud(){
-  let best=Infinity,street=''
-  for(const o of visible)if(o.kind==='road'&&o.name&&o.l<player.x+650&&o.r>player.x-650){
-   const d=o.distance(player.x,player.y)
+ function currentStreet(){
+  let best=650,street=''
+  for(const o of visible)if(o.kind==='road'&&o.name&&o.level>=0&&o.l<player.x+650&&o.r>player.x-650&&o.u<player.y+650&&o.b>player.y-650){
+   const d=o.distance(player.x,player.y)+o.level*85
    if(d<best){best=d;street=o.name}
   }
+  return street||names[nearest(player.y)]
+ }
+ function hud(){
   const here=nearest(player.y)
   $('station').textContent=here<=2?'Оболонь':here===3?'Почайна':here<6?'Поділ':names[here]
-  $('direction').textContent=best<650?street:names[here]
+  $('direction').textContent=currentStreet()
  }
  function draw(){
   if(!centerKey)return
@@ -219,7 +223,7 @@ const Podil=(()=>{
   }
   for(const e of exits){
    // Inside a covered concourse the reachable marker is at the exterior landing.
-   const [x,y]=dist(...e.pin,...e.at)>52?e.at:e.pin
+   const [x,y]=e.at
    if(x<l||x>r||y<u||y>b)continue
    rr(x-32,y-21,64,42,4,ink,'#e1d6b7',3)
    for(const side of [-1,1]){
@@ -277,8 +281,8 @@ const Podil=(()=>{
  }
  $('devGeo').onchange=e=>debug=e.target.checked
  addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();$('devGeo').checked=debug=!debug}})
- return {nearest,shops,strip,exitFor:id=>lastExit.station===id?lastExit.at:entrances[id],north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
- get active(){return active},get net(){return net},get list(){return visible},get exit(){return lastExit.at},get live(){return cache.size},get ready(){return net&&[...current].every(k=>cache.has(k))}}
+ return {lastId:()=>lastExit.id,restoreExit:id=>{lastExit=exits.find(e=>e.id===id)||main},currentStreet,nearest,shops,strip,exitFor:id=>lastExit.station===id?lastExit.at:entrances[id],north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
+ get active(){return active},get net(){return net},get list(){return visible},get exit(){return lastExit.at},get live(){return cache.size},get ready(){if(dirty)rebuild();return net&&[...current].every(k=>cache.has(k))}}
 })()
 
 // Weighted A* on precomputed clearance. Prefer surveyed footways and marked crossings.

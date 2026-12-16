@@ -3,7 +3,7 @@ const mapPanel=$('mapPanel')
 const mapNodes=stations.map((s,i)=>{
  const b=document.createElement('button')
  b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+' — зачинено':'')+'</small></span><em></em>'
- b.onclick=()=>{goal=null;selected=i;hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}
+ b.onclick=()=>{Journey.cancel();selected=i;if(zone==='street')Journey.build(CityMap.stationsList[i],'walk');hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}
  $('mapList').append(b)
  return b
 })
@@ -23,7 +23,7 @@ function refreshMap(pos){
  })
 }
 $('mapClose').onclick=()=>mapPanel.close()
-$('cancelRoute').onclick=()=>{goal=null;selected=null;hudAt=-1;mapPanel.close()}
+$('cancelRoute').onclick=()=>{Journey.cancel();hudAt=-1;mapPanel.close()}
 const bar=document.querySelector('.route')
 bar.tabIndex=0;bar.role='button';bar.title='Схема лінії та вибір станції'
 bar.onclick=showMap
@@ -33,7 +33,7 @@ for(let i=1;i<lastStop;i++){
  document.querySelector('.route-line').append(dot)
 }
 function routeAdvice(){
- if(selected===null||zone==='street')return ''
+ if(Journey.active||selected===null||zone==='street')return ''
  if(ride){
   if(selected===station&&ride.leg.kind==='stop')return 'Ваша станція · Виходьте'
   if(ride.leg.kind==='turn')return 'Оборот поїзда'

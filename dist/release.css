@@ -1,0 +1,82 @@
+[hidden]{display:none!important}
+#cityMap,#cityMap *{touch-action:manipulation}
+#cityMap{width:min(1220px,96vw);height:min(930px,95dvh);max-width:100%;max-height:100dvh;border:1px solid #536a7c;border-radius:20px;padding:0;overflow:hidden;color:#f6fafc;background:#112837}
+#cityMap[open]{display:flex;flex-direction:column}
+#cityMap::backdrop{background:#031221cb}
+#cityMap button,#cityMap input,#cityMap select,#guideEnd,#welcome button{font:inherit;border:0;border-radius:10px;background:#223e50;color:inherit;min-height:40px;padding:6px 12px;cursor:pointer}
+#cityMap button:hover,#cityMap button[aria-pressed=true],#welcome button:hover{background:#28658a}
+.cityHead,.cityFoot,#pick>div,.findRow,.launchRow{display:flex;align-items:center;gap:8px}
+.cityHead{min-height:54px;padding:6px 16px}
+.cityHead strong{margin-right:auto;line-height:1.2}
+.cityFoot{padding:9px 16px;justify-content:space-between;font-size:14px}
+.cityFoot span{color:#7ac8ff}.cityFoot b{color:#ffb471}.cityFoot a{color:#ccdfe7;font-size:12px}
+#cityClose,#pickClose,#pinFav,#plus,#minus,#locate,#guideEnd{font-size:21px!important;line-height:1}
+.cityBody{position:relative;min-height:0;flex:1}
+#cityMap #citySheet{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#citySheet:active{cursor:grabbing}
+.find,.cityTools,#pick{position:absolute;box-shadow:0 6px 28px #153c562b;background:#10293af7;border:1px solid #ffffff3a;border-radius:15px;padding:8px}
+.find{top:14px;left:14px;width:min(385px,100% - 28px);z-index:2}
+.findRow input{min-width:0;flex:1;cursor:text!important}
+#citySearch::placeholder{color:#c3d5df}
+#cityMap #results{max-height:min(42dvh,360px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:6px 0}
+#cityMap #results button{display:block;width:100%;text-align:left;background:transparent;border-bottom:1px solid #395665;border-radius:0;touch-action:pan-y}
+#cityMap #results button:hover{background:#25475d}
+#results small,#pick small{display:block;color:#86c9ee;font-size:13px}
+.cityTools{right:14px;top:14px;display:grid;gap:5px}
+.cityTools button{min-width:41px;padding:5px!important;font-weight:700!important}
+#pick{left:14px;bottom:40px;width:min(368px,100% - 105px);padding:14px}
+#pick>div{margin-bottom:9px}#pick>div>div{flex:1}
+#pick select{flex:1;min-width:0}#pick #pinFav{color:#ffd47c}
+#cityMap #startRoute,#welcome #continueGame{width:100%;font-weight:750;background:#1281d1;color:white}
+#cityOpen,#miniMap,#guide{position:absolute;right:24px;z-index:3;border:1px solid #cde7f838;background:#0c1e2deb;border-radius:13px;padding:0;color:white;box-shadow:0 5px 20px #0003}
+#cityOpen{bottom:105px;display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:15px;font-weight:700}
+#cityOpen svg{width:19px;height:19px}
+#miniMap{top:108px;overflow:hidden;width:184px}
+.aboard #miniMap{top:193px}
+#miniCanvas{width:100%;height:123px;display:block}
+#miniLabel{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 8px;font-size:13px}
+#guide{top:104px;left:50%;right:auto;transform:translateX(-50%);width:min(380px,34vw);border-left:4px solid #ff943f;display:flex;align-items:center;padding:10px 12px;gap:10px;font-size:15px;pointer-events:auto}
+#guide div{flex:1}#guideTime{display:block;color:#ffba7c;font-size:14px;margin-top:3px}
+#guideEnd{width:38px;padding:0}
+#guide:not([hidden])~.message{top:216px}
+#welcome{position:absolute;z-index:12;inset:0;overflow:auto;display:flex;padding:22px;background:linear-gradient(108deg,#071824 12%,#092139ed 45%,#10273da3),radial-gradient(circle at 85% 50%,#458dd677,transparent 58%)}
+#welcome,#welcome *{touch-action:pan-y}
+.launch{margin:auto auto auto max(4%,calc(50vw - 600px));width:min(460px,100%);color:white;position:relative}
+.studio{font-size:12px;letter-spacing:3.3px;font-weight:800;color:#a6bdd1;margin-bottom:clamp(16px,5vh,68px)}
+.routeBadge{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:650;color:#9be9cd}
+.routeBadge span{color:white;background:#067ad0;padding:5px 12px;border-radius:8px}
+.launch h1{font-size:clamp(30px,min(7.7vw,7.4vh),50px);line-height:1;margin:18px 0 12px;letter-spacing:-.043em;font-weight:900}
+.launch h1 em{font-style:normal;color:#64c8ff}
+.launch p{color:#b4cadb;font-size:16px;line-height:1.4;margin:8px 0}
+.trackArt{height:24px;margin:17px 0;background:radial-gradient(circle at center,white 0 2px,#2086df 2.5px 5px,transparent 5.5px) 0 center / calc(100% / 18) 100% repeat-x,linear-gradient(#2086df,#2086df) center/95% 4px no-repeat}
+.launch ul{list-style:none;padding:0;margin:0 0 24px;display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:15px;line-height:1.3}
+.launch li:before{content:'✓';margin-right:7px;color:#7ce6bc}
+.launchRow button{flex:1;margin-top:8px;font-size:15px!important}
+#welcome #continueGame{min-height:51px;font-size:17px}
+.launch details{margin:18px 0 0}.launch summary{font-size:15px;color:#94c8ed;cursor:pointer}
+@media(max-width:940px),(pointer:coarse){
+ #miniMap{top:115px;right:10px;width:clamp(109px,30vw,146px)}
+ #miniCanvas{height:83px}#miniLabel{font-size:12px;padding:5px}
+ #cityOpen{bottom:calc(164px + env(safe-area-inset-bottom));right:10px;padding:9px}
+ #cityOpen kbd{display:none}
+ #guide{top:auto;bottom:calc(211px + env(safe-area-inset-bottom));width:min(400px,94vw);padding:7px 10px;font-size:14px}
+ .interaction{max-width:calc(100% - 196px);font-size:12px}
+ .aboard #miniMap{top:190px}
+}
+@media(max-width:650px){
+ #cityMap{border-radius:0;width:100vw;height:100dvh}
+ .cityTools{top:77px;right:8px;padding:4px}
+ .find{top:8px;left:8px;width:calc(100% - 16px);padding:6px}
+ .cityHead{padding:6px 9px;font-size:15px}.cityFoot{padding:8px;font-size:12px}
+ .cityFoot a{max-width:130px}#pick{left:8px;bottom:36px;width:calc(100% - 85px);padding:8px}
+ #cityMap #pick select{font-size:14px;padding:4px}
+ .launch{margin:auto}.launch ul{grid-template-columns:1fr;gap:7px}
+}
+@media(max-height:570px){
+ #miniMap,.aboard #miniMap{top:60px;width:114px}#miniCanvas{height:65px}
+ #cityOpen{bottom:10px;right:47%}#guide{bottom:auto;top:65px;max-width:42%;font-size:12px}
+ .aboard .travel{top:160px}.launch{margin:auto}.launch ul{display:none}
+ .cityTools{top:4px;display:flex;right:6px}.find{width:48%;top:4px}
+ #pick{bottom:4px;left:auto;right:5px;width:46%}.cityHead{min-height:42px}
+ .cityHead button{min-height:32px!important}
+}

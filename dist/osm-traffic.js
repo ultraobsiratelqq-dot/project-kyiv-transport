@@ -80,6 +80,8 @@ const geoTraffic=(()=>{
   }
   return false
  }
+ const free=[]
+ function recycle(o){if(free.length<64){o.path=null;free.push(o)}}
  function spawn(car){
   const pool=car?motors:walkers,graph=car?roads:paths
   let choice,count=0
@@ -95,10 +97,10 @@ const geoTraffic=(()=>{
   const path=route(choice,car)
   if(path.at(-1).s<(car?440:95))return
   const id=Math.floor(Math.random()*100),kind=id%6
-  const o={path,s:0,id,kind,geo:true,paint:kind===2?'#ffbf2c':paints[id%7],blocked:0,length:[70,76,73,91,105,90][kind],speed:0,max:car?116+id%62:41+id%29}
+  const o=Object.assign(free.pop()||{},{path,s:0,id,kind,geo:true,paint:kind===2?'#ffbf2c':paints[id%7],blocked:0,length:[70,76,73,91,105,90][kind],speed:0,max:car?116+id%62:41+id%29})
   Object.assign(o,at(o,0))
-  if(pool.some(a=>dist(a.x,a.y,o.x,o.y)<(car?159:27))||obstructed(o,car&&o.length))return
-  if(car?walkers.some(w=>nearBody(o,w.x,w.y)):motors.some(a=>nearBody(a,o.x,o.y)))return
+  if(pool.some(a=>dist(a.x,a.y,o.x,o.y)<(car?159:27))||obstructed(o,car&&o.length))return recycle(o)
+  if(car?walkers.some(w=>nearBody(o,w.x,w.y)):motors.some(a=>nearBody(a,o.x,o.y)))return recycle(o)
   pool.push(o)
  }
  function step(o,dt,car){
@@ -143,18 +145,21 @@ const geoTraffic=(()=>{
   timer-=dt
   for(const car of [false,true]){
    const pool=car?motors:walkers,cap=Math.ceil((car?settings44.traffic*(greenArea?2:5):settings44.people*10)*density)
-   for(let i=pool.length-1;i>=0;i--)if(i>=cap||!step(pool[i],dt,car))pool.splice(i,1)
+   for(let i=pool.length-1;i>=0;i--)if(i>=cap||!step(pool[i],dt,car)){
+    const o=pool[i];pool[i]=pool[pool.length-1];pool.pop()
+    if(!car||distant.at(-1)?.o!==o)recycle(o)
+   }
    if(car&&timer<=0){
     // Background cars use elapsed time on their original directed routes.
     for(let j=distant.length-1;j>=0;j--){
      const {o,time}=distant[j],s=o.s+(state.clock-time)*o.max*.62
-     if(s>=o.path.at(-1).s){distant.splice(j,1);continue}
+     if(s>=o.path.at(-1).s){distant.splice(j,1);recycle(o);continue}
      const q=at(o,s)
      if(pool.length>=cap||dist(player.x,player.y,q.x,q.y)>1450)continue
      distant.splice(j,1)
      if(!obstructed(q,o.length)&&dist(player.x,player.y,q.x,q.y)>300&&!pool.some(a=>dist(a.x,a.y,q.x,q.y)<165)&&!walkers.some(w=>dist(w.x,w.y,q.x,q.y)<91)){
       Object.assign(o,q,{s,blocked:0,speed:30});pool.push(o)
-     }
+     }else recycle(o)
     }
    }
    if(timer<=0&&pool.length<cap)spawn(car)
