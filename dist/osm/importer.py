@@ -50,6 +50,7 @@ def emit(k,id,geom,*args):
   for y in range(math.floor(max(B[1],u)/250),math.floor(min(B[3],b)/250)+1):
    if geom.intersects(box(x*250,y*250,x*250+250,y*250+250)):chunks[x,y].append(f)
 def typ(t):
+ if t.get('location')=='underground' or t.get('subway')=='yes' and t.get('public_transport')=='platform':return
  if t.get('building') not in [None,'no','roof','underground'] and t.get('location')!='underground':return 'house'
  if t.get('amenity')=='university':return 'campus'
  if t.get('leisure') in ['park','garden','playground'] or t.get('landuse') in ['grass','recreation_ground','forest'] or t.get('natural') in ['wood','scrub']:return 'park'

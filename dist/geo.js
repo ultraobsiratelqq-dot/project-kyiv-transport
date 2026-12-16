@@ -20,6 +20,7 @@ const Podil=(()=>{
  let wanted=new Set(),current=new Set()
  const key=(x,y)=>Math.floor(x/250)+'_'+Math.floor(y/250)
  function release(){
+  podilFrame=null
   buildings.clear();cache.clear();visible=[];net=nav=null;centerKey='';wanted.clear();current.clear()
   geoTraffic.reset()
  }
@@ -131,7 +132,7 @@ const Podil=(()=>{
   rect(l,u,r-l,b-u,'#c7c4b8')
   if(!cache.has(key(...metres(cam.x,cam.y)))&&active)plaque(cam.x,cam.y+80,230,'Завантаження Подолу…')
   const seen=visible.filter(o=>o.r>l-145&&o.l<r+145&&o.u<b+145&&o.b>u-145)
-  osmPaint(seen,l,u,r,b,debug)
+  osmPaint(seen,l,u,r,b,debug,visible)
   if(active)geoTraffic.draw(debug)
   for(const [x,y,text] of [[1080,north+75,'↑   Тараса Шевченка'],[4560,south-75,'Поштова площа   ↓']]){
    if(x>l&&x<r&&y>u&&y<b)plaque(x+155,y,207,text,'#125976')
@@ -140,8 +141,13 @@ const Podil=(()=>{
   for(const e of exits){
    const [x,y]=e.pin
    if(x<l||x>r||y<u||y>b)continue
-   rr(x-30,y-19,60,38,5,ink,'#f8f0d7',2)
-   for(let i=-4;i<=4;i++)rect(x+i*5,y-14,2,28,'#adb5b4')
+   rr(x-32,y-21,64,42,4,ink,'#e1d6b7',3)
+   for(const side of [-1,1]){
+    rect(x-30,y+side*16-2,60,4,'#939d9e')
+    rect(x-30,y+side*16-2,60,1,'white')
+   }
+   rect(x-26,y-14,50,28,'#465461')
+   for(let i=-4;i<=4;i++)rect(x+i*5,y-14,3,28,'hsl(205 8% '+(51+i*6)+'%)')
    rr(x-15,y-43,30,27,6,'#06845d','white',2);center('М',x,y-30,18)
   }
   const [x,y]=coffee

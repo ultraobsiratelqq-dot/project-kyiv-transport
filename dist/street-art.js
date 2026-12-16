@@ -1,6 +1,7 @@
 function vehicle(a,parked=false){
  const l=a.length,h=a.kind>2?23:20,x=-l/2,night=darkness()
  c.save();c.translate(a.x,a.y);c.rotate(a.angle||0)
+ if(a.geo)c.scale(1,.76)
  if(settings44.light)rr(x+3,-h+5,l,h*2,9,'#12212d66')
  if(!parked&&night>.1&&settings44.light){
   const g=c.createLinearGradient(-x,0,145,0);g.addColorStop(0,'rgba(255,244,183,'+night*.53+')');g.addColorStop(1,'#ffeeaa00')

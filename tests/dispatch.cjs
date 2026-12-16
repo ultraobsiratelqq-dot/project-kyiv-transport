@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert')
 const read=f=>fs.readFileSync(__dirname+'/../dist/'+f+'.js','utf8')
 vm.runInNewContext(`
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
-`+['stations','world','dispatch','passengers'].map(read).join('\n')+`
+`+['stations','world','fleet','dispatch','passengers'].map(read).join('\n')+`
 zone='street'
 const keys=stations.flatMap(s=>s.tracks.map(d=>[s.id,d]))
 let events=0,held=0,prev={},endTimes={},prediction={}
@@ -10,7 +10,7 @@ console.log(period,period/trains.length,trains.length)
 for(const [s,d] of keys){
  const g=groups.get(s+'/'+d)
  console.log(s,d,g.boarding.length,g.leaving.length,g.through.length)
- assert(terminal(s,d)||g.boarding.length)
+ assert(terminal(s,d)?g.through.length===0:g.through.length>=Math.round(20*stations[s].load))
  assert(new Set(g.through.map(x=>x.id)).size===g.through.length)
 }
 const tick=.25

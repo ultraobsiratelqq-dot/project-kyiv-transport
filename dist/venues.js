@@ -14,7 +14,7 @@ const places=[
  return {row,name,kind,open,close,color,key,x,y,id:district(y),door:y-(mall?61:73),floors:mall||kind==='home'?3:1}
 })
 const byRow=new Map(places.map(v=>[v.row,v]))
-const settings44={rate:60,traffic:2,people:2,light:2}
+const settings44={rate:60,traffic:2,people:2,quality:window.matchMedia('(pointer:coarse)').matches?1:2,light:2}
 let daySeconds=8*3600,venue=null,floorNo=1,goal=null,roofTime=-1
 const dayHour=()=>daySeconds/3600
 const rush=()=>dayHour()>=7&&dayHour()<10||dayHour()>=17&&dayHour()<20
@@ -26,10 +26,10 @@ const statusOf=v=>(isOpen(v)?'Відчинено':'Зачинено')+' · '+hou
 const insideCity=()=>zone==='inside'
 const preferences=$('urbanOptions')
 for(const [key,label,values] of [
- ['rate','Швидкість часу',[1,15,30,60,120,300]],['traffic','Автомобілі',[0,1,2,3]],['people','Пішоходи',[0,1,2,3]],['light','Освітлення й тіні',[0,1,2]]
+ ['rate','Швидкість часу',[1,15,30,60,120,300]],['traffic','Автомобілі',[0,1,2,3]],['people','Пішоходи',[0,1,2,3]],['quality','Графіка міста · Поділ',[0,1,2,3]],['light','Освітлення й тіні',[0,1,2]]
 ]){
  const el=document.createElement('select')
- for(const n of values)el.add(new Option(key==='rate'?'× '+n:['Мінімум','Низько','Звичайно','Високо'][n],n))
+ for(const n of values)el.add(new Option(key==='quality'?['Low','Medium','High','Ultra'][n]:key==='rate'?'× '+n:['Мінімум','Низько','Звичайно','Високо'][n],n))
  const row=document.createElement('label');row.textContent=label;row.append(el);preferences.append(row)
  try{const saved=localStorage.getItem('city.'+key);if(saved!==null&&values.includes(+saved))settings44[key]=+saved}catch{}
  el.value=settings44[key];el.onchange=()=>{settings44[key]=+el.value;try{localStorage.setItem('city.'+key,el.value)}catch{}}

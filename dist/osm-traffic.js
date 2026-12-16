@@ -69,6 +69,16 @@ const geoTraffic=(()=>{
   const p=a[i-1],q=a[i],t=(s-p.s)/(q.s-p.s)
   return {x:p.x+t*(q.x-p.x),y:p.y+t*(q.y-p.y),angle:p.angle,level:q.level,i}
  }
+ // Check the centre and the footprint, including on re-entry from simulation at distance.
+ function obstructed(p,length){
+  if(Podil.blocked(p.x,p.y))return true
+  if(!length)return false
+  const dx=Math.cos(p.angle),dy=Math.sin(p.angle)
+  for(const a of [-length/2,0,length/2])for(const b of [-16,16]){
+   if(Podil.blocked(p.x+a*dx-b*dy,p.y+a*dy+b*dx))return true
+  }
+  return false
+ }
  function spawn(car){
   const pool=car?motors:walkers,graph=car?roads:paths
   let choice,count=0
@@ -84,9 +94,9 @@ const geoTraffic=(()=>{
   const path=route(choice,car)
   if(path.at(-1).s<(car?440:95))return
   const id=Math.floor(Math.random()*100),kind=id%6
-  const o={path,s:0,id,kind,geo:true,paint:kind===2?'#ffbf2c':paints[id%7],blocked:0,length:[82,93,84,108,124,104][kind],speed:0,max:car?116+id%62:41+id%29}
+  const o={path,s:0,id,kind,geo:true,paint:kind===2?'#ffbf2c':paints[id%7],blocked:0,length:[70,76,73,91,105,90][kind],speed:0,max:car?116+id%62:41+id%29}
   Object.assign(o,at(o,0))
-  if(pool.some(a=>dist(a.x,a.y,o.x,o.y)<(car?159:27))||!car&&Podil.blocked(o.x,o.y))return
+  if(pool.some(a=>dist(a.x,a.y,o.x,o.y)<(car?159:27))||obstructed(o,car&&o.length))return
   if(car?walkers.some(w=>nearBody(o,w.x,w.y)):motors.some(a=>nearBody(a,o.x,o.y)))return
   pool.push(o)
  }
@@ -113,7 +123,7 @@ const geoTraffic=(()=>{
   const s=o.s+Math.max(0,Math.min(limit,dt*o.speed))
   if(s>=o.path.at(-1).s)return false
   const q=at(o,s)
-  if(!car&&Podil.blocked(q.x,q.y))return false
+  if(obstructed(q,car&&o.length))return false
   const conflict=motors.some(a=>a!==o&&a.level===q.level&&dist(a.x,a.y,q.x,q.y)<160&&(car?carOverlap(q,o.length,a,3):nearBody(a,q.x,q.y)))
   if(!conflict&&(!car||!walkers.some(w=>nearBody({...q,length:o.length},w.x,w.y)))&&(!car||!nearBody({...q,length:o.length},player.x,player.y))){
    Object.assign(o,q);o.s=s
@@ -140,7 +150,7 @@ const geoTraffic=(()=>{
      const q=at(o,s)
      if(pool.length>=cap||dist(player.x,player.y,q.x,q.y)>1450)continue
      distant.splice(j,1)
-     if(dist(player.x,player.y,q.x,q.y)>300&&!pool.some(a=>dist(a.x,a.y,q.x,q.y)<165)&&!walkers.some(w=>dist(w.x,w.y,q.x,q.y)<91)){
+     if(!obstructed(q,o.length)&&dist(player.x,player.y,q.x,q.y)>300&&!pool.some(a=>dist(a.x,a.y,q.x,q.y)<165)&&!walkers.some(w=>dist(w.x,w.y,q.x,q.y)<91)){
       Object.assign(o,q,{s,blocked:0,speed:30});pool.push(o)
      }
     }
@@ -158,5 +168,5 @@ const geoTraffic=(()=>{
    if(dist(x,y,player.x,player.y)<1100)ellipse(x,y,edges.length>2?7:4,4,g===roads?'cyan':g===paths?'#fb75d2':'gold')
   }
  }
- return {init,tick,draw,green,reset,allowed,get rails(){return rails},get roads(){return roads}}
+ return {obstructed,init,tick,draw,green,reset,allowed,get rails(){return rails},get roads(){return roads}}
 })()
