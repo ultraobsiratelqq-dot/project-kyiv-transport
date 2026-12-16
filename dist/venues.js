@@ -26,7 +26,7 @@ const statusOf=v=>(isOpen(v)?'Відчинено':'Зачинено')+' · '+hou
 const insideCity=()=>zone==='inside'
 const preferences=$('urbanOptions')
 for(const [key,label,values] of [
- ['rate','Швидкість часу',[1,15,30,60,120,300]],['traffic','Автомобілі',[0,1,2,3]],['people','Пішоходи',[0,1,2,3]],['view','Масштаб центру',[1,.7,.4,.24]],['quality','Графіка міста',[0,1,2,3]],['light','Освітлення й тіні',[0,1,2]]
+ ['rate','Швидкість часу',[1,15,30,60,120,300]],['traffic','Автомобілі',[0,1,2,3]],['people','Пішоходи',[0,1,2,3]],['view','Масштаб центру й півдня',[1,.7,.4,.24,.16]],['quality','Графіка міста',[0,1,2,3]],['light','Освітлення й тіні',[0,1,2]]
 ]){
  const el=document.createElement('select')
  for(const n of values)el.add(new Option(key==='view'?Math.round(n*100)+'%':key==='quality'?['Low','Medium','High','Ultra'][n]:key==='rate'?'× '+n:['Мінімум','Низько','Звичайно','Високо'][n],n))
@@ -35,6 +35,13 @@ for(const [key,label,values] of [
  el.value=settings44[key];el.onchange=()=>{settings44[key]=+el.value;try{localStorage.setItem('city.'+key,el.value)}catch{}}
 }
 function listPlaces(){
+ const sights=$('sights');sights.replaceChildren()
+ for(const v of Southern.sights){
+  const btn=document.createElement('button')
+  btn.innerHTML='<span>'+v.name+'<small>М2 · '+names[v.id]+'</small></span><b>→</b>'
+  btn.onclick=()=>{goal=v;selected=v.id;hudAt=-1;mapPanel.close();showToast('Пішки · '+v.name)}
+  sights.append(btn)
+ }
  const list=$('places');list.replaceChildren()
  for(const v of places){
   const btn=document.createElement('button')
@@ -99,9 +106,15 @@ function interiorLayout(add){
   add('mail',-w+40,128,66,134)
   for(const side of [-1,1])add('flat',side*(w-33),-40,60,109)
   add('bench',171,164,112,36);add('plant',-151,208,42,42)
+ }else if(k==='terminal'||k==='expo'){
+  for(const d of [-1,1]){
+   add('desk',d*156,-h+75,210,58)
+   for(const y of [-96,39,174])add(k==='terminal'?'bench':'exhibit',d*201,y,167,48,{side:d})
+   add('plant',d*(w-58),h-68,44,44)
+  }
  }else if(k==='mall'){
   for(const side of [-1,1]){
-   if(venue.id===7&&floorNo+side>=1&&floorNo+side<=3)add('flight',side*340,-h+62,98,104,{stairs:true,to:floorNo+side})
+   if([7,11,17].includes(venue.id)&&floorNo+side>=1&&floorNo+side<=3)add('flight',side*340,-h+62,98,104,{stairs:true,to:floorNo+side})
    const x=side*563
    add('glass',x,-387,473,16)
    add('glass',x,349,473,16)
@@ -141,6 +154,16 @@ function interiorFixture(o){
  c.save();c.translate(x,y)
  if(settings44.light)rr(a+5,b+8,w,h,7,'#10223245')
  switch(type){
+ case 'exhibit':{
+  rr(a,b,w,h,4,'#405254',gold,3)
+  for(let i=-2;i<=2;i++){
+   const j=Math.abs((v.osm%89+y+i)%4)
+   rect(i*30-12,-19,24,38,['#dca362','#e9d39f','#719486','#91bacb'][j])
+   ellipse(i*30,0,9,10,'#fff6d8');ellipse(i*30,0,5,6,v.color)
+  }
+  rect(a,b,w,5,'#fffde5')
+  break
+ }
  case 'table':
   rr(a,b,w,h,10,'#925636','#562f21',3);rr(a+4,b+4,w-8,h-8,8,'#daac76')
   for(let i of [-1,1]){ellipse(i*16,2,10,10,'#fff2d6');ellipse(i*16,2,6,6,'#604334')}
@@ -182,7 +205,7 @@ function interiorFixture(o){
    person(u,b-17,v.color,0,0,false,1)
    rr(u-26,-19,52,30,4,ink);rect(u-20,-14,40,16,'#7bc6c2');rect(u-8,13,16,7,ink)
   }
-  plaque(0,b-54,Math.min(w,190),k==='coffee'?'БАР':k==='burger'||k==='mall'&&floorNo===3?'ЗАМОВЛЕННЯ':'КАСА',v.color)
+  plaque(0,b-54,Math.min(w,190),k==='expo'?'ІНФОРМАЦІЯ':k==='coffee'?'БАР':k==='burger'||k==='mall'&&floorNo===3?'ЗАМОВЛЕННЯ':'КАСА',v.color)
   break
  case 'terminal':rr(a,b,w,h,6,'#fff3da',ink,3);rect(-20,-23,40,38,v.color);center('M',0,-5,24,gold);break
  case 'lift':case 'flat':case 'flight':{
@@ -210,10 +233,20 @@ function drawInterior(){
  if(venue.kind==='passage')return Arcade.draw(venue)
  const [w,h]=bounds,v=venue,k=v.kind,wood=['home','coffee','books'].includes(k)
  rr(-w-12,-h-12,2*w+24,2*h+24,13,v.color,ink,5)
- rect(-w,-h,2*w,2*h,wood?'#ae7958':k==='mall'?(v.osm?'#dfcdb0':v.id===17?'#d8cde0':'#a7c7d2'):'#dfd9c7')
+ rect(-w,-h,2*w,2*h,wood?'#ae7958':k==='mall'?(v.osm&&v.id<9?'#dfcdb0':v.id===17?'#d8cde0':'#a7c7d2'):'#dfd9c7')
  const tile=wood?32:62
  for(let y=-h;y<h;y+=tile)for(let x=-w;x<w;x+=wood?128:tile){
   rect(x,y,Math.min(w-x,wood?126:tile-1),Math.min(h-y,tile-1),Math.cos(x*y)>0?'#ffffff30':'#142d3712')
+ }
+ if(k==='terminal'||k==='expo'){
+  const bus=k==='terminal'
+  rect(-w,-h,2*w,28,v.color)
+  plaque(0,-h+25,350,bus?'КИЇВ   •   ЦЕНТРАЛЬНИЙ АВТОВОКЗАЛ':v.name,v.color)
+  for(const d of [-1,1]){
+   plaque(d*200,-168,188,bus?'ЗАЛ ОЧІКУВАННЯ':d<0?'ЕКСПОЗИЦІЯ А':'ЕКСПОЗИЦІЯ Б',v.color)
+   for(let j=0;j<8;j++)rect(d*87-3,-111+j*45,6,32,gold)
+  }
+  if(bus)plaque(0,229,249,'Рейси не виконуються',ink)
  }
  if(k==='mall'){
   if(v.id===7){
@@ -228,7 +261,7 @@ function drawInterior(){
     }
    }
   }
-  if(v.osm){
+  if(v.osm&&v.id<9){
    for(const side of [-1,1]){
     for(let i=-4;i<=4;i++){
      const x=side*244,y=i*86
@@ -258,7 +291,7 @@ function drawInterior(){
   }
   if(v.link&&floorNo===1)plaque(0,285,270,'↓ Підземний перехід',v.color)
   center(v.osm?v.name.toUpperCase():v.id===17?'R E S P U B L I K A    P A R K':'O C E A N    P L A Z A',0,388,20,'#285474')
-  plaque(0,-242,316,v.id===7?'↑ Ліфт · Ескалатори · Сходи':'↑  Ліфт   ·   Ескалатори',v.color)
+  plaque(0,-242,316,[7,11,17].includes(v.id)?'↑ Ліфт · Ескалатори · Сходи':'↑  Ліфт   ·   Ескалатори',v.color)
   plaque(0,235,287,floorNo===1?'↓  Вихід  ·  '+names[v.id]:'Вихід на 1 поверсі',v.color)
  }else if(k==='coffee'||k==='burger'){
   rect(-w,-h,w*2,36,v.color)

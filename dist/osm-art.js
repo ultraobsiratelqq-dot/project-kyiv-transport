@@ -1,6 +1,6 @@
-const osmStyle={water:0,fountain:11,feature:12,incline:8,park:1,play:3,bazaar:3,campus:2,plaza:3,parking:4,road:6,path:7,rail:8,platform:9,cross:10,house:12,stop:13,bench:14,tree:15,signal:16,lamp:17,metro:18}
+const osmStyle={water:0,canopy:12,fountain:11,feature:12,incline:8,park:1,play:3,bazaar:3,campus:2,plaza:3,parking:4,road:6,path:7,rail:8,platform:9,cross:10,house:12,stop:13,bench:14,tree:15,signal:16,lamp:17,metro:18}
 function osmShape([kind,id,raw,name,lanes,dir,level,h,crossing]){
- const area=osmStyle[kind]<=4||kind==='house'||kind==='platform'||kind==='fountain'||kind==='feature'
+ const area=osmStyle[kind]<=4||kind==='house'||kind==='platform'||kind==='fountain'||kind==='feature'||kind==='canopy'
  const point=typeof raw[0]==='number'
  const rings=(point?[[raw]]:area?raw:[raw]).map(r=>r.map(KyivGeo.world))
  const path=new Path2D(),pts=rings[0];let l=Infinity,r=-Infinity,u=Infinity,b=-Infinity
@@ -27,7 +27,7 @@ function osmShape([kind,id,raw,name,lanes,dir,level,h,crossing]){
  }
  const seed=Number(id.match(/\d+/)[0])
  const dots=[]
- if(kind==='park'||kind==='parking'){
+ if(kind==='park'&&u<74700||kind==='parking'){
   const spacing=kind==='park'?114:164
   for(let x=l+60;x<r&&dots.length<145;x+=spacing)for(let y=u+60;y<b&&dots.length<145;y+=spacing){
    if(contains(x,y)&&distance(x,y)>(kind==='park'?18:43))dots.push([x,y])
@@ -38,7 +38,7 @@ function osmShape([kind,id,raw,name,lanes,dir,level,h,crossing]){
   const dx=pts[j][0]-pts[j-1][0],dy=pts[j][1]-pts[j-1][1]
   if(dx*dx+dy*dy>axis[0]**2+axis[1]**2)axis=[dx,dy]
  }
- return {rings,axis,kind,id,name,lanes,dir,level:level||0,h,crossing,pts,path,l,r,u,b,distance,dots,seed,order:kind==='park'&&u>32000?3.5:osmStyle[kind],
+ return {contains,rings,axis,kind,id,name,lanes,dir,level:level||0,h,crossing,pts,path,l,r,u,b,distance,dots,seed,order:kind==='park'&&u>74700?-1:kind==='park'&&u>32000?3.5:osmStyle[kind],
   solid:['house','water','feature','fountain'].includes(kind),hit:(x,y)=>contains(x,y)||distance(x,y)<9}
 }
 function osmStroke(o,col,w,dash=[]){
@@ -87,6 +87,7 @@ function osmPaint(all,l,u,r,b,debug,source=all){
   c.restore()
  }
  Heart.lights(all,night,q,l,u,r,b)
+ if(night&&q&&settings44.light&&b>74700)Southern.lights(all,night,l,u,r,b)
  const named=new Set()
  for(const o of roads){
   if(!o.name||named.has(o.name))continue
@@ -109,13 +110,15 @@ function osmGround(all,l,u,r,b,q,night){
  c.save();c.lineJoin='round';c.lineCap='round'
  const width=podilWidth
  const mat=(type,col)=>CityKit.surface(type,col,q)
+ const footways=all.filter(o=>o.kind==='path'||o.kind==='play'||o.kind==='parking'||o.kind==='plaza')
+ const planted=new Set()
  rect(l,u,r-l,b-u,mat('stone','#bdb8a8'))
  const roads=all.filter(o=>o.kind==='road')
  const near=(x,y)=>x>l&&x<r&&y>u&&y<b
  function roadAt(x,y){let road,best=145;for(const o of roads){const d=o.distance(x,y);if(d<best){best=d;road=o}}return road}
  for(const o of all){
   if(o.order>4)break
-  if(Heart.ground(o,q))continue
+  if(Southern.ground(o,q)||Heart.ground(o,q))continue
   if(o.kind==='play'||o.kind==='bazaar'){ObolonArt.yard(o,q);continue}
   osmFill(o,({park:mat('grass','#839e64'),water:'#5597aa',parking:'#8c9395',plaza:mat('brick','#d1bfaa'),campus:'#b4baa1'})[o.kind])
 
@@ -131,6 +134,9 @@ function osmGround(all,l,u,r,b,q,night){
    // Nested retaining edges suggest the slope without changing road geometry.
    for(const [w,col] of [[255,'#53563222'],[204,'#53563233'],[136,'#44472e42'],[98,'#8e826e'],[87,'#d3c8b7']])osmStroke(o,col,width(o)+w)
    osmStroke(o,'#635b4b',width(o)+93,[4,36])
+  }
+  if(level>0)for(const o of group){
+   c.save();c.translate(20,35);osmStroke(o,'#1c263561',width(o)+60);c.restore()
   }
   for(const o of group)osmStroke(o,level>0?'#364350':mat('stone','#bcb7aa'),width(o)+(Heart.avenue(o)?174:68))
   for(const o of group)osmStroke(o,'#817d72',width(o)+10)
@@ -183,6 +189,13 @@ function osmGround(all,l,u,r,b,q,night){
    c.restore()
   }
  }
+ // Draw the two paved avenues from the surveyed entry roofs towards pavilion 1.
+ if(b>176000&&u<183000){
+  for(const id of [113603958,630014396,1188977857,113603911]){
+   const way=all.find(o=>o.seed===id)
+   if(way){osmStroke(way,'#91886d',74);osmStroke(way,'#e1cfad',69);osmStroke(way,'#f9e9cf',5,[16,20])}
+  }
+ }
  if(q){
   const keepClear=all.filter(o=>['bench','tree','cross','stop','metro','signal','rail','lamp'].includes(o.kind))
   function clear(x,y){
@@ -199,11 +212,32 @@ function osmGround(all,l,u,r,b,q,night){
  }
  for(const o of all){
   const {kind:k,l:x,u:y,seed:i}=o
+  if(k==='canopy'||k==='house'&&o.u>=73800){
+   if(Southern.building(o,q,night)){Southern.detail(o,night);continue}
+   if(y>171000&&ObolonArt.building(o,q,night))continue
+  }
   if(Heart.paint(o,q,night))continue
   if(k==='house'){
    const far=Math.max(o.r-x,o.b-y)*camera.zoom<75
    if(y<KyivGeo.world([0,-1800])[1]&&ObolonArt.building(o,far?0:q,night))continue
    CityKit.house(o,far?0:q,night,PodilDetails[o.id])
+  }
+  else if(k==='park'&&y>=74700&&i!==436160459){
+   const stride=q===0?192:112
+   for(let ix=Math.ceil((Math.max(l-65,x))/stride);ix*stride<Math.min(o.r,r+65);ix++){
+    for(let iy=Math.ceil(Math.max(u-65,y)/stride);iy*stride<Math.min(o.b,b+65);iy++){
+     const hash=Math.abs(Math.imul(ix,73856093)^Math.imul(iy,19349663))
+     if(hash%9===0)continue
+     const a=ix*stride+hash%69-34,z=iy*stride+(hash>>7)%63-31
+     if(!o.contains(a,z)||Podil.blocked(a,z))continue
+     if(roads.some(t=>a>t.l-218&&a<t.r+218&&z>t.u-218&&z<t.b+218&&t.distance(a,z)<width(t)/2+33))continue
+     if(footways.some(t=>a>t.l-55&&a<t.r+55&&z>t.u-55&&z<t.b+55&&(t.kind==='path'?t.distance(a,z)<42:t.contains(a,z))))continue
+     const cell=ix+':'+iy
+     if(planted.has(cell))continue
+     planted.add(cell)
+     CityKit.tree(a,z,38+hash%31,q,hash%6)
+    }
+   }
   }
   else if(k==='park'&&q){
    for(const [a,b] of o.dots){

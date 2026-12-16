@@ -47,13 +47,24 @@ bands=[]
 if src.is_dir():
  bands=[(-2030,-6680,-490,-2680),(-2830,-2680,-490,-2270),(-2420,-2270,-490,-2000),(-2180,-2000,-490,-1800),(-2000,-1800,-180,-1510),(-1750,-1510,-180,-1040),(-1330,-1040,270,-525),(-662,-525,848,712.5)]
  bands.extend([(848,570,1250,712.5),(280,712.5,1250,1350),(340,1350,1120,1590),(170,1590,1120,1950),(30,1950,1030,2240),(-90,2240,805,2720),(-290,2720,370,3150)])
- B=(-2830,-6680,1250,3150)
+ bands.extend([(-286,3150,840,4260),(-233,4260,825,5400),(22,5400,1080,6430),
+  (5,6430,910,6800),(-684,6800,752,7230),(-995,7230,334,7470),(-2180,7470,180,7890),
+  (-2510,7890,-125,8090),(-2730,8090,-640,8460),(-2990,8460,-1480,8930),
+  (-3140,8930,-1890,9550),(-4500,9550,-2010,9980),(-5280,9980,-2220,10200),
+  (-5300,10200,-3200,10640),(-4830,10640,-3770,11290)])
+ B=(-5300,-6680,1250,11290)
  area=unary_union([box(*b) for b in bands])
-stationNames=['Героїв Дніпра','Мінська','Оболонь','Почайна','Тараса Шевченка','Контрактова площа','Поштова площа','Майдан Незалежності','Площа Українських Героїв']
+stationNames=['Героїв Дніпра','Мінська','Оболонь','Почайна','Тараса Шевченка','Контрактова площа','Поштова площа','Майдан Незалежності','Площа Українських Героїв','Олімпійська','Палац Україна','Либідська','Деміївська','Голосіївська','Васильківська','Виставковий центр','Іподром','Теремки']
 transit=[]
 name=lambda t:t.get('name:uk',t.get('name',''))
 def emit(k,id,geom,*args):
  if geom.is_empty or not geom.intersects(area):return
+ if bands and k=='park' and geom.bounds[3]>7000:
+  if isinstance(geom,Polygon) and not area.covers(geom):
+   clipped=geom.intersection(area)
+   for j,a in enumerate(getattr(clipped,'geoms',[clipped])):
+    if isinstance(a,Polygon) and not a.is_empty:emit(k,str(id)+'c'+str(j),a,*args)
+   return
  l,u,r,b=geom.bounds
  f=[k,str(id),mapping(geom)['coordinates'],*args]
  counts[k]+=1
@@ -79,7 +90,7 @@ def poly(k,id,g,t):
   if label and (k=='campus' or 'Гостин' in label or 'Контрактова площа'==label):
    pt=a.representative_point();labels.append([label,pt.x,pt.y,a.area])
   if k in ['house','water','feature','fountain']:houses.append(a)
-  detail=[t.get('building:material',''),t.get('start_date',''),t.get('shop','')] if k=='house' and a.centroid.y<-525 else []
+  detail=[t.get('building:material',''),t.get('start_date',''),t.get('shop','')] if k=='house' and (a.centroid.y<-525 or a.centroid.y>3150) else []
   emit(k,str(id)+'/'+str(j),a,label,t.get('building',''),t.get('building:levels',''),*detail)
 for i,m,t in rels:
  if t.get('restriction'):
@@ -96,9 +107,13 @@ for i,m,t in rels:
 for i,(ids,t) in ways.items():
  g=linegeom(ids)
  if g.is_empty or not g.intersects(area):continue
- if bands and (t.get('junction') in ['roundabout','circular'] or t.get('trolley_wire') or t.get('railway')=='tram' or t.get('highway') in ('turning_loop','turning_circle') or t.get('public_transport')=='platform' or t.get('electrified')=='contact_line'):
-  transit.append(['way',i,list(g.coords),{k:t[k] for k in ('name','railway','electrified','trolley_wire','highway','junction','oneway','public_transport') if k in t}])
+ buskeys=[k for k in t if k.startswith(('busway','lanes:bus','bus:lanes','psv:lanes','lanes:psv','trolley_wire'))]
+ if bands and (buskeys or t.get('junction') in ['roundabout','circular'] or t.get('trolley_wire') or t.get('railway')=='tram' or t.get('highway') in ('turning_loop','turning_circle') or t.get('public_transport')=='platform' or t.get('electrified')=='contact_line'):
+  transit.append(['way',i,list(g.coords),{k:t[k] for k in (*buskeys,'name','railway','electrified','trolley_wire','highway','junction','oneway','public_transport') if k in t}])
  k=typ(t)
+ if bands and i in (315589075,315589104):k='canopy'
+ if bands and i==436160459:k='park'
+ if bands and g.centroid.y>3150 and t.get('leisure')=='playground':k='play'
  if bands and i==1228847812:
   # Kyiv branch of the Dnipro, relation 66398. Close on the east edge of the extract only.
   shore=Polygon([*g.coords,(1350,-249),(1350,1158)])
@@ -140,6 +155,11 @@ for i,t in nt.items():
  if not area.covers(p):continue
  h=t.get('highway','');r=t.get('railway','')
  st=name(t)
+ if r=='subway_entrance' and bands:
+  if st=='Палац «Україна»':st='Палац Україна'
+  # Unnamed stairwell and lift nodes at the same concourses.
+  lifts={1874537513:9,5288814395:13,2860383893:14,8838223033:15,5288856022:17,5288856876:17}
+  if i in lifts:st=stationNames[lifts[i]]
  if not st and r=='subway_entrance' and bands:st={747746433:'Оболонь',5575923217:'Героїв Дніпра',5575923220:'Героїв Дніпра'}.get(i,'')
  k='metro' if r=='subway_entrance' and st in (stationNames if bands else stationNames[5:]) else 'stop' if r=='tram_stop' or h=='bus_stop' or t.get('public_transport')=='platform' else 'tree' if t.get('natural')=='tree' else 'bench' if t.get('amenity')=='bench' else 'lamp' if h=='street_lamp' else 'signal' if h=='traffic_signals' else 'cross' if h=='crossing' else None
  if t.get('entrance') not in [None,'no','emergency','exit','service'] and t.get('access')!='private':access.append(p)
@@ -190,6 +210,13 @@ if bands:
   (5046268323,7,'coffee',''),(9010630117,7,'coffee',''),(3052033862,7,'coffee',''),
   (741389846,7,'burger',''),(11952211052,7,'burger',''),(3052033859,7,'pharmacy',''),
   (11952212088,7,'pharmacy',''),(5926720193,7,'books',''),(4070091310,8,'books',''),
+  (13981460170,10,'home','Під’їзд · Палац Україна'),(835335191,10,'market',''),
+  (2022812752,11,'mall','Ocean Plaza'),(13094646055,17,'mall','Respublika Park'),
+  (9034988066,9,'coffee',''),(7812628975,11,'pharmacy',''),(1427389255,12,'terminal','Центральний автовокзал'),
+  (10393355275,12,'coffee',''),(14409458402,13,'market',''),(2931590574,13,'home','Під’їзд · Голосіїв'),
+  (7795307388,14,'pharmacy',''),(8274581346,15,'coffee',''),(13128185687,15,'expo','ВДНГ · Павільйон 1'),
+  (4239102431,15,'expo','ВДНГ · Павільйон 5'),(11165352994,15,'expo','ВДНГ · Павільйон 8'),
+  (2440252975,16,'market',''),(1752584326,17,'home','Під’їзд · Теремки'),(8556175872,17,'books',''),
   ]:
   if i not in nodes:continue
   p=nodes[i];q=landing(p)
@@ -218,14 +245,15 @@ if bands:
    [1297629722,1297629750,1297629630,2667011149]]])
  (out/'transit.json').write_text(compact(transit))
  # Tie navigation across overlapping strips to a shared accessible point.
- meta['gates']=[[landing((x,y-150)),landing((x,y+150))] for x,y in [(-1200,-6000),(-1200,-5000),(-1200,-4000),(-1200,-3000),(-1200,-2000),(-810,-1000),(857,1000),(505,2000)]]
- for j in range(-2,7):
-  lo=max(B[1],-1000*j-1650);hi=min(B[3],-1000*j+650 if j else B[3])
-  if j==0:hi=1650
-  if j==-1:lo,hi=350,2650
-  if j==-2:lo,hi=1350,B[3]
+ meta['gates']=[[landing((x,y-150)),landing((x,y+150))] for x,y in [(-1200,-6000),(-1200,-5000),(-1200,-4000),(-1200,-3000),(-1200,-2000),(-810,-1000),(857,1000),(505,2000),(90,3000),(180,4000),(397,5000),(650,6000),(110,7000),(-1680,8000),(-2440,9000),(-3350,10000),(-4360,11000)]]
+ for j in range(-11,7):
+  mid=-1000*j
+  lo=max(B[1],mid-(1650 if j>=0 else 650))
+  hi=min(B[3],mid+(650 if j>0 else 1650))
   y0,y1=grid((0,lo))[1],grid((0,hi))[1]
-  x0,x1=(grid((-662,0))[0],W) if j<0 else (0,W)
+  intersecting=[b for b in bands if b[3]>=lo and b[1]<=hi]
+  x0=max(0,min(grid(b)[0] for b in intersecting)-1)
+  x1=min(W,max(grid(b[2:])[0] for b in intersecting)+2)
   part=dict(w=x1-x0,h=y1-y0+1,top=B[1]+y0*2,left=B[0]+x0*2)
   part['mask']=[v for val,group in groupby(arr[y0:y1+1,x0:x1].tobytes()) for v in (val,len(list(group)))]
   keep=set()

@@ -50,7 +50,7 @@ for(const v of Podil.shops){
  player={x:0,y:bounds[1]-65};buildingAction()[1]();advanceTransition();assert.equal(zone,'street');assert(!blocked(player.x,player.y))
 }
 console.log('interiors OK',Podil.shops.length)
-for(let i=0;i<9;i++){
+for(let i=0;i<18;i++){
  loadAt(entrances[i]);daySeconds=43200;selected=null;goal=null
  for(let j=0;j<240;j++)update(.04)
  const t=performance.now();draw(.04);capture('north'+i)
@@ -62,9 +62,9 @@ for(let i=0;i<9;i++){
 for(const [x,y] of [[-1165,-4905],[-1157,-5399],[-1200,-4530],[-1140,-6320],[-1600,-2300]]){
  daySeconds=43200;enter('street',...KyivGeo.world([x,y]));draw(.03);capture('detail'+y)
 }
-for(const [from,to] of [[0,5],[5,0],[5,8],[8,5]]){
+for(const [from,to] of [[0,5],[5,0],[5,8],[8,5],[8,17],[17,8],[0,17],[17,0]]){
  let p=entrances[from]
- for(let j=0;j<9;j++){
+ for(let j=0;j<22;j++){
   loadAt(p)
   const [x,y]=KyivGeo.metres(...p),[u,v]=KyivGeo.metres(...entrances[to]),strip=Podil.strip(y)
   const end=strip===Podil.strip(v)?[u,v]:osmIndex.gates[v>y?6-strip:5-strip][v>y?1:0]

@@ -47,7 +47,7 @@ const geoTraffic=(()=>{
   let total=0,prev=null
   for(let n=0;n<65&&total<4600;n++){
    const [x,y]=nodes.get(edge.a),[u,v]=nodes.get(edge.b)
-   const shift=car?(edge.one?(Math.floor(lane*edge.lanes)-(edge.lanes-1)/2)*53.6:edge.lanes<2?0:26.8):0
+   const shift=car?(edge.one?(Math.floor(lane*edge.lanes)-(edge.lanes-1)/2)*53.6:edge.lanes<2?0:(.5+Math.floor(lane*Math.floor(edge.lanes/2)))*53.6):0
    const dx=-Math.sin(edge.angle)*shift,dy=Math.cos(edge.angle)*shift
    const dest=[u+dx,v+dy]
    if(!prev)points.push({x:x+dx,y:y+dy,s:0})
@@ -112,7 +112,7 @@ const geoTraffic=(()=>{
    if(car&&cross.has(q.id)&&walkers.some(w=>dist(w.x,w.y,q.x,q.y)<65)&&left>o.length/2)limit=Math.min(limit,left-o.length/2-24)
   }
   if(car)for(const other of [...motors,...walkers,player]){
-   if(other===o||other.level!=null&&other.level!==o.level)continue
+   if(other===o||other===player&&o.level<0||other.level!=null&&other.level!==o.level)continue
    const dx=other.x-o.x,dy=other.y-o.y
    const lead=dx*Math.cos(o.angle)+dy*Math.sin(o.angle)
    if(other.length&&Math.cos(o.angle-other.angle)<-.6)continue
@@ -126,7 +126,7 @@ const geoTraffic=(()=>{
   const q=at(o,s)
   if(obstructed(q,car&&o.length))return false
   const conflict=motors.some(a=>a!==o&&a.level===q.level&&dist(a.x,a.y,q.x,q.y)<160&&(car?carOverlap(q,o.length,a,3):nearBody(a,q.x,q.y)))
-  if(!conflict&&(!car||!walkers.some(w=>nearBody({...q,length:o.length},w.x,w.y)))&&(!car||!nearBody({...q,length:o.length},player.x,player.y))){
+  if(!conflict&&(!car||!walkers.some(w=>w.level===q.level&&nearBody({...q,length:o.length},w.x,w.y)))&&(!car||q.level<0||!nearBody({...q,length:o.length},player.x,player.y))){
    Object.assign(o,q);o.s=s
   }else o.speed=0
   o.blocked=o.speed<1?o.blocked+dt:0
@@ -138,10 +138,11 @@ const geoTraffic=(()=>{
  }
  function tick(dt){
   if(!nodes)return
-  const density=(player.y>35000?1.32:1)*(rush()?1.25:1)*(1-.68*darkness())
+  const greenArea=player.y>140000&&Podil.list.some(o=>o.kind==='park'&&o.contains(player.x,player.y))
+  const density=(player.y>140000?1:player.y>35000?1.32:1)*(rush()?1.25:1)*(1-.68*darkness())
   timer-=dt
   for(const car of [false,true]){
-   const pool=car?motors:walkers,cap=Math.ceil((car?settings44.traffic*5:settings44.people*10)*density)
+   const pool=car?motors:walkers,cap=Math.ceil((car?settings44.traffic*(greenArea?2:5):settings44.people*10)*density)
    for(let i=pool.length-1;i>=0;i--)if(i>=cap||!step(pool[i],dt,car))pool.splice(i,1)
    if(car&&timer<=0){
     // Background cars use elapsed time on their original directed routes.
@@ -162,7 +163,7 @@ const geoTraffic=(()=>{
  }
  function draw(debug){
   const seen=o=>Math.abs(cam.x-o.x)<width/camera.zoom/2+140&&Math.abs(cam.y-o.y)<height/camera.zoom/2+140
-  for(const a of motors)if(seen(a))vehicle(a)
+  for(const a of motors)if(seen(a)&&!(a.level<0))vehicle(a)
   for(const w of walkers)if(seen(w))person(w.x,w.y,colors[w.id%colors.length],0,w.speed?state.clock*9:0,false,Math.sign(Math.sin(w.angle))||1)
   if(debug&&nodes)for(const g of [roads,paths,rails])for(const [id,edges] of g){
    const [x,y]=nodes.get(id)

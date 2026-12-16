@@ -61,12 +61,9 @@ for(const [w,h] of [[390,740],[1000,620]]){
 }
 vm.runInContext(`
 enter('street',...entrances[8])
-const southPath=osmRoute(Podil.net,KyivGeo.metres(...entrances[8]),[72,3150])
-assert(southPath.length&&dist(...southPath.at(-1),3288,74700)<36)
+const southPath=osmRoute(Podil.net,KyivGeo.metres(...entrances[8]),osmIndex.gates[8][1])
+assert(southPath.length&&dist(...southPath.at(-1),...KyivGeo.world(osmIndex.gates[8][1]))<36)
 for(const [x,y] of southPath){player={x,y};streamCity();assert(!blocked(x,y))}
-for(const [x,y,u,v] of [[3288,74668,3288,75000],[3288,75000,2640,75000],[2640,75000,2640,79180]]){
- for(let i=0;i<=200;i++){player={x:x+(u-x)*i/200,y:y+(v-y)*i/200};streamCity();assert(!blocked(player.x,player.y),JSON.stringify(player))}
-}
 console.log('southern pedestrian connection OK')
 `,ctx)
 // Exercise the spatial mixer with instrumented AudioParams. This is not a listening test.

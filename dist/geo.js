@@ -20,17 +20,35 @@ const Podil=(()=>{
  if(central)firstExit.set(7,central)
  for(const [id,e] of firstExit)entrances[id]=e.at
  function nearest(y){
+  if(y>74700&&Number.isFinite(player.x)){
+   let closest=Infinity,result=8
+   for(const e of exits)if(e.station>=8){
+    const d=dist(player.x,y,...e.at)
+    if(d<closest){closest=d;result=e.station}
+   }
+   return result
+  }
   let id=5
-  for(let i=0;i<=8;i++)if(Math.abs(y-entrances[i][1])<Math.abs(y-entrances[id][1]))id=i
+  for(let i=0;i<18;i++)if(Math.abs(y-entrances[i][1])<Math.abs(y-entrances[id][1]))id=i
   return id
  }
  // Align the boundary with Math.floor(y / 250), including exact negative multiples.
- const strip=y=>y>=2000?-2:y>=1000?-1:clamp(Math.ceil(-y/1000)-1,0,6)
+ const strip=y=>y>=1000?-Math.floor(y/1000):clamp(Math.ceil(-y/1000)-1,0,6)
  const shops=(meta.shops||[]).map(([osm,id,kind,name,a,b,x,y],key)=>{
   const at=world([x,y]),pin=world([a,b])
   const color=kind==='mall'?(name.endsWith('Berry')?'#963769':'#985d16'):({market:'#265783',home:'#48665b',coffee:'#774432',pharmacy:'#14705d'})[kind]
-  const v={osm,id,name,kind,at,pin,x:at[0],y:at[1],door:at[1]-42,color,key:key<7?key:key>=13&&key<17?key-5:places.length,open:['pharmacy','home'].includes(kind)?0:kind==='mall'?10:7,close:['pharmacy','home'].includes(kind)?24:22,floors:['mall','home'].includes(kind)?3:1}
-  if(id>=6){
+  const v={osm,id,name,kind,at,pin,x:at[0],y:at[1],door:at[1]-42,color,key:key<7?key:key>=13&&key<17?key-5:key>=26&&key<30?key-14:places.length,open:['pharmacy','home'].includes(kind)?0:kind==='mall'?10:7,close:['pharmacy','home'].includes(kind)?24:22,floors:['mall','home'].includes(kind)?3:1}
+  if(id>=9){
+   if(v.key<16){
+    const original=places[v.key]
+    byRow.delete(original.row)
+    if(kind==='mall')Object.assign(v,{color:original.color,close:original.close,open:original.open})
+   }
+   if(kind==='terminal'||kind==='expo'){
+    v.color=kind==='terminal'?'#21556a':'#887046'
+    v.open=kind==='terminal'?0:9;v.close=kind==='terminal'?24:20
+   }
+  }else if(id>=6){
    if(kind==='mall')v.color=name.startsWith('Globus')?'#126478':'#794937'
    if(name.startsWith('Globus'))v.link=osm
    if(key<17)byRow.delete(places[v.key].row)
@@ -133,8 +151,7 @@ const Podil=(()=>{
   const id=selected??(station===lastStop?0:lastStop)
   if(goal===places[7])return [coffee,goal.name]
   if(goal?.at)return [goal.at,goal.name]
-  if(id<=8)return [entrances[id],names[id]]
-  return [[3288,south],names[id]]
+  return [entrances[id],names[id]]
  }
  function hint(){
   const [end,name]=target()
@@ -142,14 +159,15 @@ const Podil=(()=>{
   if(end[1]===south&&dist(player.x,player.y,...end)<38)return '↓  '+name
   if(!net)return 'Завантаження…'
   if(selected===null&&!goal){nav=null;return names[nearest(player.y)]+' · М2'}
+  if(goal?.way&&dist(player.x,player.y,...end)<68)return 'Ви на місці · '+name
   const start=metres(player.x,player.y),finish=metres(...end)
   const j=strip(start[1]),dest=strip(finish[1])
   let local=finish
   if(meta.gates&&Math.abs(start[1]-finish[1])>600&&dest!==j){
    local=dest>j?meta.gates[5-j][0]:meta.gates[6-j][1]
   }
-  if(!nav||nav.end!==end.toString()||dist(player.x,player.y,...(nav.path[0]||nav.start))>155){
-   nav={start:[player.x,player.y],end:end.toString(),path:osmRoute(net,start,local)}
+  if(!nav||nav.strip!==j||nav.end!==end.toString()||dist(player.x,player.y,...(nav.path[0]||nav.start))>155){
+   nav={strip:j,start:[player.x,player.y],end:end.toString(),path:osmRoute(net,start,local)}
   }
   while(nav.path.length>1&&dist(player.x,player.y,...nav.path[0])<27)nav.path.shift()
   const [x,y]=nav.path[0]||end
@@ -181,9 +199,6 @@ const Podil=(()=>{
   for(const o of seen)if(o.kind==='bazaar'&&o.name){
    const mx=(o.l+o.r)/2,my=(o.u+o.b)/2
    if(mx>l&&mx<r&&my>u&&my<b)plaque(mx,my,Math.max(164,o.name.length*9),o.name,'#713c30')
-  }
-  for(const [x,y,text] of [[3288,south-75,'Олімпійська   ↓']]){
-   if(x>l&&x<r&&y>u&&y<b)plaque(x+155,y,207,text,'#125976')
   }
   for(const x of [west,east-12])rect(x,north,12,south-north,ink)
   Arcade.markers(l,u,r,b)
@@ -233,6 +248,11 @@ const Podil=(()=>{
   for(const [name,a,z] of meta.labels){
    const [x,y]=world([a,z])
    if(x>l&&x<r&&y>u&&y<b)plaque(x,y,250,name.includes('Могилян')?'Києво-Могилянська академія':name,ink,'#ffecbb',14)
+  }
+  if(goal?.way&&goal.at[0]>l&&goal.at[0]<r&&goal.at[1]>u&&goal.at[1]<b){
+   const [x,y]=goal.at
+   ellipse(x,y,16,16,'#237896');ellipse(x,y,8,8,'#e1faff')
+   plaque(x,y-48,260,goal.name,'#185978')
   }
   if(active&&nav&&(selected!==null||goal)){
    for(let i=1;i<Math.min(16,nav.path.length);i++)ellipse(...nav.path[i],4,4,'#0d85c6')

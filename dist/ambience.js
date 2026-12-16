@@ -20,6 +20,9 @@ function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
  const water=gain(spray)
  source(noise,filter(water,2140,'bandpass'),true,1.12)
  source(noise,filter(gain(water,.6),720,'bandpass'),true,.92)
+ const grove=ctx.createStereoPanner()
+ grove.connect(street)
+ let birdsAt=0
  let footAt=0
  let next=0,horn=0,beat=0,note=0,was=false,check=0
  function effect(key){
@@ -35,9 +38,20 @@ function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
   was=outside||inside
   level(room.gain,inside?1:0,.23);level(street.gain,outside?1:inside?.055:0,.24)
   const kind=inside?venue.kind:''
-  level(voices.gain,inside?(kind==='home'?.008:.038):outside?Math.min(.051,walkers.length*.003):0,.29)
+  const southern=outside&&Podil.active&&player.y>74700
+  const park=southern&&Podil.list.some(o=>o.kind==='park'&&o.contains(player.x,player.y))
+  const avenue=southern&&!park&&Podil.list.some(o=>o.kind==='road'&&o.lanes>=3&&o.distance(player.x,player.y)<340)
+  const hub=southern&&dist(player.x,player.y,...KyivGeo.world([330,6610]))<2200
+  const crowd=hub?.085:park?.013:avenue?.063:southern?.026:.051
+  level(voices.gain,inside?({home:.008,terminal:.065,mall:.049,expo:.024}[kind]??.038):outside?Math.min(crowd,walkers.length*.004):0,.29)
+  if(park&&!paused&&darkness()<.58&&time>birdsAt){
+   level(grove.pan,Math.sin(time*1.6)*.82)
+   const f=1700+560*Math.random()
+   tone(f,.14,0,.044,f*1.52,grove);tone(f*1.34,.19,.16,.031,f*.91,grove)
+   birdsAt=time+2.7+Math.random()*3.8
+  }
   level(murmur.frequency,510+95*Math.sin(time*4))
-  level(wet.gain,kind==='passage'?.78:kind==='mall'?.61:kind==='home'?.41:kind==='coffee'?.09:.22)
+  level(wet.gain,kind==='passage'?.78:kind==='terminal'?.53:kind==='expo'?.68:kind==='mall'?.61:kind==='home'?.41:kind==='coffee'?.09:.22)
   level(stepper.gain,kind==='mall'?.45/(1+Math.pow(Math.hypot(Math.abs(player.x)-188,player.y+bounds[1]-66)/181,2)):0)
   if(paused)return
   const centre=outside&&Podil.active&&player.y>32000
@@ -63,13 +77,13 @@ function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
   }
   if(outside){
    const foliage=(Podil.active?Podil.list.filter(o=>o.kind==='tree'||o.kind==='park').map(o=>({type:'tree',x:o.l,y:o.u})):objects).filter(o=>o.type==='tree').reduce((d,o)=>Math.min(d,dist(player.x,player.y,o.x,o.y)),900)
-   level(trees.gain,(.13+.055*Math.sin(time*2))/(1+(foliage/327)**2))
+   level(trees.gain,park?.21:(.13+.055*Math.sin(time*2))/(1+(foliage/327)**2))
    const nearest=motors.map(a=>[a,dist(player.x,player.y,a.x,a.y)]).filter(p=>p[1]<890).sort((a,b)=>a[1]-b[1])
    cars.forEach(({pan,out,engine,tires},i)=>{
     const [a,d]=nearest[i]||[]
     if(!a){level(out.gain,0);return}
     const k=a.speed/155
-    level(out.gain,(.22+.42*k)/(1+(d/235)**2),.12)
+    level(out.gain,(park?.37:hub||avenue?1.14:southern?.79:1)*(.22+.42*k)/(1+(d/235)**2),.12)
     level(pan.pan,clamp((a.x-player.x)/363,-.95,.95));level(engine.frequency,47+12*a.kind+k*77)
     level(tires.gain,.04+k*.27)
     if(d<455&&time>horn&&a.blocked>2.7){

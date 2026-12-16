@@ -12,7 +12,7 @@ let night=0;const darkness=()=>night,travel=t=>[t,()=>{}],isOpen=()=>true,doorTr
 `)
 run(read('game').split('\n').slice(25,30).join('\n')+read('art').split('function room')[0])
 run(read('traffic').split('\n').slice(7).join('\n'))
-for(const f of ['street-art','osm/index','city-kit','obolon','osm-art','osm-traffic','geo','heart','arcade'])run(read(f))
+for(const f of ['street-art','osm/index','city-kit','obolon','osm-art','osm-traffic','geo','southern','heart','arcade'])run(read(f))
 run('function go([x,y]){Object.assign(player,{x,y});Object.assign(cam,player);Podil.update()} ;go(Podil.main.at)')
 run(read('osm/network'))
 for(const key of run('osmIndex.keys'))run(read('osm/'+key))

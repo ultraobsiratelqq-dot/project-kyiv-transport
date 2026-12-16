@@ -6,6 +6,7 @@ function resetGame(street,start=0){
 }
 $('reset').onclick=()=>resetGame(false)
 $('podilStart').onclick=()=>{resetGame(true,5);showToast('Контрактова площа · Поділ')}
+$('southStart').onclick=()=>{resetGame(true,15);showToast('Виставковий центр · М2')}
 $('heartStart').onclick=()=>{resetGame(true,7);showToast('Майдан Незалежності · М2')}
 $('streetStart').onclick=()=>resetGame(true)
 function interact(){
@@ -36,7 +37,7 @@ function update(dt,elapsed=dt){
  if(!x&&!y){walk=0;footTime=0;return}
  const prev={...player}
  const speed=((isDown('run')||running)?220:138)*dt/Math.hypot(x,y)
- const clear=(x,y)=>!blocked(x,y)&&(zone!=="street"||!motors.some(a=>nearBody(a,x,y)))
+ const clear=(x,y)=>!blocked(x,y)&&(zone!=="street"||!motors.some(a=>!(a.level<0)&&nearBody(a,x,y)))
  if(clear(player.x+x*speed,player.y))player.x+=x*speed
  if(clear(player.x,player.y+y*speed))player.y+=y*speed
  if(prev.x===player.x&&prev.y===player.y)return
@@ -69,7 +70,10 @@ let hudAt=-1,hudZone=null
 function draw(dt){
  if(zone!=="street")Podil.update()
  Podil.stats();soundscape.update()
- const z=camera.zoom=clamp(Math.min(width/1150,height/730),.78,1.75)*(Podil.active?1+(settings44.view-1)*clamp(Math.min(player.y-33000,Podil.south-player.y)/840,0,1):1)
+ const base=clamp(Math.min(width/1150,height/730),.78,1.75)
+ const factor=Podil.active?1+(settings44.view-1)*clamp((player.y-33000)/840,0,1):1
+ // Never expose the edge of the resident three-by-three tile window.
+ const z=camera.zoom=Podil.active?Math.max(base*factor,Math.max(width,height)/7400):base
  viewX=cam.x
  let y=player.y
  if(zone==='platform')y*=height/z>650?.44:.86

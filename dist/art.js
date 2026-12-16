@@ -14,6 +14,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
  const station=stationId
  const s=stations[station],[w,h]=size,plat=area==='platform',street=area==='street'
  if(street){
+  if(Podil.active){Podil.draw();return}
   streetBase()
   for(const o of items)if(Math.abs(o.y-cam.y)<height/camera.zoom/2+360&&Math.abs(o.x-cam.x)<width/camera.zoom/2+o.w/2+90){
    c.save();c.translate(o.x,o.y);if(!extraFixture(o,s))fixture(o,stations[o.id??station],area);c.restore()

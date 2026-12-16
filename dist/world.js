@@ -39,7 +39,7 @@ function enter(place,x,y){
  }
 }
 function blocked(x,y){
- if(zone==="street"&&Podil.inBand(y))return Podil.blocked(x,y)
+ if(zone==="street")return !Podil.inBand(y)||Podil.blocked(x,y)
  return (zone==="street"?x< -2650||x>7200||y< -400||y>cityEnd+385:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
 }
 function travel(label,place,x,y,duration=.32,target=station){

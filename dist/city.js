@@ -14,6 +14,7 @@ let loadedRow=-99
 function streetLayout(add){
  bounds=[7400,cityEnd+1000]
  loadedRow=rowId(player.y)
+ if(Podil.inBand(player.y))return
  for(const row of roads.keys())if(Math.abs(row-loadedRow)>3)roads.delete(row)
  for(let row=Math.max(0,loadedRow-3);row<=Math.min(lastRow,loadedRow+3);row++){
   if(row<=125)continue

@@ -152,7 +152,7 @@ const soundscape=(()=>{
   if(!urbanAudio&&(zone==='street'||insideCity()))urbanAudio=makeCityAudio(ctx,townBus,noise,source,filter,osc,gain,level,tone,burst)
   urbanAudio?.tick()
   const street=zone==='street',platform=zone==='platform',time=state.clock
-  const id=street?district(player.y):station
+  const id=street?(Podil.active?Podil.nearest(player.y):district(player.y)):station
   level(roomNoise.gain,street||ride||insideCity()?0:.058);level(bed.frequency,(street?[540,890,1640,360,600,1080,2250,740,490,1380,835,270,427,1930,715,1450,680,820]:[410,930,510,660,460,735,1000,345,572,705,355,855,542,634,380,708,459,889])[id%18]+34*Math.sin(time*(.51+id/16)))
   level(hiss.gain,street||ride||insideCity()?0:.013+.008*Math.sin(time*.7+id))
   level(wind.gain,street||ride||insideCity()?0:stations[station].ambience)
