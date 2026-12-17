@@ -17,7 +17,7 @@ class Reader(osmium.SimpleHandler):
  def way(self,w):ways[w.id]=([n.ref for n in w.nodes],dict(w.tags))
  def relation(self,r):
   if r.id in (3598362,3602959):metro.update(m.ref for m in r.members if m.type=="w" and not m.role)
-  if r.tags.get('type') in ['restriction','multipolygon']:rels.append((r.id,[(m.role,m.ref,m.type) for m in r.members],dict(r.tags)))
+  if r.tags.get('type') in ['restriction','multipolygon'] or r.tags.get('garden:type')=='botanical' and r.tags.get('type')=='boundary':rels.append((r.id,[(m.role,m.ref,m.type) for m in r.members],dict(r.tags)))
 src=Path(sys.argv[1])
 if src.suffix.lower() in ['.geojson','.json']:
  idx={}
@@ -63,8 +63,13 @@ if src.is_dir():
   extracts.append(box(*xy(l,t),*xy(r,b)))
  river=waterfront(ways,nodes)
  area=footprint(legacy,[metro],ways,nodes,unary_union(extracts),river,rels)
+ districts=[]
+ if 1302493986 in nodes:
+  from districts import station_districts
+  area,districts=station_districts(area,ways,nodes,rels,unary_union(extracts))
+ parts=sorted(getattr(area,'geoms',[area]),key=lambda p:-p.area)
  B,bands=network_extents(area)
- print('coverage',legacy.area,area.area,B,len(area.exterior.coords),flush=True)
+ print('coverage',legacy.area,area.area,B,len(parts),flush=True)
  prepare(area)
 stationNames=['Героїв Дніпра','Мінська','Оболонь','Почайна','Тараса Шевченка','Контрактова площа','Поштова площа','Майдан Незалежності','Площа Українських Героїв','Олімпійська','Палац Україна','Либідська','Деміївська','Голосіївська','Васильківська','Виставковий центр','Іподром','Теремки']
 transit=[]
@@ -156,7 +161,7 @@ for i,(ids,t) in ways.items():
  kind='rail' if rail else 'road' if road else 'path'
  crossing=t.get('footway')=='crossing'
  # A service driveway's destination note is not a street name.
- street='' if h=='service' and name(t).startswith('до ') else name(t)
+ street='' if h=='service' and (name(t).startswith('до ') or name(t)=='C2') else name(t)
  emit(kind,i,g,street,lanes,d,level,h,crossing)
  for a,b in zip(ids,ids[1:]):
   p,q=nodes[a],nodes[b]
@@ -201,10 +206,19 @@ if bands:
  from scipy.ndimage import label
  arr=np.array(im)
  legal=Image.new('L',(W,H))
- ImageDraw.Draw(legal).polygon([grid(p) for p in area.exterior.coords],1)
+ for part in parts:ImageDraw.Draw(legal).polygon([grid(p) for p in part.exterior.coords],1)
  arr[np.array(legal)==0]=0
  regions,_=label(arr)
- arr[regions!=np.bincount(regions.ravel())[1:].argmax()+1]=0
+ def keep_components(regions):
+  keep=[]
+  for part in parts:
+   x,y=grid(part.bounds);r,b=grid(part.bounds[2:])
+   # Label counts in each surface component. Boundaries are separated by an inaccessible gap.
+   z=regions[max(0,y):b+1,max(0,x):r+1]
+   if part==parts[0]:z=regions
+   keep.append(np.bincount(z.ravel())[1:].argmax()+1)
+  return keep
+ arr[~np.isin(regions,keep_components(regions))]=0
  im=Image.fromarray(arr)
 def free(p):
  x,y=grid(p)
@@ -252,7 +266,7 @@ if bands:
  def anchor(i):
   p=nodes[i]
   return [i,*p,*landing(p)]
- meta.update(bands=bands,outline=list(area.exterior.coords),area=area.area,previousArea=legacy.area,shops=shops,
+ meta.update(bands=bands,outline=list(parts[0].exterior.coords),islands=[list(z.exterior.coords) for z in parts[1:]],districtAreas=districts,redAccess=[anchor(i) for i in [1302493955,1302493986,255368753] if i in nodes],area=area.area,previousArea=legacy.area,shops=shops,
   closed=[anchor(i) for i in [4621837155,1485646305,3916013414,10312790277] if i in nodes],
   passages=[[anchor(i) for i in group if i in nodes] for group in [
    [13050105977,13063384075],
@@ -280,7 +294,7 @@ if bands:
   (out/(key+'.js')).write_text('Podil.receive('+compact(key)+','+compact(part)+')')
 if bands:
  from atlas import compile_city
- compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,sorted(metro))
+ compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,sorted(metro),keep_components)
 for (x,y),features in chunks.items():(out/f'{x}_{y}.js').write_text('Podil.receive('+compact(str(x)+'_'+str(y))+','+compact(features)+')',encoding='utf8')
 (out/'index.js').write_text('const osmIndex='+compact(meta),encoding='utf8')
 if not bands:(out/'network.js').write_text('Podil.receive("network",'+compact(net)+')',encoding='utf8')

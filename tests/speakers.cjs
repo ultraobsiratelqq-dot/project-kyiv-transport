@@ -28,13 +28,13 @@ for(let dir of [1,-1]){
  station=ride.s=dir===1?17:0;ride.t=4;ride.leg.kind='stop';tick(75);assert.equal(log.at(-1),dir===1?'end17':'last')
  tick(.05);const old=stops;assert(pa.announce('arr',station));assert(stops===old+1);assert(!pa.announce('arr',station));ride.t=11;tick(7);assert.equal(log.at(-1),'thanks')
 }
-for(const [s,dir,key] of [[18,1,'route21'],[21,-1,'route18']]){
+for(const [s,dir,key] of [[18,1,'route18'],[21,-1,'route21']]){
  ride={s,dir,t:6,leg:{kind:'stop'}};tick(8);assert.equal(log.at(-1),key)
  ride.s=dir>0?21:18;tick(8);assert.equal(log.at(-1),'redEnd')
 }
 for(const id of [7,18,19,20,21]){
  for(const key of ['arr','next']){
-  tick(8);assert(pa.announce(key,id,true));assert.equal(log.at(-1),key+id)
+  tick(8);assert(pa.announce(key,id,true));assert.equal(log.at(-1),key+(id>=18?39-id:id))
  }
 }
 console.log('PASS',log)

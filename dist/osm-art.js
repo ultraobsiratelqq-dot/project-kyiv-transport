@@ -266,6 +266,7 @@ function osmGround(all,l,u,r,b,q,night){
    if(Southern.building(o,q,night)){Southern.detail(o,night);continue}
    if(y>171000&&ObolonArt.building(o,q,night))continue
   }
+  if(k==='house'&&redBuilding(o,q,night))continue
   if(Heart.paint(o,q,night))continue
   if(k==='house'){
    const far=Math.max(o.r-x,o.b-y)*camera.zoom<75

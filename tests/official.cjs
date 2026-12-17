@@ -109,11 +109,11 @@ for(let i=0;i<10000;i++){const id=dispatchFleet(1,'M2',(i+.5)/10000)[0].id;count
 assert.deepEqual(counts,{2:3400,3:3300,4:3300});console.log('model distribution',counts)
 resetGame(true,7);step();CityMap.open();CityMap.render();photo('M2-Maidan');$('cityClose').onclick()
 for(const e of Podil.exits){
- enter('street',...e.at);assert(!blocked(...e.at));act(/Увійти/)
+ enter('street',...e.at);assert(!blocked(...e.at));if(e.outOnly){assert.match(interaction()[0],/Лише вихід/);continue}act(/Увійти/)
  assert.equal(station,e.station);moveTo(0,384);act(/Вийти/)
- assert.equal(zone,'street');assert.equal(player.x,e.at[0]);assert.equal(player.y,e.at[1])
+ assert.equal(zone,'street');const out=e.inOnly?Podil.exits.find(z=>z.outOnly):e;assert.equal(player.x,out.at[0]);assert.equal(player.y,out.at[1])
 }
-console.log('bidirectional portals',Podil.exits.length)
+console.log('checked doors including one-way pair',Podil.exits.length)
 daySeconds=43200
 for(const v of places){
  enter('street',v.x,v.door+42);act(/Увійти/);assert.equal(venue,v)

@@ -72,3 +72,31 @@ def network_extents(area):
  for t in range(limits[1],limits[3],100):
   bands.append(area.intersection(box(x-1,t,r+1,t+100)).bounds)
  return limits,bands
+
+def station_districts(base,ways,nodes,relations,available):
+ # Entrance-centred catchments. Complete roofs touching either boundary, including relation members.
+ from shapely.geometry import MultiPolygon
+ circles=[Point(nodes[i]).buffer(r,quad_segs=24) for i,r in [(1302493986,315),(255368753,310)]]
+ roofs=[]
+ for ids,t in ways.values():
+  if not t.get('building') or len(ids)<4 or ids[0]!=ids[-1]:continue
+  if not all(i in nodes for i in ids):continue
+  x,y=nodes[ids[0]]
+  if not (-2600<x<70 and 1700<y<3550):continue
+  geom=make_valid(Polygon([nodes[i] for i in ids]))
+  if geom.area:roofs.append(geom)
+ for _,members,t in relations:
+  if t.get('building'):
+   roofs.extend(polygonize([LineString([nodes[i] for i in ways[k][0]]) for role,k,kind in members if k in ways and role=='outer' and len(ways[k][0])>1]))
+ for i,p in enumerate(circles):
+  for _ in range(32):
+   extra=[z for z in roofs if p.intersects(z) and not p.covers(z)]
+   if not extra:break
+   p=Polygon(unary_union([p]+[z.buffer(1.5,quad_segs=2) for z in extra]).exterior)
+  assert available.covers(p),(p.bounds,p.difference(available).bounds)
+  circles[i]=p
+ result=unary_union([base,*circles])
+ parts=sorted(result.geoms,key=lambda z:-z.area)
+ assert len(parts)==2
+ merged=MultiPolygon([Polygon(z.exterior) for z in parts])
+ return merged,[round(z.area,2) for z in circles]

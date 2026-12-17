@@ -5,7 +5,7 @@ const Session=(()=>{
  const safeIndex=i=>Number.isInteger(i)&&!!stations[i]
  function snapshot(){
   const target=Journey.active?.target
-  return {version:1,line:lineOf(station).id,direction:ride?.dir,station,zone,at:seat||player,angle:Journey.facing,clock:state.clock,daySeconds,trips:state.trips,money,tickets,
+  return {version:1,order:1,line:lineOf(station).id,direction:ride?.dir,station,zone,at:seat||player,angle:Journey.facing,clock:state.clock,daySeconds,trips:state.trips,money,tickets,
    ride:ride?.id,car,venue:venue?.key,passage:venue?.k,floorNo,exit:Podil.lastId(),
    trains:trains.map(t=>[t.index,t.t,t.model.id]),selected,target,mode:Journey.active?.mode}
  }
@@ -44,11 +44,24 @@ const Session=(()=>{
   if(!s||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car','link'].includes(s.zone)||
     ![s.at?.x,s.at?.y,s.clock,s.daySeconds,s.money,s.tickets,s.trips].every(Number.isFinite)||
     s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![lines[0].fleet.length,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
+  if(!s.order&&s.trains.length===trains.length){
+   // 0.5.0 numbered the four platforms west to east. Rotate the train cycle half a period.
+   const reverse=i=>i>=18&&i<=21?39-i:i
+   s.station=reverse(s.station);s.selected=reverse(s.selected)
+   if(s.target?.station>=18)s.target.station=reverse(s.target.station)
+   const {start,end}=lines[1],size=end-start
+   for(const t of s.trains.slice(lines[0].fleet.length)){
+    if(t[0]<start||t[0]>=end)throw Error('legacy train')
+    t[0]=start+(t[0]-start+size/2)%size
+   }
+   if(s.zone==='car'&&s.station>=18)s.at.y*=-1
+   s.order=1
+  }
   if(s.zone==='street'&&!KyivGeo.contains(...KyivGeo.metres(s.at.x,s.at.y)))throw Error('bounds')
   const interior=s.passage==null?places[s.venue]:Arcade.groups[s.passage]
   if(s.zone==='inside'&&(!interior||!Number.isInteger(s.floorNo)||s.floorNo<1||s.floorNo>interior.floors))throw Error('venue')
   if(s.zone==='car'&&(!trains[s.ride]||!cars.includes(s.car)))throw Error('car')
-  if(s.zone==='link'&&![7,21].includes(s.station))throw Error('link')
+  if(s.zone==='link'&&![7,18].includes(s.station))throw Error('link')
   if(s.trains.length===lines[0].fleet.length){
    resetDispatch()
    s.trains.push(...lines[1].fleet.map(t=>[t.index,t.t,t.model.id]))

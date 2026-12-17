@@ -62,7 +62,7 @@ function reload(){
 assert.equal(stations.length,22)
 assert.equal(lines[0].fleet.length,31);assert.equal(lines[1].fleet.length,5)
 assert.equal(Podil.exits.filter(e=>e.station<18).length,110)
-assert.equal(Podil.exits.filter(e=>e.station>=18).length,9)
+assert.equal(Podil.exits.filter(e=>e.station>=18).length,12)
 assert.equal(cars.length,5)
 const counts={}
 for(let i=0;i<10000;i++){const id=dispatchFleet(1,'M1',(i+.5)/10000)[0].id;counts[id]=(counts[id]||0)+1}
@@ -83,7 +83,7 @@ function linkTo(to){
  const before=[money,tickets]
  follow(/Перехід/)
  assert.equal(zone,'link')
- const dir=to===21?1:-1
+ const dir=to===18?1:-1
  assert.equal(Math.sign(player.x),-dir)
  assert(blocked(155,0)&&blocked(-155,0))
  const path=Journey.indoorPath()
@@ -101,13 +101,13 @@ function linkTo(to){
  assert.deepEqual([money,tickets],before)
  console.log('walked link to',names[to],path.length)
 }
-resetGame(false,0);Journey.build(CityMap.stationsList[19],'metro');step()
-assert.equal(Journey.active.status,'ok');assert.equal(Journey.active.to,19)
+resetGame(false,0);Journey.build(CityMap.stationsList[20],'metro');step()
+assert.equal(Journey.active.status,'ok');assert.equal(Journey.active.to,20)
 console.log($('guideTime').textContent,$('guideText').textContent)
-board(1);rideTo(7);linkTo(21);board(-1);rideTo(19);step()
+board(1);rideTo(7);linkTo(18);board(1);rideTo(20);step()
 assert(Journey.active.arrived)
 Journey.build(CityMap.stationsList[0],'metro');step()
-board(1);rideTo(21);linkTo(7);board(-1);rideTo(0);step()
+board(-1);rideTo(18);linkTo(7);board(-1);rideTo(0);step()
 assert(Journey.active.arrived)
 resetGame(true,20);step();Journey.build(CityMap.stationsList[18],'metro');step()
 act(/Увійти/);follow(/Купити/);follow(/Прикласти/);follow(/Ескалатор/)
@@ -121,22 +121,19 @@ console.log('PASS legacy checkpoint and M1 payment')
 `)
 run(`
 $('redTrip').onclick();assert.equal(station,18);assert.equal(zone,'platform')
-assert.equal(CityMap.matches('метро Хрещатик')[0].station,21)
+assert.equal(CityMap.matches('метро Хрещатик')[0].station,18)
 assert.equal(CityMap.matches('вул. Хрещатик')[0].kind,'Вулиця')
 Journey.build(CityMap.stationsList[0],'metro')
 CityMap.open();CityMap.choose(CityMap.stationsList[18]);CityMap.render()
-assert($('mode').disabled);$('cityClose').onclick()
-for(const i of [7,21]){
+assert(!$('mode').disabled);$('cityClose').onclick()
+for(const i of [7,18]){
  resetGame(false,i)
  moveTo(Link.portal(i),-80);act(/Сходи/)
  assert.equal(zone,'link')
  moveTo(-Link.side(i)*1110,-74);act(/На платформу/)
- assert.equal(station,i===7?21:7)
+ assert.equal(station,i===7?18:7)
 }
-for(const i of [18,19]){
- resetGame(false,i);enter('hall',0,381);act(/зачинено/);assert.equal(zone,'hall')
-}
-assert.equal(interchanges[20].open,undefined)
+assert.equal(interchanges[19].open,undefined)
 assert.equal(interchanges[8].open,undefined)
-console.log('PASS M1 launch, map and stairs, closed exits and M3')
+console.log('PASS M1 launch, map and stairs, open exits and closed M3')
 `)

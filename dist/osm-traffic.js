@@ -96,7 +96,7 @@ const geoTraffic=(()=>{
   if(!choice)return
   const path=route(choice,car)
   if(path.at(-1).s<(car?440:95))return
-  const id=Math.floor(Math.random()*100),kind=id%6
+  const id=Math.floor(Math.random()*100),kind=car&&KyivGeo.component(KyivGeo.metres(player.x,player.y))&&id%3===0?2:id%6
   const o=Object.assign(free.pop()||{},{path,s:0,id,kind,geo:true,paint:kind===2?'#ffbf2c':paints[id%7],blocked:0,length:[70,76,73,91,105,90][kind],speed:0,max:car?116+id%62:41+id%29})
   Object.assign(o,at(o,0))
   if(pool.some(a=>dist(a.x,a.y,o.x,o.y)<(car?159:27))||obstructed(o,car&&o.length))return recycle(o)
@@ -173,7 +173,14 @@ const geoTraffic=(()=>{
  function draw(debug){
   const seen=o=>Math.abs(cam.x-o.x)<width/camera.zoom/2+140&&Math.abs(cam.y-o.y)<height/camera.zoom/2+140
   for(const a of motors)if(seen(a)&&!(a.level<0))vehicle(a)
-  for(const w of walkers)if(seen(w))person(w.x,w.y,colors[w.id%colors.length],0,w.speed?state.clock*9:0,false,Math.sign(Math.sin(w.angle))||1)
+  for(const w of walkers)if(seen(w)){
+   if(w.id%3===0&&w.x<-21000&&w.y>60900&&w.y<73500){
+    line(w.x+6,w.y,w.x+14,w.y+4,ink,2)
+    rr(w.x+11,w.y+3,10,13,2,w.id%2?'#a34c29':'#334462',ink,1)
+    rect(w.x+12,w.y+8,8,1,gold)
+   }
+   person(w.x,w.y,colors[w.id%colors.length],0,w.speed?state.clock*9:0,false,Math.sign(Math.sin(w.angle))||1)
+  }
   if(debug&&nodes)for(const g of [roads,paths,rails])for(const [id,edges] of g){
    const [x,y]=nodes.get(id)
    if(dist(x,y,player.x,player.y)<1100)ellipse(x,y,edges.length>2?7:4,4,g===roads?'cyan':g===paths?'#fb75d2':'gold')

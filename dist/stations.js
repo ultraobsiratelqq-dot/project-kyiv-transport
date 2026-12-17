@@ -24,19 +24,25 @@ const stations=[
 }))
 const lastStop=stations.length-1
 // Stable station IDs. First 18 remain compatible with the M2 checkpoints.
-for(const [name,meters,style,floor,stone,trim,light,street,pitch,ll] of [
- ['Вокзальна',1080,'medallion','#ab9282','#ecd6ad','#7e352e','255,206,140','Вокзальна площа',320,[30.489635,50.441217]],
- ['Університет',910,'bust','#ac8670','#ab513d','#662f2d','255,224,181','бульв. Тараса Шевченка',392,[30.503871,50.442834]],
- ['Театральна',780,'curtain','#998e8a','#802e34','#451f29','255,195,162','вул. Богдана Хмельницького',340,[30.515876,50.44474]],
- ['Хрещатик',0,'ceramic','#d4c2aa','#faf0cb','#8b4321','255,245,206','вул. Хрещатик',352,[30.524961,50.447256]]
-])stations.push({id:stations.length,name,meters,style,floor,stone,trim,light,street,pitch,ll,xy:[0,0],load:.81,dwell:26,ambience:.56,tracks:[1,-1],platformY:325})
-const lines=[{id:'M2',first:0,last:lastStop,color:'#075eb8'},{id:'M1',first:18,last:21,color:'#c72b38'}]
+const redScheme='Лісова|Чернігівська|Дарниця|Лівобережна|Гідропарк|Дніпро|Арсенальна|Хрещатик|Театральна|Університет|Вокзальна|Політехнічний інститут|Шулявська|Берестейська|Нивки|Святошин|Житомирська|Академмістечко'.split('|').map((name,i)=>({name,number:i+1,open:i>=7&&i<=10}))
+const redDetails=[
+ ['Вокзальна',0,'medallion','#aca9a3','#ede7d3','#715c47','255,206,140','Вокзальна площа',320,[30.489635,50.441217]],
+ ['Університет',1080,'bust','#ac8670','#ab513d','#662f2d','255,224,181','бульв. Тараса Шевченка',392,[30.503871,50.442834]],
+ ['Театральна',910,'curtain','#908a86','#793f37','#392521','255,195,162','вул. Богдана Хмельницького',340,[30.515876,50.44474]],
+ ['Хрещатик',780,'ceramic','#b7aba1','#f4e3bf','#8b4321','255,245,206','вул. Хрещатик',352,[30.524961,50.447256]]
+]
+for(const node of redScheme.filter(n=>n.open)){
+ const [name,meters,style,floor,stone,trim,light,street,pitch,ll]=redDetails.find(a=>a[0]===node.name)
+ node.id=stations.length
+ stations.push({id:node.id,number:node.number,name,meters,style,floor,stone,trim,light,street,pitch,ll,xy:[0,0],load:.81,dwell:26,ambience:.56,tracks:[1,-1],platformY:325})
+}
+const lines=[{id:'M2',first:0,last:lastStop,color:'#075eb8'},{id:'M1',first:18,last:stations.length-1,color:'#c72b38'}]
 const lineOf=i=>i>lastStop?lines[1]:lines[0]
 const endOf=(i,d)=>d>0?lineOf(i).last:lineOf(i).first
-const junction=i=>i>lastStop?21:7
+const junction=i=>i>lastStop?18:7
 const nextGoal=(i,j)=>lineOf(i)===lineOf(j)?j:junction(i)
-const surfaceOpen=i=>i!==18&&i!==19
-const interchanges={20:{line:'М3',to:'Золоті ворота',color:'#167550'},21:{open:true,line:'М2',to:'Майдан Незалежності',color:'#075eb8'},7:{open:true,line:'М1',to:'Хрещатик',color:'#bc3542'},8:{line:'М3',to:'Палац спорту',color:'#167550'}}
+const surfaceOpen=i=>i==null||!!stations[i]
+const interchanges={19:{line:'М3',to:'Золоті ворота',color:'#167550'},18:{open:true,line:'М2',to:'Майдан Незалежності',color:'#075eb8'},7:{open:true,line:'М1',to:'Хрещатик',color:'#bc3542'},8:{line:'М3',to:'Палац спорту',color:'#167550'}}
 const names=stations.map(s=>s.name)
 function platformLayout(id){
  const list=[],s=stations[id]

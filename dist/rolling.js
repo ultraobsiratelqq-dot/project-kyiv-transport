@@ -99,12 +99,20 @@ function lineMap(t){
  const paper=[2,4].includes(t.model.id)
  rr(-229,-203,458,90,10,paper?'#f0eada':'#102633','#638094',2)
  center(t.line.id+' · Тип №'+t.model.id+' · Вагон '+(cars.indexOf(car)+1)+'   •   '+target,0,-188,13,paper?'#123e64':'#ffdc8c')
- line(-197,-159,197,-159,t.line.color,5)
+ const red=t.line.id==='M1'
+ line(-197,-159,197,-159,red?'#81888b':t.line.color,5)
+ if(red){
+  line(-197+394*7/17,-159,-197+394*10/17,-159,t.line.color,5)
+  for(const n of redScheme)if(!n.open){
+   const x=-197+394*(n.number-1)/17
+   ellipse(x,-159,4,4,'#959a9c');center(n.number,x,-136,12,'#858789')
+  }
+ }
  names.forEach((name,i)=>{
   if(lineOf(i)!==t.line)return
-  const x=-197+394*(i-t.line.first)/(t.line.last-t.line.first)
+  const x=-197+394*(red?stations[i].number-1:i)/17
   ellipse(x,-159,6,6,t.s===i?'#82ffcb':nextStop===i?gold:paper?'#446076':'white')
   if(interchanges[i]){rect(x-6,-176,12,4,interchanges[i].color);line(x-5,-171,x+5,-177,paper?ink:'white',1.5)}
-  center(i+1-t.line.first,x,-136,13,paper?ink:"white")
+  center(stations[i].number||i+1,x,-136,13,paper?ink:"white")
  })
 }

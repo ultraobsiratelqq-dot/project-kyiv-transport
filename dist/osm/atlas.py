@@ -8,7 +8,7 @@ from shapely import STRtree,make_valid
 from shapely.geometry import Polygon,LineString,Point
 from scipy.ndimage import label
 
-def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro):
+def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,keep_components):
  def compact(a):return json.dumps(a,ensure_ascii=False,separators=(',',':'))
  rows={(a[0],a[1]):a for v in chunks.values() for a in v}
  # Subtract overlapping parts from the larger roof. Physical union stays unchanged.
@@ -127,7 +127,7 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro)
  cost[np.asarray(inside)==0]=0
  regions,_=label(cost)
  print('components',sorted(np.bincount(regions.ravel())[1:],reverse=True)[:6],flush=True)
- cost[regions!=np.bincount(regions.ravel())[1:].argmax()+1]=0
+ cost[~np.isin(regions,keep_components(regions))]=0
  del regions
  def snap(x,y):
   i,j=grid((x,y));z=cost[max(0,j-65):j+66,max(0,i-65):i+66]
@@ -135,6 +135,10 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro)
   if not len(xx):return
   k=np.argmin((xx+max(0,i-65)-i)**2+(yy+max(0,j-65)-j)**2+z[yy,xx]*.4)
   return [left+2*(int(xx[k])+max(0,i-65)),top+2*(int(yy[k])+max(0,j-65))]
+ for e in meta.get('redAccess',[]):
+  access=snap(*e[1:3])
+  assert access and math.dist(access,e[1:3])<60,e
+  e[3:]=access
  search=[]
  for title,(_,kind,x,y) in candidates.items():
   at=snap(x,y)
@@ -147,6 +151,8 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro)
   '173607149':'Головпоштамт','173607150':'Телерадіоцентр','171599273':'Монумент Незалежності',
   '27830362':'Український дім','62805181':'Готель «Дніпро»','30643028':'Готель «Україна»',
   '27830597':'Київська міська державна адміністрація','114572891':'Пасаж',
+  '182584465':'Центральний залізничний вокзал Київ-Пасажирський','43383147':'Володимирський собор',
+  '27830097':'Національна опера України','30601076':'Театр імені Лесі Українки',
   '27818316':'Київський річковий вокзал','260794544':'Будинок профспілок'
  }.items():
   a=rows.get(('house',key+'/0')) or rows.get(('feature',key+'/0'))

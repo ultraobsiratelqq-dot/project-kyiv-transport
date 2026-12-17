@@ -6,7 +6,7 @@ const Journey=(()=>{
  const stops=[...KyivAtlas.centers,...stations.slice(18).map(s=>KyivGeo.metres(...KyivGeo.project(...s.ll)))]
  const passages=Arcade.groups.map(g=>g.doors.map(at))
  const nearest=(list,p)=>list.reduce((best,e)=>gap(at(e),p)<gap(at(best),p)?e:best)
- const exit=(i,p)=>nearest(Podil.exits.filter(e=>e.station===i),p)
+ const exit=(i,p,out=false)=>nearest(Podil.exits.filter(e=>e.station===i&&!(out?e.inOnly:e.outOnly)),p)
  const byPoint=p=>nearest(Podil.exits,p)
  let worker,serial=0,active=null,facing=-Math.PI/2,lastTick=-1,lastZone='',planError=''
  function railPath(a,b){
@@ -20,7 +20,7 @@ const Journey=(()=>{
   return a<b?segments:segments.reverse()
  }
  function location(){
-  if(zone==='link')return stops[7].map((x,i)=>lerp(x,stops[21][i],clamp((player.x+1110)/2220,0,1)))
+  if(zone==='link')return stops[7].map((x,i)=>lerp(x,stops[18][i],clamp((player.x+1110)/2220,0,1)))
   if(zone==='street')return pos()
   if(insideCity()){
    if(venue.kind!=='passage')return KyivGeo.metres(venue.x,venue.door+42)
@@ -50,11 +50,12 @@ const Journey=(()=>{
   const endStation=target.station??byPoint(dest).station
   const aboard=zone==='car'||zone==='hall'||zone==='platform'||zone==='link'
   if((aboard&&!surfaceOpen(station))||!surfaceOpen(endStation)||zone==='link')mode='metro'
+  if(KyivGeo.component(aboard?stops[station]:p)!==KyivGeo.component(dest))mode='metro'
   const platform=mode==='metro'&&['М1','М2'].includes(target.kind)
   const rail=mode==='metro'&&(platform||startStation!==endStation||zone==='link')
   const onRail=rail&&aboard
   const entry=surfaceOpen(startStation)?exit(startStation,p):null
-  const out=surfaceOpen(endStation)?exit(endStation,dest):null
+  const out=surfaceOpen(endStation)?exit(endStation,dest,true):null
   const start=aboard&&!onRail?KyivGeo.metres(...Podil.exitFor(station)):p
   const pairs=rail?[onRail?null:[start,at(entry)],platform?null:[at(out),dest]]:[[start,dest]]
   const request={serial:++serial,origin:osmIndex.bounds,pairs:pairs.filter(Boolean),portals:passages}

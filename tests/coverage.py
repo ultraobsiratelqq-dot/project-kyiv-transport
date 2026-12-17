@@ -14,7 +14,7 @@ def load(p):
 path=Path(sys.argv[1] if len(sys.argv)>1 else 'dist/osm')
 m,rows=load(path)
 atlas=json.loads((path/'atlas.js').read_text().split('=',1)[1])
-area=Polygon(m['outline'])
+area=unary_union([Polygon(r) for r in [m['outline'],*m.get('islands',[])]])
 assert area.is_valid and abs(m['area']-area.area)<.01
 prepare(area)
 print('surface',area.area,'chunks',len(m['keys']),'objects',len(rows),collections.Counter(k for k,i in rows))
@@ -24,7 +24,7 @@ print('station edge metres',*[round(Point(p).distance(area.boundary)) for p in a
 assert all(Point(p).distance(area.boundary)>(300 if i==6 else 500) and area.covers(Point(p)) for i,p in enumerate(atlas['centers']))
 if len(sys.argv)>2:
  prev,old=load(Path(sys.argv[2]))
- legacy=unary_union([box(*b) for b in prev['bands']])
+ legacy=Polygon(prev['outline']) if 'outline' in prev else unary_union([box(*b) for b in prev['bands']])
  assert legacy.difference(area).area<.01
  print('old',legacy.area,len(old),'added',len(rows.keys()-old.keys()),'retired',collections.Counter(k for k,i in old.keys()-rows.keys()))
  print('area increase',round(100*(area.area/legacy.area-1),2))

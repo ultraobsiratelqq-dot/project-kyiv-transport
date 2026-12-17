@@ -1,16 +1,26 @@
 let selected=null,positionM2=0
 const mapPanel=$('mapPanel')
+function futureStops(first,last){
+ for(const n of redScheme.slice(first,last)){
+  const b=document.createElement('button')
+  b.disabled=true;b.className='redStation';b.style.opacity='.54'
+  b.innerHTML='<b>'+String(n.number).padStart(2,'0')+'</b><span>'+n.name+'<small>Незабаром</small></span><em></em>'
+  $('mapList').append(b)
+ }
+}
 const mapNodes=stations.map((s,i)=>{
  const b=document.createElement('button')
- b.innerHTML='<b>'+String(i+1-lineOf(i).first).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+(interchanges[i].open?'':' — зачинено'):'')+'</small></span><em></em>'
+ b.innerHTML='<b>'+String(s.number||i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+(interchanges[i].open?'':' — зачинено'):'')+'</small></span><em></em>'
  b.classList.toggle('redStation',i>=18)
  if(i===18||i===0){
   const head=document.createElement('h3')
-  head.textContent=i?'М1 · Тимчасова ділянка':'М2 · Синя лінія'
+  head.textContent=i?'М1 · 4 з 18 станцій':'М2 · Синя лінія'
   head.style.color=i?'#ff8b89':'#7fcaff';$('mapList').append(head)
+  if(i)futureStops(0,s.number-1)
  }
  b.onclick=()=>{Journey.cancel();selected=i;Journey.build(CityMap.stationsList[i],zone==='street'&&i<18?'walk':'metro');hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}
  $('mapList').append(b)
+ if(i===lines[1].last)futureStops(s.number,redScheme.length)
  return b
 })
 function showMap(){
@@ -38,8 +48,9 @@ for(let i=1;i<lastStop;i++){
  const dot=document.createElement('i');dot.className='nodeM2 blueNode';dot.style.left=100*i/lastStop+'%'
  document.querySelector('.route-line').append(dot)
 }
-for(const x of [1,2]){
- const dot=document.createElement('i');dot.className='nodeM2 redNode';dot.style.left=100*x/3+'%'
+for(const [x,n] of redScheme.entries()){
+ const dot=document.createElement('i');dot.className='nodeM2 redNode';dot.style.left=100*x/17+'%'
+ if(!n.open){dot.style.background='#6d717b';dot.style.borderColor='#515763';dot.title=n.name+' · Незабаром'}
  document.querySelector('.route-line').append(dot)
 }
 function routeAdvice(){

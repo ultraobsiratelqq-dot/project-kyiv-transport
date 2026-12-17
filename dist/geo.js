@@ -6,7 +6,7 @@ const KyivGeo=(()=>{
  function inverse(x,y){const [u,v]=metres(x,y);return [lng+u/kx,lat-v/ky]}
  // Both canvases and the save validator share the importer's playable outline.
  const limit=new Path2D(),boundary=new Path2D(),edges=new Map(),borderCells=new Set()
- const rings=osmIndex.outline?[osmIndex.outline]:(osmIndex.bands||[osmIndex.bounds]).map(([l,t,r,b])=>[[l,t],[r,t],[r,b],[l,b],[l,t]])
+ const rings=osmIndex.outline?[osmIndex.outline,...(osmIndex.islands||[])]:(osmIndex.bands||[osmIndex.bounds]).map(([l,t,r,b])=>[[l,t],[r,t],[r,b],[l,b],[l,t]])
  for(const ring of rings){
   limit.moveTo(...ring[0]);boundary.moveTo(...world(ring[0]))
   for(let i=1;i<ring.length;i++){
@@ -41,7 +41,17 @@ const KyivGeo=(()=>{
   if(!borderCells.has(cell)&&interior.size<12000)interior.set(cell,inside)
   return inside
  }
- return {scale,world,metres,project,inverse,contains,touches,limit,boundary}
+ function component([x,y]){
+  return rings.slice(1).findIndex(ring=>{
+   let hit=false
+   for(let i=1;i<ring.length;i++){
+    const [a,b]=ring[i-1],[u,v]=ring[i]
+    if((b>y)!==(v>y)&&x<a+(y-b)*(u-a)/(v-b))hit=!hit
+   }
+   return hit
+  })+1
+ }
+ return {component,scale,world,metres,project,inverse,contains,touches,limit,boundary}
 })()
 const Podil=(()=>{
  const {scale:S,world,metres,inverse}=KyivGeo,meta=osmIndex
@@ -49,12 +59,13 @@ const Podil=(()=>{
  const inBand=y=>y>=north&&y<south
  const exits=meta.exits.map(([id,x,y,u,v,station=5])=>({id,station,at:world([u,v]),pin:world([x,y])}))
  // Existing OSM entrance nodes and nearest cleared 2 m grid landings.
- for(const [id,x,y,u,v] of meta.closed)exits.push({id,station:21,at:world([u,v]),pin:world([x,y])})
+ for(const [id,x,y,u,v] of meta.closed)exits.push({id,station:18,at:world([u,v]),pin:world([x,y])})
  for(const [id,x,y,u,v] of [[1297629651,177.67,2268.95,178,2270],[1297629664,240.66,2284.36,242,2284],[1297629744,235.44,2306.49,236,2306],[2705686410,206.35,2299.11,206,2300],[4087901981,171.64,2290.39,172,2290]])
-  exits.push({id,station:20,at:world([u,v]),pin:world([x,y])})
+  exits.push({id,station:19,at:world([u,v]),pin:world([x,y])})
+ for(const [id,x,y,u,v] of meta.redAccess)exits.push({id,outOnly:id===1302493955,inOnly:id===1302493986,station:id===255368753?20:21,at:world([u,v]),pin:world([x,y])})
  const main=exits.find(e=>e.id===1175709114)||exits[0],coffee=world(meta.cafe.slice(2))
  const firstExit=new Map()
- for(const e of exits)if(!firstExit.has(e.station))firstExit.set(e.station,e)
+ for(const e of exits)if(!e.outOnly&&!firstExit.has(e.station))firstExit.set(e.station,e)
  firstExit.set(5,main)
  const central=exits.find(e=>e.id===4898192058)
  if(central)firstExit.set(7,central)
@@ -171,6 +182,7 @@ const Podil=(()=>{
  }
  function action(){
   for(const e of exits)if(dist(player.x,player.y,...e.at)<62){
+   if(e.outOnly)return ['Лише вихід · Вхід поруч',()=>showToast('Вхід до метро за 17 м на північний схід')]
    const [label,fn]=travel('Увійти · '+names[e.station],'hall',0,345,.32,e.station)
    return [label,()=>{lastExit=e;fn()}]
   }
@@ -274,6 +286,7 @@ const Podil=(()=>{
    }
    rect(x-26,y-14,50,28,'#465461')
    for(let i=-4;i<=4;i++)rect(x+i*5,y-14,3,28,'hsl(205 8% '+(51+i*6)+'%)')
+   if(e.outOnly||e.inOnly)plaque(x,y+30,78,e.outOnly?'Вихід':'Вхід',ink,ivoryRed,13)
    if(e.station===0){
     rr(x-41,y-28,82,16,5,'#973e33','#e0c3a2',2)
     for(let j=-35;j<=35;j+=10)rect(x+j,y-26,3,12,'#c87352')
@@ -323,7 +336,7 @@ const Podil=(()=>{
  }
  $('devGeo').onchange=e=>debug=e.target.checked
  addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();$('devGeo').checked=debug=!debug}})
- return {lastId:()=>lastExit.id,restoreExit:id=>{lastExit=exits.find(e=>e.id===id)||main},currentStreet,nearest,shops,strip,exitFor:id=>lastExit.station===id?lastExit.at:entrances[id],north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
+ return {lastId:()=>lastExit.id,restoreExit:id=>{lastExit=exits.find(e=>e.id===id)||main},currentStreet,nearest,shops,strip,exitFor:id=>id===21?exits.find(e=>e.outOnly).at:lastExit.station===id?lastExit.at:entrances[id],north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
  get active(){return active},get net(){return net},get list(){return visible},get exit(){return lastExit.at},get live(){return cache.size},get ready(){if(dirty)rebuild();return net&&[...current].every(k=>cache.has(k))}}
 })()
 

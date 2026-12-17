@@ -65,7 +65,8 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
   return true
  }
  function announce(key,id,preview=false){
-  const name=key+id
+  // The recorded clips retain the 0.5.0 station identifiers.
+  const name=key+((key==='arr'||key==='next')&&id>=18?39-id:id)
   if(active?.priority!==0&&!preview&&key==='arr'&&active?.point?.[0]==='escalator'&&!ride&&id<18&&id!==7)return false
   return play(name,preview?5:key==='warn'?4:key==='next'?3:2,null,preview)
  }
@@ -91,9 +92,9 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
     if(terminal(t.s,t.dir)){
      if(!finish&&t.t>3.7&&t.t<14&&play(t.s>=18?'redEnd':t.s===17?'end17':'last'))finish=1
      if(finish===1&&t.s<18&&t.t>10&&t.t<17&&play('thanks'))finish=2
-    }else if(!announced&&t.t>4&&t.t<13)announced=play('route'+(t.s>=18?(t.dir>0?21:18):(t.dir>0?lastStop:0)))
+    }else if(!announced&&t.t>4&&t.t<13)announced=play('route'+(t.s>=18?(t.dir>0?18:21):(t.dir>0?lastStop:0)))
    }else{
-    if(!announced&&t.t>6)announced=play('route'+(t.s>=18?(t.dir>0?21:18):(t.dir>0?lastStop:0)))
+    if(!announced&&t.t>6)announced=play('route'+(t.s>=18?(t.dir>0?18:21):(t.dir>0?lastStop:0)))
     if(!reminded&&t.t>22&&t.t<52)reminded=play('lean')
    }
    return
