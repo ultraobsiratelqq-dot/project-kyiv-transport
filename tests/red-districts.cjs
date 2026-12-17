@@ -21,7 +21,7 @@ function follow(re){
  step();act(re)
 }
 assert.equal(redScheme.map(n=>n.name).join('|'),'Лісова|Чернігівська|Дарниця|Лівобережна|Гідропарк|Дніпро|Арсенальна|Хрещатик|Театральна|Університет|Вокзальна|Політехнічний інститут|Шулявська|Берестейська|Нивки|Святошин|Житомирська|Академмістечко')
-assert.equal(redScheme.filter(n=>!n.open).length,11)
+assert.equal(redScheme.filter(n=>!n.open).length,7)
 for(const n of redScheme)assert.equal(names.includes(n.name),n.open)
 size()
 settings44.rate=1
@@ -43,8 +43,8 @@ function walkPath(a,b){
  step()
  return Math.round(meters)
 }
-for(let i=18;i<=24;i++){
- const key=['27830597','30601076','43383147','182584465','r189398','150632557','park'][i-18]
+for(let i=18;i<=28;i++){
+ const key=['27830597','30601076','43383147','182584465','r189398','150632557','park','1363146133','n9688798834','151583167','690517555'][i-18]
  const sight=i===24?CityMap.matches('Парк «Нивки»').filter(t=>t.kind==='Парк').map(t=>[t.name,...t.point])[0]:KyivAtlas.sights.find(v=>v[3]===key)
  assert(sight,key)
  const dest=sight.slice(1,3)
@@ -72,5 +72,5 @@ assert($('startRoute').disabled)
 CityMap.choose(CityMap.stationsList[20])
 assert(!$('startRoute').disabled&&$('mode').disabled)
 assert(!KyivGeo.contains(-1350,2650))
-console.log('PASS isolated surface, seven districts')
+console.log('PASS isolated surface, eleven districts')
 `)

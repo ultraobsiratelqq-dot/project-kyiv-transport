@@ -64,7 +64,10 @@ const Podil=(()=>{
   exits.push({id,station:19,at:world([u,v]),pin:world([x,y])})
  const doors=new Map([[255368753,20],[1302493955,21],[1302493986,21],[7625853987,22],[7625853988,22],[3080215266,23],[3109221972,23],[1328523810,24],[1798189702,24],[1798189704,24],[2028869476,24]])
  for(const [id,x,y,u,v] of meta.redAccess){
-  exits.push({id,outOnly:[1302493955,7625853988,3109221972].includes(id),inOnly:[1302493986,7625853987,3080215266].includes(id),station:doors.get(id),at:world([u,v]),pin:world([x,y])})
+  exits.push({id,outOnly:[1302493955,7625853988,3109221972].includes(id),inOnly:[1302493986,7625853987,3080215266].includes(id),station:doors.get(id)??meta.redDoors[id],at:world([u,v]),pin:world([x,y])})
+ }
+ for(let i=25;i<stations.length;i++){
+  exits.filter(e=>e.station===i).sort((a,b)=>a.at[0]-b.at[0]||a.at[1]-b.at[1]).forEach((e,j)=>e.number=j+1)
  }
  const outbound=new Map(exits.filter(e=>e.outOnly).map(e=>[e.station,e.at]))
  const main=exits.find(e=>e.id===1175709114)||exits[0],coffee=world(meta.cafe.slice(2))
@@ -310,6 +313,19 @@ const Podil=(()=>{
    }else if(e.station<4){
     rect(x-32,y-23,64,6,'#467284')
     for(let i=-1;i<=1;i++)rect(x+i*29-2,y-22,4,43,'#acc4ca')
+   }
+   if(e.station>=25){
+    plaque(x,y+36,84,'Вихід '+e.number,ink,gold,12)
+   }
+   if(e.station===28){
+    rr(x-37,y-24,74,48,18,'#1386a28c','#125976',3)
+    for(let i=-27;i<=27;i+=9)line(x+i,y-20,x+i,y+20,'#a4e7ef',2)
+    rect(x-30,y-12,60,6,'#a8e7ff70')
+   }else if(e.station>=25){
+    for(const d of [-1,1]){
+     rect(x-36,y+d*20-3,72,6,stations[e.station].trim)
+     line(x-35,y+d*20,x+35,y+d*20,ivoryRed,1)
+    }
    }
    rr(x-15,y-43,30,27,6,e.station>=18?'#ca2538':'#06845d','white',2);center('М',x,y-30,18)
   }

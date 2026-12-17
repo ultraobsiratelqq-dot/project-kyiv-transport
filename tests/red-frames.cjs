@@ -8,7 +8,7 @@ async function test(){
  ctx.frame=name=>{if(process.env.SHOTS)fs.writeFileSync(process.env.SHOTS+'/'+name+'.jpg',nodes.world.toBuffer('image/jpeg',90))}
  run(`
  size()
- for(let id=18;id<=24;id++){
+ for(let id=18;id<=28;id++){
   resetGame(false,id)
   update(.03);draw(.03);frame('platform'+id)
   enter('hall',0,0);draw(.03);frame('hall'+id)
@@ -23,8 +23,8 @@ async function test(){
  ride=null
  for(const [w,h] of [[390,740],[1000,620]]){
   cv.clientWidth=w;cv.clientHeight=h;size()
-  for(const z of ['platform','link']){
-   station=21;enter(z,0,85)
+  for(const z of ['platform','link','terminus']){
+    station=z==='terminus'?28:21;enter(z==='terminus'?'platform':z,0,85)
    const times=[]
    for(let j=0;j<90;j++){
     const t=performance.now();update(.033);draw(.033);c.getImageData(0,0,1,1)

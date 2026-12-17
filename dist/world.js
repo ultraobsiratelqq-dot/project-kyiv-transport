@@ -27,6 +27,15 @@ function enter(place,x,y){
   for(let x=-200;x<=200;x+=100)add('pass',x,0,76,15)
   if(station>=8)centralHall(station,add)
   add('exit',0,434,286,42)
+  // Unpaid concourse. Keep the central sign for the routed or return exit.
+  if(station>=25){
+   const doors=Podil.exits.filter(e=>e.station===station).sort((a,b)=>a.number-b.number)
+   doors.forEach((door,i)=>{
+    const side=i<doors.length/2?-1:1
+    const slot=side<0?i:doors.length-i-1
+    add('landing',side*(812-99*slot),434,90,42,{door,i:i+1})
+   })
+  }
  }else if(zone==='inside'){interiorLayout(add)
  }else if(zone==='street'){
   streetLayout(add);Podil.update()
@@ -76,12 +85,13 @@ function interaction(){
     if(free&&dist(x,y,free.x,free.y)<58)return ['Сісти',()=>{seat=player;player={...free};beep(370,.06)}]
  }
  const distanceTo=o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.w/2),Math.max(0,Math.abs(y-o.y)-o.h/2))
- for(let o of objects.filter(o=>["bench","entry","exit","machine","kiosk","stairs","escalator"].includes(o.type)).sort((a,b)=>distanceTo(a)-distanceTo(b))){
+ for(let o of objects.filter(o=>["bench","entry","exit","landing","machine","kiosk","stairs","escalator"].includes(o.type)).sort((a,b)=>distanceTo(a)-distanceTo(b))){
   if((o.type==="stairs"&&x>0)||(o.type==="escalator"&&x<=0))continue
   if(distanceTo(o)>53)break
   switch(o.type){
    case 'seat':case 'bench':return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y}}]
    case 'entry':if(y>o.y+107&&Math.abs(x-o.x)<163)return travel('Увійти · '+names[o.id],'hall',0,345,.32,o.id);break
+   case 'landing':return travel('Вийти в місто · '+o.i,'street',...o.door.at,.65)
    case 'exit':if(!surfaceOpen(station))return ['Вихід зачинено',()=>showToast('За межами відкритої частини міста')]
     return travel('Вийти в місто','street',...Journey.preferredExit(station))
    case 'machine':case 'kiosk':return ['Купити квиток · 8 ₴',()=>{

@@ -116,7 +116,8 @@ function redWall(s,side,l,r){
   try{
    c=tile.getContext('2d');c.scale(2,2);c.translate(47,40)
    rr(-45,-35,90,70,s.style==='bust'?24:5,s.stone)
-   if(s.id>=22){
+   if(s.id>=25)terminusWall(s)
+   else if(s.id>=22){
     const terra=s.style==='steel'
     rect(-47,-40,94,80,terra?'#c98661':'#e8e0cd')
     for(let x=-47;x<47;x+=13)rect(x,-40,1,80,'#60453653')
@@ -136,6 +137,10 @@ function redWall(s,side,l,r){
 
 // Landmark roofs in local metres. The source polygon supplies both the mask and the collision hull.
 const redRoofs=new Map([
+ [1363146133,[-7844,921,-.18,'GENESIS']],
+ [105072496,[-8989,1036,-.12,'МІНІМАРКЕТ']],
+ [151583167,[-10738,1031,-.1,'ХІТ MALL']],
+ [690517555,[-11406,38,-.16,'БАУЛ']],
  [189398,[-3831,1803,.244,'college']],
  [27881626,[-3480,1675,.244,'institute']],
  [38453427,[-4933,1201,.243,'canopy']],
@@ -164,7 +169,19 @@ function redBuilding(o,q,night){
   ellipse(x,y,r*.16,r*.16,ivory)
  }
  rect(-125,-100,250,200,'#887c71');ribs(110,90,2,'#aea293')
- if(type==='college'){
+ const accent={'GENESIS':'#346b8b','МІНІМАРКЕТ':'#b32c32','ХІТ MALL':'#cd5823','БАУЛ':'#208263'}[type]
+ if(accent){
+  rect(-60,-40,120,80,'#848987');ribs(60,40,2,'#b4b1a6')
+  for(const d of [-1,1]){
+   rect(-55,d*16-3,110,6,shadow)
+   for(let j=-54;j<54;j+=3)rect(j,d*16-2.7,2.7,5.4,light)
+   for(let j=7;j<46;j+=8){
+    rect(d*j-3,7,6,4,'#535358');rect(d*j-3,6,6,4,'#c7c5be')
+    ellipse(d*j,8,1.5,1.5,'#505562')
+   }
+  }
+  rect(-45,-5,90,10,accent);center(type,0,0,3.8)
+ }else if(type==='college'){
   rect(-145,-80,290,160,'#657c77');ribs(142,70,2.8,'#849994')
   for(const d of [-1,1]){
    rect(-140,d*41-6,280,12,'#d4ac78')
@@ -274,6 +291,7 @@ function redBuilding(o,q,night){
 
 // M1 west. Draw reliefs in platform space, keeping the passenger lane clear.
 function westBands(s,w,platform){
+ if(s.id>=25)return terminusBands(s,w,platform)
  const y=platform?135:338
  if(!platform){
   for(const d of [-1,1]){
@@ -342,6 +360,7 @@ function westBands(s,w,platform){
  }
 }
 function westPier(s,w,h){
+ if(s.id>=25)return terminusPier(s,w,h)
  if(s.style==='science'){
   const a=w/2
   c.beginPath();c.moveTo(-a,-22);c.lineTo(a,-22);c.lineTo(a-9,22);c.lineTo(9-a,22);c.closePath()
@@ -362,4 +381,89 @@ function westPier(s,w,h){
   rect(-a+1,-b+2,w-2,2,'#fffaed');rect(-a+1,b-5,w-2,3,'#514443')
  }
  return true
+}
+
+// Detail on the track wall is baked once per station in redTiles.
+function terminusWall(s){
+ rect(-47,-40,94,80,'#ebe9dc')
+ for(let x=-47;x<47;x+=23.5)rect(x,-40,1,80,'#65534f40')
+ for(let y=-40;y<40;y+=16)rect(-47,y,94,1,'#65534f40')
+ rect(-47,26,94,14,s.trim)
+ if(s.style==='jade'){
+  rect(-47,-32,94,24,'#a8b48c')
+  for(let i=-42;i<45;i+=12){
+   line(i,-30,i+8,-10,'#235648',6);line(i+2,-30,i+9,-13,'#e1dd95',2)
+  }
+  rect(-47,19,94,3,'#b68a3a')
+ }else if(s.style==='wheat'){
+  for(const y of [-30,18])rect(-47,y,94,2,'#b33c32')
+  for(const d of [-1,1])for(let i=0;i<5;i++){
+   const x=d*(4+i*8)
+   line(x,-23,x-d*6,-13,s.trim,5)
+   line(x,-11,x-d*6,-1,s.trim,5)
+   line(x,1,x-d*6,11,s.trim,5)
+  }
+ }else if(s.style==='vault'){
+  for(const [r,t] of [[45,'#ad5936'],[36,'#fff2bc'],[31,'#89392c']])ellipse(0,22,r,r,t)
+  rect(-47,24,94,16,'#4e3229')
+ }else{
+  rect(-47,-35,94,7,s.trim)
+  for(let x=-36;x<=36;x+=24){
+   c.save();c.translate(x,0);c.rotate(Math.PI/4)
+   rect(-9,-9,18,18,s.trim);rect(-6,-6,12,12,ivoryRed);rect(-4,-4,8,8,'#ad373d');c.restore()
+  }
+ }
+}
+function terminusPier(s,w,h){
+ const a=w/2,b=h/2
+ if(s.style==='gallery'){
+  rect(-a,-b,w,h,s.trim);rect(3-a,3-b,w-6,h-6,'#bfa474')
+  rect(4-a,5-b,w-11,h-13,s.stone)
+  line(6-a,3-b,a-9,b-11,'#ccad925e',3)
+  return
+ }
+ const g=c.createLinearGradient(-a,0,a,0)
+ g.addColorStop(0,s.trim);g.addColorStop(.33,s.stone);g.addColorStop(.54,'#ffffff');g.addColorStop(1,s.trim)
+ ellipse(0,4,a+2,b+1,'#242630')
+ ellipse(0,0,a,b,g)
+ if(s.style==='jade')for(let x=3-a;x<a;x+=4){
+  const y=b*Math.sqrt(1-x*x/a/a)
+  line(x,-y,x,y,'#175653b0',2)
+ }
+ ellipse(0,-3,a*.73,b*.72,s.stone)
+}
+function terminusBands(s,w,platform){
+ const end=width/camera.zoom/2+200
+ for(const d of [-1,1]){
+  const y=d*(platform?135:338),pitch=s.pitch/2
+  rect(-w,y-8,w*2,16,s.trim)
+  if(s.style==='wheat')rect(-w,y-4,w*2,8,'#ffcb36')
+  for(let x=-w;x<w;x+=pitch){
+   if(Math.abs(x-viewX)>end)continue
+   if(s.style==='gallery'){
+    for(let j=0;j<pitch;j+=14)rect(x+j,y-12,3,24,'#87a4bf')
+    for(const k of [-12,12])rect(x,y+k,pitch,3,s.trim)
+    const a=x+pitch/2
+    glow(a,y,54,s.light)
+    ellipse(a,y,19,19,'#9b6829');ellipse(a,y,16,16,'#4d412d')
+    for(let j=0;j<8;j++){
+     const u=a+22*Math.cos(j*Math.PI/4),v=y+22*Math.sin(j*Math.PI/4)
+     line(a,y,u,v,'#e7bb67',3);ellipse(u,v,6,6,'#fffbe6')
+    }
+    ellipse(a,y,6,6,'#e7bb67')
+   }else if(s.style==='vault'){
+    for(let j=0;j<4;j++)rect(x,y+d*j*5,pitch,5,['#81512b','#c58344','#edba72','#ffe8a6'][j])
+    rect(x,y-2,pitch-2,4,'#fffce7')
+    glow(x,y,48,s.light)
+    for(const k of [-1,1]){
+     line(x,y,x+k*14,y-d*15,ink,3);ellipse(x+k*14,y-d*15,6,6,'#fffad4')
+    }
+   }else{
+    rr(x+5,y-6,pitch-10,12,3,s.style==='jade'?'#d8cfb3':'#353641')
+    rect(x+10,y-3,pitch-20,6,'#ffffec')
+    if(s.style==='jade')rect(x,y-16,3,32,'#696e5c')
+    else for(let j=0;j<pitch;j+=8)rect(x+j,y+d*12,4,4,'#ffcf47')
+   }
+  }
+ }
 }

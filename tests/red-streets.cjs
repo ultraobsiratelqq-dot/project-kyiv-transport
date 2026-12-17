@@ -1,7 +1,7 @@
 const {run}=require('./harness.cjs')
 run(`
 size()
-for(let i=18;i<=24;i++){
+for(let i=18;i<=28;i++){
  resetGame(true,i);daySeconds=43200;settings44.view=.7
  for(let j=0;j<90;j++)update(.05)
  CityMap.centerHere()

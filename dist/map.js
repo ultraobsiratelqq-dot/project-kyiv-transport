@@ -14,7 +14,7 @@ const mapNodes=stations.map((s,i)=>{
  b.classList.toggle('redStation',i>=18)
  if(i===18||i===0){
   const head=document.createElement('h3')
-  head.textContent=i?'М1 · 7 з 18 станцій':'М2 · Синя лінія'
+  head.textContent=i?'М1 · 11 з 18 станцій':'М2 · Синя лінія'
   head.style.color=i?'#ff8b89':'#7fcaff';$('mapList').append(head)
   if(i)futureStops(0,s.number-1)
  }

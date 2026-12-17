@@ -133,6 +133,9 @@ for i,(ids,t) in ways.items():
  if bands and (buskeys or t.get('junction') in ['roundabout','circular'] or t.get('trolley_wire') or t.get('railway')=='tram' or t.get('highway') in ('turning_loop','turning_circle') or t.get('public_transport')=='platform' or t.get('electrified')=='contact_line'):
   transit.append(['way',i,list(g.coords),{k:t[k] for k in (*buskeys,'name','railway','electrified','trolley_wire','highway','junction','oneway','public_transport') if k in t}])
  k=typ(t)
+ if bands and t.get('railway')=='rail' and g.bounds[0]<-8200 and g.bounds[2]>-9400:
+  emit('rail',i,g,name(t),1,0,int(t.get('layer',0)),'rail',False)
+  continue
  if bands and i in (315589075,315589104):k='canopy'
  if bands and i==436160459:k='park'
  if bands and i==102154922:k='campus'
@@ -270,7 +273,7 @@ if bands:
  def anchor(i):
   p=nodes[i]
   return [i,*p,*landing(p)]
- meta.update(bands=bands,outline=list(parts[0].exterior.coords),islands=[list(z.exterior.coords) for z in parts[1:]],districtAreas=districts,redAccess=[anchor(i) for i in [1302493955,1302493986,255368753,7625853987,7625853988,3080215266,3109221972,1328523810,1798189702,1798189704,2028869476] if i in nodes],area=area.area,previousArea=legacy.area,shops=shops,
+ meta.update(bands=bands,outline=list(parts[0].exterior.coords),islands=[list(z.exterior.coords) for z in parts[1:]],districtAreas=districts,redAccess=[anchor(i) for i in [1302493955,1302493986,255368753,7625853987,7625853988,3080215266,3109221972,1328523810,1798189702,1798189704,2028869476,1291907347,1752257609,1752257612,1752257614,1752257621,1752257623,3077955119,1639203064,1639203096,1678902677,1678902688,1678902706,1678902723,1678902752,1678902753,1678902766,3767470666,3767470667,6520554562,6520554566,3130950720,3168330170,3168330171,3168330177,3168330179,3168330221,1727933858,1727933865,1727933898,3766794999,3881490422,3881585097,3924962610,3924962611,4134386725] if i in nodes],redDoors={1291907347: 25, 1752257609: 25, 1752257612: 25, 1752257614: 25, 1752257621: 25, 1752257623: 25, 3077955119: 26, 1639203064: 26, 1639203096: 26, 1678902677: 26, 1678902688: 26, 1678902706: 26, 1678902723: 26, 1678902752: 26, 1678902753: 26, 1678902766: 26, 3767470666: 26, 3767470667: 26, 6520554562: 26, 6520554566: 26, 3130950720: 27, 3168330170: 27, 3168330171: 27, 3168330177: 27, 3168330179: 27, 3168330221: 27, 1727933858: 28, 1727933865: 28, 1727933898: 28, 3766794999: 28, 3881490422: 28, 3881585097: 28, 3924962610: 28, 3924962611: 28, 4134386725: 28},area=area.area,previousArea=legacy.area,shops=shops,
   closed=[anchor(i) for i in [4621837155,1485646305,3916013414,10312790277] if i in nodes],
   passages=[[anchor(i) for i in group if i in nodes] for group in [
    [13050105977,13063384075],

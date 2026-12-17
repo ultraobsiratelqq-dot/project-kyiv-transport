@@ -163,6 +163,7 @@ function fixture({type,w,h,x,y,i},s,area){
  case 'machine':
   rr(a,b,w,h,6,'#106399',ink,3);rect(-26,-25,52,36,ink);rect(-21,-20,42,24,'#85e2d6');center('8 ₴',0,-8,14,ink)
   rect(-19,18,38,5,gold);plaque(0,-43,92,'Квитки');break
+ case 'landing':plaque(0,0,w,'↓ Вихід '+i,ink,gold,13);break
  case 'exit':plaque(0,0,w,surfaceOpen(s.id)?'↓   '+s.street:'Вихід до міста зачинено',gold,ink,15);break
  case 'entry':
   rr(a,b,w,h,10,s.trim);rect(a+10,b+10,w-20,h-20,s.stone)

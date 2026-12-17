@@ -15,7 +15,7 @@ for(const line of lines){
   const platform=platformKey(s,dir)
   route.push({kind:'stop',dir,s,to,duration:cfg.dwell,blocks:[platform]})
   const m=turn?180:stations[Math.min(s,to)].meters
-  const duration=turn?70:Math.round(m/15)+23
+  const duration=turn?(s===28?82:70):Math.round(m/15)+23
   const dest=platformKey(to,turn?-dir:dir)
   route.push({kind:turn?'turn':'run',dir,s,to,m,duration,
    blocks:[platform,turn?'T'+s:'L'+s+'/'+dir,dest]})
@@ -98,6 +98,12 @@ function updateTrain(t,dt){
   }
   locks.set(destination,t);t.wait=false
  }
+ // Clear the last riders before the doors close for the non-passenger move.
+ if(ride===t&&r.s===28&&r.dir===1&&r.kind==='stop'&&old+dt>=r.duration-5){
+  const door=portals.reduce((a,b)=>Math.abs(a-player.x)<Math.abs(b-player.x)?a:b)
+  ride=null;enter('platform',car+door,-175)
+  showToast('Академмістечко · Кінцева. Посадка на протилежній колії')
+ }
  t.t=Math.min(r.duration,old+dt)
  if(r.kind==='stop'&&old<r.duration-4.6&&t.t>=r.duration-4.6&&audible(t)){
   showToast('Обережно, двері зачиняються!')
@@ -140,7 +146,7 @@ function boardInfo(s,dir){
   eta=Math.min(eta,delta>0?delta:delta+lineOf(s).period)
  }
  const end=terminal(s,dir)
- return {stationId:s,at,eta,end,dir,dest:end?(s>=18?'Висадка · тимчасова кінцева':'Висадка'):names[endOf(s,dir)],signal:!!at&&!at.wait&&entryKeys(route[nextLeg(at)]).every(k=>!locks.has(k)||locks.get(k)===at)}
+ return {stationId:s,at,eta,end,dir,dest:end?(s===18?'Висадка · тимчасова кінцева':'Висадка'):names[endOf(s,dir)],signal:!!at&&!at.wait&&entryKeys(route[nextLeg(at)]).every(k=>!locks.has(k)||locks.get(k)===at)}
 }
 function timeText(seconds){
  const n=Math.ceil(Math.max(0,seconds-1e-7))

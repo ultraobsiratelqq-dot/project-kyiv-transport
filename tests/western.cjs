@@ -12,18 +12,18 @@ assert(Math.abs(ride.t-previous.trains[31][1])<.001)
 assert.equal(Journey.active.target.name,'Вокзальна')
 assert.equal(money,previous.money)
 assert.equal(JSON.stringify(Session.snapshot().trains.slice(0,31)),JSON.stringify(previous.trains.slice(0,31)))
-assert.equal(lines[1].fleet.length,12)
+assert.equal(lines[1].fleet.length,19)
 assert.equal(new Set(lines[1].fleet.map(t=>t.model.id)).size,3)
-for(const n of redScheme)assert.equal(n.open,n.number>=8&&n.number<=14)
-for(let i=18;i<=24;i++){
+for(const n of redScheme)assert.equal(n.open,n.number>=8&&n.number<=18)
+for(let i=18;i<=28;i++){
  assert.equal(stations[i].number,i-10)
  for(const dir of [1,-1]){
   const t=boardInfo(i,dir)
-  assert.equal(t.end,dir>0?i===24:i===18)
-  if(!t.end)assert.equal(t.dest,dir===1?'Берестейська':'Хрещатик')
+  assert.equal(t.end,dir>0?i===28:i===18)
+  if(!t.end)assert.equal(t.dest,dir===1?'Академмістечко':'Хрещатик')
  }
 }
-for(let i=21;i<=24;i++){
+for(let i=21;i<=28;i++){
  const all=Podil.exits.filter(e=>e.station===i)
  const region=KyivGeo.component(Journey.stops[i])
  assert(region)

@@ -24,11 +24,15 @@ const stations=[
 }))
 const lastStop=stations.length-1
 // Stable station IDs. First 18 remain compatible with the M2 checkpoints.
-const redScheme='Лісова|Чернігівська|Дарниця|Лівобережна|Гідропарк|Дніпро|Арсенальна|Хрещатик|Театральна|Університет|Вокзальна|Політехнічний інститут|Шулявська|Берестейська|Нивки|Святошин|Житомирська|Академмістечко'.split('|').map((name,i)=>({name,number:i+1,open:i>=7&&i<=13}))
+const redScheme='Лісова|Чернігівська|Дарниця|Лівобережна|Гідропарк|Дніпро|Арсенальна|Хрещатик|Театральна|Університет|Вокзальна|Політехнічний інститут|Шулявська|Берестейська|Нивки|Святошин|Житомирська|Академмістечко'.split('|').map((name,i)=>({name,number:i+1,open:i>=7}))
 const redDetails=[
+ ['Нивки',1030,'jade','#ac9687','#30746c','#235250','246,255,235','вул. Данила Щербаківського',238,[30.4042048,50.4585958]],
+ ['Святошин',1800,'wheat','#ad9c92','#faf9ed','#393b42','237,249,255','вул. Святошинська',264,[30.3908011,50.4578249]],
+ ['Житомирська',1320,'vault','#b3927a','#f0c482','#813822','255,227,170','вул. Федора Кричевського',334,[30.3658729,50.4561717]],
+ ['Академмістечко',0,'gallery','#b6b3ae','#eedfc3','#254476','255,238,200','просп. Академіка Палладіна',350,[30.3550833,50.4647043]],
  ['Політехнічний інститут',1550,'science','#a38b73','#e1d1b3','#795232','255,236,190','Берестейський проспект',356,[30.466127,50.4507932]],
  ['Шулявська',1870,'stripe','#938982','#cc9543','#674439','242,254,232','вул. Олександра Довженка',328,[30.4453703,50.4550745]],
- ['Берестейська',0,'steel','#bb9e8d','#d78961','#483c3a','255,225,199','вул. Дегтярівська',246,[30.419688,50.4590925]],
+ ['Берестейська',1110,'steel','#bb9e8d','#d78961','#483c3a','255,225,199','вул. Дегтярівська',246,[30.419688,50.4590925]],
  ['Вокзальна',1920,'medallion','#aca9a3','#ede7d3','#715c47','255,206,140','Вокзальна площа',320,[30.489635,50.441217]],
  ['Університет',1080,'bust','#ac8670','#ab513d','#662f2d','255,224,181','бульв. Тараса Шевченка',392,[30.503871,50.442834]],
  ['Театральна',910,'curtain','#908a86','#793f37','#392521','255,195,162','вул. Богдана Хмельницького',340,[30.515876,50.44474]],
@@ -37,7 +41,7 @@ const redDetails=[
 for(const node of redScheme.filter(n=>n.open)){
  const [name,meters,style,floor,stone,trim,light,street,pitch,ll]=redDetails.find(a=>a[0]===node.name)
  node.id=stations.length
- stations.push({id:node.id,number:node.number,name,meters,style,floor,stone,trim,light,street,pitch,ll,xy:[0,0],load:.81,dwell:26,ambience:.56,tracks:[1,-1],platformY:325})
+ stations.push({id:node.id,number:node.number,name,meters,style,floor,stone,trim,light,street,pitch,ll,xy:[0,0],load:[.73,.95,.8,1][node.id-25]??.81,dwell:node.id===28?32:26,ambience:.56,tracks:[1,-1],platformY:325})
 }
 const lines=[{id:'M2',first:0,last:lastStop,color:'#075eb8'},{id:'M1',first:18,last:stations.length-1,color:'#c72b38'}]
 const lineOf=i=>i>lastStop?lines[1]:lines[0]
@@ -54,7 +58,7 @@ function platformLayout(id){
  for(const side of [-1,1]){
   const spacing=s.pitch||360
   for(let x=300;x<3050;x+=spacing){
-   if(s.pitch&&!(interchanges[id]?.open&&side===1&&x===300+2*spacing))for(const y of [-94,94])add('column',side*x,y,[88,46,90,82,48,42,0,0,64][id-8]??({science:82,stripe:74,steel:36,fluted:84}[s.style]||52),s.style==='steel'?36:48)
+   if(s.pitch&&s.id!==27&&!(interchanges[id]?.open&&side===1&&x===300+2*spacing))for(const y of [-94,94])add('column',side*x,y,[88,46,90,82,48,42,0,0,64][id-8]??({jade:34,wheat:38,gallery:58,science:82,stripe:74,steel:36,fluted:84}[s.style]||52),s.style==='steel'?36:48)
    if(interchanges[id]&&side===1&&x===300+2*spacing)add('corridor',x,0,234,68)
    else add('bench',side*x,0,s.style==='brass'?132:112,36)
   }

@@ -76,13 +76,13 @@ def network_extents(area):
 def station_districts(base,ways,nodes,relations,available):
  # Entrance-centred catchments. Complete roofs touching either boundary, including relation members.
  from shapely.geometry import MultiPolygon
- circles=[Point(nodes[i]).buffer(r,quad_segs=24) for i,r in [(1302493986,315),(255368753,310),(3806396836,388),(3806407690,355),(3806424761,358)] if i in nodes]
+ circles=[Point(nodes[i]).buffer(r,quad_segs=24) for i,r in [(1302493986,315),(255368753,310),(3806396836,388),(3806407690,355),(3806424761,358),(3806440513,355),(10726245823,375),(3806462121,345),(3806504759,365)] if i in nodes]
  roofs=[];landmarks={}
  for osm_id,(ids,t) in ways.items():
   if not t.get('building') or len(ids)<4 or ids[0]!=ids[-1]:continue
   if not all(i in nodes for i in ids):continue
   x,y=nodes[ids[0]]
-  if not ((-2600<x<70 and 1700<y<3550) or (-7400<x<-2750 and 100<y<2250)):continue
+  if not ((-2600<x<70 and 1700<y<3550) or (-12200<x<-2750 and -520<y<2250)):continue
   geom=make_valid(Polygon([nodes[i] for i in ids]))
   if geom.area:roofs.append(geom)
   if osm_id==150632557:landmarks[3]=geom
