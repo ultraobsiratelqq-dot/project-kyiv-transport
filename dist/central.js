@@ -89,7 +89,7 @@ function centralFixture(type,s,x,y,w,h,i){
   rect(-114,-31,228,27,dest.color)
   center(dest.line+'   →   '+dest.to,0,-18,15)
   plaque(0,13,218,'Перехід тимчасово зачинено',ink,gold,13)
- }else if(type==='wallAd')gallery.display(s.id,x<0?2:1,0,0,w,true)
+ }else if(type==='wallAd')gallery.display('wall/'+s.id+'/'+y,x,0,0,w,true)
  else if(type==='light'){
   rr(-10,-19,20,38,5,ink);const green=(state.clock+i)%28<16
   ellipse(0,-8,6,6,green?'#573335':'#ff5849');ellipse(0,8,6,6,green?'#52ed98':'#29423a')
@@ -119,7 +119,7 @@ function drawIncline(){
   for(let i=-5;i<=5;i++){
    const y=i*198+(up?-1:1)*progress*170
    glow(side*149,y,95,stations[station].light)
-   gallery.display(station,(i+6+(side>0?1:0))%4,side*197,y,88)
+   gallery.display('incline/'+station+'/'+side,i,side*197,y,88)
   }
  }
  person(up?71:-71,0,'#ffb833',1,0,false,up?-1:1)

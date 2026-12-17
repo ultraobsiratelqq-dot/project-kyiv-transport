@@ -1,5 +1,5 @@
 const gallery=(()=>{
- const cache=new Map(),hits=[],dialog=$('posterDialog')
+ const cache=new Map(),thumbs=new Map(),hits=[],dialog=$('posterDialog')
  function artwork(key){
   if(cache.has(key))return cache.get(key)
   const ad=posters[key],canvas=document.createElement('canvas')
@@ -11,6 +11,8 @@ const gallery=(()=>{
    g.font=font+' '+sz+'px '+(['creep','liceo','ravenna'].includes(key)?'Georgia':'Arial')
    g.fillStyle=color;g.fillText(msg||'',x,y,limit)
   }
+  if(ad.icon)archivePrint(g,ad,key)
+  else {
   box(0,0,800,400,bg)
   g.save();g.translate(625,198)
   switch(ad.motif){
@@ -81,6 +83,7 @@ const gallery=(()=>{
   label(ad.title,30,212,ad.title.length<=6?128:91,'#fff9ec','900',425)
   label(ad.detail,36,275,37,accent,'bold',425)
   label(key==='archive'||key==='ravenna'?'YAROSLIVKA STUDIOS':'М2    /    КИЇВ',36,371,17,'#ffffffaa','700')
+  }
   canvas.thumb=document.createElement('canvas')
   canvas.thumb.width=224;canvas.thumb.height=112
   const reduce=()=>{const thumb=canvas.thumb.getContext('2d');thumb.imageSmoothingQuality='high';thumb.drawImage(canvas,0,0,224,112)}
@@ -90,22 +93,40 @@ const gallery=(()=>{
    image.onload=()=>{g.drawImage(image,0,0,800,400);reduce();if(dialog.open&&dialog.dataset.key===key)paint(key)}
    image.src=ad.image
   }
+  thumbs.set(key,canvas.thumb)
+  if(thumbs.size>72)thumbs.delete(thumbs.keys().next().value)
   cache.set(key,canvas)
-  if(cache.size>18)cache.delete(cache.keys().next().value)
+  if(cache.size>4)cache.delete(cache.keys().next().value)
   return canvas
  }
+ function thumb(key){return thumbs.get(key)||artwork(key).thumb}
+ function hash(str){
+  let h=2166136261
+  for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619)
+  h=Math.imul(h^(h>>>16),0x7feb352d)
+  h=Math.imul(h^(h>>>15),0x846ca68b)
+  return (h^(h>>>16))>>>0
+ }
+ function pick(seed,turn=0){
+  const n=hash(seed+'/'+turn),p=n%100
+  const pool=archivePools[p<60?'city':p<85?'story':p<97?'humor':'secret']
+  return pool[(hash(seed)+turn)%pool.length]
+ }
  function display(id,slot,x,y,w,dynamic=false){
-  const pool=campaigns[id%campaigns.length].filter(k=>posters[k])
-  if(!pool.length)return
-  const phase=dynamic?(state.clock+id*1.41+slot*.54)/12:0
-  const turn=Math.floor(phase),a=pool[(slot+turn)%pool.length],b=pool[(slot+turn+1)%pool.length]
-  const mix=clamp((phase-turn-.91)/.09,0,1),h=w/2
+  const h=w/2
   c.save();c.translate(x,y)
   const tr=c.getTransform(),px=tr.e/dpr,py=tr.f/dpr,r=w*Math.hypot(tr.a,tr.b)/dpr/2
-  if(px+r<0||py+r/2<0||px-r>width||py-r/2>height){c.restore();return}
+  if(r<5||px+r<0||py+r<0||px-r>width||py-r>height){c.restore();return}
+  const seed=id+':'+slot,n=hash(seed),period=11+n%10
+  const phase=dynamic?state.clock/period+(n%997)/997:0
+  const turn=Math.floor(phase),a=pick(seed,turn)
+  const mix=clamp(1-(1-phase+turn)*period,0,1)
+  let b=mix?pick(seed,turn+1):a
+  const alpha=c.globalAlpha
+  if(dynamic&&settings44.light&&darkness()>.15)glow(0,0,w*.84,'145,211,255')
   rr(-w/2-4,-h/2-4,w+8,h+8,4,'#101d27','#91a3ae',1.3)
-  c.drawImage(artwork(a).thumb,-w/2,-h/2,w,h)
-  if(mix){c.globalAlpha=mix;c.drawImage(artwork(b).thumb,-w/2,-h/2,w,h);c.globalAlpha=1}
+  c.drawImage(thumb(a),-w/2,-h/2,w,h)
+  if(mix){c.globalAlpha=alpha*mix;c.drawImage(thumb(b),-w/2,-h/2,w,h);c.globalAlpha=alpha}
   if(dynamic){rect(-w/2,h/2+1,w*(phase-turn),1.6,'#82ecd2');ellipse(w/2-1,h/2+2,1.3,1.3,'#74fbd4')}
   c.restore()
   hits.push({key:mix>.5?b:a,x:px,y:py,r})
@@ -126,5 +147,5 @@ const gallery=(()=>{
  cv.addEventListener('click',e=>{const h=at(e.clientX,e.clientY);if(h)open(h.key)})
  $('posterClose').onclick=()=>dialog.close()
  dialog.onclose=()=>{paused=false;keys.clear();touch.clear()}
- return {display,begin:()=>{hits.length=0}}
+ return {display,pick,artwork,begin:()=>{hits.length=0}}
 })()

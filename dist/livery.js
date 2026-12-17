@@ -75,14 +75,14 @@ function carriage(t,cx){
   for(const x of [-270,0,270])for(const y of [-24,24]){
    ellipse(x+1,y+1,6,6,'#23384483');ellipse(x,y,4,4,[1,3,5].includes(t.model.id)?gold:'#d4e5e9')
   }
-  for(const side of [-1,1])if(cx!==side*2312)gallery.display((t.id+number)%campaigns.length,side<0?2:3,side*489,-54,56)
-  if(t.s>=8)gallery.display(t.s,number,0,-115,76,true)
+  for(const side of [-1,1])if(cx!==side*2312)gallery.display('car/'+t.id+'/'+number,side<0?2:3,side*489,-54,56)
+  if(t.s>=8)gallery.display('ceiling/'+t.id,number,0,-115,76,true)
   c.restore()
  }
  for(const side of [-1,1]){
   const panelX=side*307
   if(ride===t&&t.dir>0&&height/camera.zoom<700&&Math.abs(cx+panelX-car-cam.x)<295)continue
-  gallery.display((t.id+number)%campaigns.length,side<0?0:1,panelX,-t.dir*129,112,side===1)
+  gallery.display('car/'+t.id+'/'+number,side<0?0:1,panelX,-t.dir*129,112,side===1)
  }
  drawRiders(t,cx)
 }

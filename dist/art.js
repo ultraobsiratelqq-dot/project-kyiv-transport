@@ -75,7 +75,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
  }else{
   plaque(0,-423,388,s.name.toUpperCase(),s.trim,'white',19)
   for(const sign of [-1,1])plaque(440*sign,382,310,'↓   '+s.street,gold,ink)
-  for(const side of [-1,1])gallery.display(station,side<0?2:3,side*350,-197,210,side===1)
+  for(const side of [-1,1])gallery.display('hall/'+stationId,side<0?2:3,side*350,-197,210,side===1)
   if(interchanges[station])plaque(410,-346,318,'→   '+interchanges[station].line+' · '+interchanges[station].to+'   /   Зачинено',interchanges[station].color)
   plaque(0,-153,225,'↑   До поїздів   ·   М2','#115583')
   plaque(0,156,246,'Квитки   ·   8 ₴',s.trim)
@@ -105,7 +105,7 @@ function fixture({type,w,h,x,y,i},s,area){
  case 'landmark':landmark(s.id);break
  case 'building':
   building(w,h,i)
-  if(h>196&&w>340)gallery.display(district(y),i%4,0,-h/2+39,129,i%3===0)
+  if(h>196&&w>340)gallery.display('facade/'+x+'/'+y,i,0,-h/2+39,129,i%3===0)
   break
  case 'wayfinding':
   plaque(0,0,w,x===0?'Тараса Шевченка   →':x===6000?'←   Контрактова площа':'←  М2   •   Поділ   •   М2  →','#115583')
@@ -126,7 +126,7 @@ function fixture({type,w,h,x,y,i},s,area){
   for(let i of [-47,43])rect(i,b,5,h,steel)
   break
  case 'board':
-  gallery.display(s.id,(x>0?1:0)+(Math.abs(x)>750?2:0),0,0,Math.min(110,(s.pitch||360)-124),Math.abs(x)<750)
+  gallery.display('board/'+s.id,(x>0?1:0)+(Math.abs(x)>750?2:0),0,0,Math.min(110,(s.pitch||360)-124),Math.abs(x)<750)
   break
  case 'stairs':case 'escalator':{
   const moving=type==='escalator',up=area==='platform'
@@ -171,8 +171,8 @@ function fixture({type,w,h,x,y,i},s,area){
   }
   plaque(0,-37,490,s.name.toUpperCase(),'#125787','white',20)
   ellipse(0,-106,40,40,'#faffed');center('М',0,-108,50,'#13855c')
-  gallery.display(s.id,2,-157,-77,98,true)
-  gallery.display(s.id,3,157,-77,98)
+  gallery.display('entry/'+s.id,2,-157,-77,98,true)
+  gallery.display('entry/'+s.id,3,157,-77,98)
   plaque(0,91,178,'↑   ВХІД   /   М2','#16745a');break
  case 'tree':case 'flowers':
   rr(a,b,w,h,12,'#364c42','#eee3c5',4)

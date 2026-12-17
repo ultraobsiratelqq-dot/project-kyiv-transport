@@ -230,7 +230,7 @@ function interiorFixture(o){
    plaque(0,0,lift?112:57,lift?'ЛІФТ   '+floorNo:'№ '+(floorNo*2-(x<0?1:0)))
   }break
  }
- case 'screen':gallery.display(v.id,x<0?1:3,0,0,w,true);break
+ case 'screen':gallery.display('venue/'+v.id+'/'+v.name+'/'+floorNo,x<0?1:3,0,0,w,true);break
  case 'fountain':
   for(let i=0;i<3;i++)ellipse(0,0,155-8*i,73-7*i,['#295877','#b4eff2','#168bb1'][i])
   for(let j=0;j<16;j++){const u=Math.sin(j*21+state.clock*.5)*112,z=Math.cos(j*16+state.clock*.4)*36;ellipse(u,z,9,4,j%2?gold:'#77e9ed');ellipse(u+9,z,3,5,'#e3faff')}
@@ -306,8 +306,8 @@ function drawInterior(){
  }else if(k==='coffee'||k==='burger'){
   rect(-w,-h,w*2,36,v.color)
   for(let i=-2;i<=2;i++)rect(i*136-57,-h+8,114,17,gold)
-  gallery.display(v.id,2,-w+81,-h+92,119,true)
-  gallery.display(v.id,1,w-81,-h+92,119)
+  gallery.display('venue/'+v.id+'/'+v.name+'/'+floorNo,2,-w+81,-h+92,119,true)
+  gallery.display('venue/'+v.id+'/'+v.name+'/'+floorNo,1,w-81,-h+92,119)
  }else if(k==='home')plaque(0,-56,185,'Поверх '+floorNo,v.color)
  if(settings44.light)for(let d of [-1,1])for(let f of [-1,1])glow(d*w*.55,f*h*.55,Math.min(280,h*.7),wood?'255,202,115':'255,255,225')
  for(const o of objects)if(Math.abs(o.x-cam.x)<width/camera.zoom/2+o.w/2+90)interiorFixture(o)

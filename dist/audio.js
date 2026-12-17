@@ -2,6 +2,9 @@
 const soundscape=(()=>{
  let ctx,master,env,pa,speakers,railBus,hallBus,townBus,escalatorPan,noise,wind,escalator,city,rumble
  let urbanAudio;let roomNoise,bed,hiss,nextBird=0
+ const adSwitch=$('audioAds')
+ try{adSwitch.checked=localStorage.getItem('kyiv.audioAds')!=='off'}catch{}
+ adSwitch.onchange=()=>{try{localStorage.setItem('kyiv.audioAds',adSwitch.checked?'on':'off')}catch{}}
  const buffers={},levels=[.78,.74,.96,1,1,1],engines=new Map()
  const level=(p,v,t=.055)=>p.setTargetAtTime(v,ctx.currentTime,t)
  function gain(to,v=0){

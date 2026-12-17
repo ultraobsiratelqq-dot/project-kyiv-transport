@@ -87,6 +87,8 @@ function paintTerrain(frame){
  }
  c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(frame.screen,0,0);c.restore()
 }
+// Only standard shop fronts can carry panels. Custom landmark renderers exit earlier.
+const shopPanels=new WeakMap()
 function osmPaint(all,l,u,r,b,debug,source=all){
  const q=Math.min(settings44.quality,camera.zoom<.32&&u<32000?0:camera.zoom<.56?1:3)
  const night=darkness(),width=podilWidth,roads=all.filter(o=>o.kind==='road')
@@ -110,6 +112,18 @@ function osmPaint(all,l,u,r,b,debug,source=all){
  }
  c.save()
  paintTerrain(frame)
+ // Live panels are outside both terrain caches. Street labels are painted last.
+ if(camera.zoom>=.34)for(const o of all){
+  if(o.kind==='stop'&&near(o.l,o.u)){
+   gallery.display('shelter/'+o.id,0,o.l,o.u,42,o.seed%3===0)
+  }else if(o.kind==='house'){
+   const panel=shopPanels.get(o)
+   if(!panel||!near(panel.x,panel.y))continue
+   const {x,y,w}=panel
+   if(w>100)rect(x-w*.4,y+w*.25,w*.8,6,'#233342')
+   gallery.display('shop/'+o.id,0,x,y,w,o.seed%4===0)
+  }
+ }
  for(const o of all)if(o.kind==='signal'){
   const x=o.l,y=o.u
   signal(x+12,y,geoTraffic.green(+o.id,0));signal(x-12,y,geoTraffic.green(+o.id,Math.PI/2))
@@ -257,6 +271,11 @@ function osmGround(all,l,u,r,b,q,night){
    const far=Math.max(o.r-x,o.b-y)*camera.zoom<75
    if(y<KyivGeo.world([0,-1800])[1]&&ObolonArt.building(o,far?0:q,night))continue
    CityKit.house(o,far?0:q,night,PodilDetails[o.id])
+   if(!shopPanels.has(o)&&!PodilDetails[o.id]&&['retail','commercial','shop'].includes(o.lanes)){
+    const x=(o.l+o.r)/2,y=(o.u+o.b)/2+57,w=o.r-o.l>335?118:84
+    const fits=[-1,1].every(dx=>[-1,1].every(dy=>o.contains(x+dx*(w/2+5),y+dy*(w/4+9))))
+    shopPanels.set(o,fits?{x,y,w}:null)
+   }
   }
   else if(k==='park'&&y>=74700&&i!==436160459||k==='residential'&&q){
    const yard=k==='residential'

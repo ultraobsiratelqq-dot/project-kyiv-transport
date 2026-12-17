@@ -6,6 +6,20 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
  const anchor=ctx.createConstantSource();anchor.offset.value=1e-8;anchor.connect(low);anchor.start()
  const space=voiceSpace(ctx,spatial,pa,gain,level,low,high)
  let active=null,busy=0,location='',due=0,trip=null,announced=false,reminded=false,finish=0
+ const toggle=typeof document==='undefined'?null:document.getElementById('audioAds')
+ let promos=!!toggle,nextPromo=state.clock+42,promo=0
+ function stopPromo(){
+  if(active?.priority===0){fade();active=null;busy=0}
+ }
+ if(toggle){
+  try{promos=localStorage.getItem('kyiv.audioAds')!=='off'}catch{}
+  toggle.checked=promos
+  toggle.onchange=()=>{
+   promos=toggle.checked
+   if(!promos)stopPromo()
+   try{localStorage.setItem('kyiv.audioAds',promos?'on':'off')}catch{}
+  }
+ }
  const pools={escalator:['right','rail','kids','care','exit'],gate:['gate','ticket','rules'],hall:['rules','kids','order'],platform:['line','order','alert']}
  const indices={},random=(a,b)=>a+Math.random()*(b-a)
  function points(){
@@ -51,11 +65,12 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
  }
  function announce(key,id,preview=false){
   const name=key+id
-  if(!preview&&key==='arr'&&active?.point?.[0]==='escalator'&&!ride)return false
+  if(active?.priority!==0&&!preview&&key==='arr'&&active?.point?.[0]==='escalator'&&!ride)return false
   return play(name,preview?5:key==='warn'?4:key==='next'?3:2,null,preview)
  }
  function tick(){
   const time=state.clock
+  if(!promos||muted||ride||transfer||paused||active?.zone!==zone)stopPromo()
   if(paused)return
   const here=zone+'/'+station
   if(location!==here){
@@ -95,6 +110,14 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
     }
    }
   }
+  // Fit between reminders without ever pushing their deadlines back.
+  if(promos&&time>=nextPromo&&due-time>13&&!transfer&&!active&&zone==='hall'){
+   const point=points().sort((a,b)=>strength(b)-strength(a))[0]
+   if(play('sponsor'+promo,0,point)){
+    promo=(promo+1)%3
+    nextPromo=time+80
+   }
+  }
   if(time<due)return
   const options=points()
   if(!options.length)return
@@ -109,7 +132,7 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
  }
  function reset(){
   fade()
-  active=trip=null;location='';busy=0
+  active=trip=null;location='';busy=0;nextPromo=42
  }
  return {announce,tick,reset}
 }
