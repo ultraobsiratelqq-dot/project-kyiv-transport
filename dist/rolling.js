@@ -86,24 +86,25 @@ function platformDisplay(x,y,info){
  const warn=at&&at.t>=at.leg.duration-4.6
  const text=at?(warn?'Зачинення':at.t<1.4?'Прибуття':info.end?'Висадка':'Посадка'):'Прибуття'
  rr(x-131,y-22,262,46,5,'#0b1c29','#627883',2)
- rr(x-125,y-16,32,33,4,'#076ba8')
+ rr(x-125,y-16,32,33,4,lineOf(info.stationId).color)
  center(dir===1?'1':'2',x-109,y,18)
- txt(info.end?'Кінцева':dest,x-84,y-8,14,'#ffda80',700)
+ txt(info.end?(info.stationId>=18?'Тимч. кінцева':'Кінцева'):dest,x-84,y-8,14,'#ffda80',700)
  txt(at?text+'   ·   Далі '+timeText(eta):text,x-84,y+9,12,warn?'#ff9369':'#acbdc6')
  center(timeText(at?at.leg.duration-at.t:eta),x+92,y,18,warn?'#ff935e':'#87ffd4')
 }
 
 function lineMap(t){
  const end=terminal(t.s,t.dir),nextStop=end?t.s:t.s+t.dir
- const target=t.leg.kind==='turn'?'Оборот поїзда':end?'Кінцева станція':'Наступна · '+names[nextStop]
+ const target=t.leg.kind==='turn'?'Оборот поїзда':end?(t.s>=18?'Тимчасова кінцева':'Кінцева станція'):'Наступна · '+names[nextStop]
  const paper=[2,4].includes(t.model.id)
  rr(-229,-203,458,90,10,paper?'#f0eada':'#102633','#638094',2)
- center('М2 · Тип №'+t.model.id+' · Вагон '+(cars.indexOf(car)+1)+'   •   '+target,0,-188,13,paper?'#123e64':'#ffdc8c')
- line(-197,-159,197,-159,'#24a2ec',5)
+ center(t.line.id+' · Тип №'+t.model.id+' · Вагон '+(cars.indexOf(car)+1)+'   •   '+target,0,-188,13,paper?'#123e64':'#ffdc8c')
+ line(-197,-159,197,-159,t.line.color,5)
  names.forEach((name,i)=>{
-  const x=-197+394*i/lastStop
+  if(lineOf(i)!==t.line)return
+  const x=-197+394*(i-t.line.first)/(t.line.last-t.line.first)
   ellipse(x,-159,6,6,t.s===i?'#82ffcb':nextStop===i?gold:paper?'#446076':'white')
   if(interchanges[i]){rect(x-6,-176,12,4,interchanges[i].color);line(x-5,-171,x+5,-177,paper?ink:'white',1.5)}
-  center(i+1,x,-136,13,paper?ink:"white")
+  center(i+1-t.line.first,x,-136,13,paper?ink:"white")
  })
 }

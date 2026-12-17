@@ -2,8 +2,14 @@ let selected=null,positionM2=0
 const mapPanel=$('mapPanel')
 const mapNodes=stations.map((s,i)=>{
  const b=document.createElement('button')
- b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+' — зачинено':'')+'</small></span><em></em>'
- b.onclick=()=>{Journey.cancel();selected=i;if(zone==='street')Journey.build(CityMap.stationsList[i],'walk');hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}
+ b.innerHTML='<b>'+String(i+1-lineOf(i).first).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+(interchanges[i].open?'':' — зачинено'):'')+'</small></span><em></em>'
+ b.classList.toggle('redStation',i>=18)
+ if(i===18||i===0){
+  const head=document.createElement('h3')
+  head.textContent=i?'М1 · Тимчасова ділянка':'М2 · Синя лінія'
+  head.style.color=i?'#ff8b89':'#7fcaff';$('mapList').append(head)
+ }
+ b.onclick=()=>{Journey.cancel();selected=i;Journey.build(CityMap.stationsList[i],zone==='street'&&i<18?'walk':'metro');hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}
  $('mapList').append(b)
  return b
 })
@@ -29,7 +35,11 @@ bar.tabIndex=0;bar.role='button';bar.title='Схема лінії та вибі�
 bar.onclick=showMap
 bar.onkeydown=e=>{if(e.key==='Enter')showMap()}
 for(let i=1;i<lastStop;i++){
- const dot=document.createElement('i');dot.className='nodeM2';dot.style.left=100*i/lastStop+'%'
+ const dot=document.createElement('i');dot.className='nodeM2 blueNode';dot.style.left=100*i/lastStop+'%'
+ document.querySelector('.route-line').append(dot)
+}
+for(const x of [1,2]){
+ const dot=document.createElement('i');dot.className='nodeM2 redNode';dot.style.left=100*x/3+'%'
  document.querySelector('.route-line').append(dot)
 }
 function routeAdvice(){

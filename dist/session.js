@@ -5,7 +5,7 @@ const Session=(()=>{
  const safeIndex=i=>Number.isInteger(i)&&!!stations[i]
  function snapshot(){
   const target=Journey.active?.target
-  return {version:1,station,zone,at:seat||player,angle:Journey.facing,clock:state.clock,daySeconds,trips:state.trips,money,tickets,
+  return {version:1,line:lineOf(station).id,direction:ride?.dir,station,zone,at:seat||player,angle:Journey.facing,clock:state.clock,daySeconds,trips:state.trips,money,tickets,
    ride:ride?.id,car,venue:venue?.key,passage:venue?.k,floorNo,exit:Podil.lastId(),
    trains:trains.map(t=>[t.index,t.t,t.model.id]),selected,target,mode:Journey.active?.mode}
  }
@@ -41,18 +41,23 @@ const Session=(()=>{
    (t.station==null||safeIndex(t.station))&&(t.floor==null||[1,2,3].includes(t.floor))
  }
  function restore(s){
-  if(!s||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car'].includes(s.zone)||
+  if(!s||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car','link'].includes(s.zone)||
     ![s.at?.x,s.at?.y,s.clock,s.daySeconds,s.money,s.tickets,s.trips].every(Number.isFinite)||
-    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||s.trains?.length!==trains.length||!validTarget(s.target))throw Error('checkpoint')
+    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![lines[0].fleet.length,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
   if(s.zone==='street'&&!KyivGeo.contains(...KyivGeo.metres(s.at.x,s.at.y)))throw Error('bounds')
   const interior=s.passage==null?places[s.venue]:Arcade.groups[s.passage]
   if(s.zone==='inside'&&(!interior||!Number.isInteger(s.floorNo)||s.floorNo<1||s.floorNo>interior.floors))throw Error('venue')
   if(s.zone==='car'&&(!trains[s.ride]||!cars.includes(s.car)))throw Error('car')
+  if(s.zone==='link'&&![7,21].includes(s.station))throw Error('link')
+  if(s.trains.length===lines[0].fleet.length){
+   resetDispatch()
+   s.trains.push(...lines[1].fleet.map(t=>[t.index,t.t,t.model.id]))
+  }
   locks.clear()
   for(const t of trains){
    const [i,elapsed,model]=s.trains[t.id]
    if(!Number.isInteger(i)||!route[i]||!Number.isFinite(elapsed)||elapsed<0||elapsed>route[i].duration+.001||
-      !metroPlans.M2.some(([id])=>id===model)||!reserve(t,i,elapsed))throw Error('train')
+      i<t.line.start||i>=t.line.end||!metroPlans[t.line.id].some(([id])=>id===model)||!reserve(t,i,elapsed))throw Error('train')
    t.t=elapsed;t.model=metroModels.get(model);t.party=t.cut=null;t.swaps=new Set();motion(t)
   }
   station=s.station;state.clock=s.clock;state.trips=s.trips;daySeconds=s.daySeconds;money=s.money;tickets=s.tickets
@@ -85,6 +90,7 @@ const Session=(()=>{
  const saved=resume()
  $('continueGame').textContent=saved?'Продовжити гру':'Почати гру'
  $('continueGame').onclick=()=>{launch.hidden=true;setHelp(false);last=performance.now()}
+ $('redTrip').onclick=()=>{pending=null;resetGame(false,18);save()}
  $('newTrip').onclick=()=>{pending=null;resetGame(false);save()}
  $('setOptions').onclick=()=>{launch.hidden=true;setHelp(true)}
  addEventListener('pagehide',save)

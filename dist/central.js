@@ -75,6 +75,13 @@ function centralPylon(s,w,h){
  return true
 }
 function centralHall(id,add){
+ if(id>=18){
+  for(const d of [-1,1]){
+   add('wallAd',d*621,124,122,61)
+   add('column',d*(520+(id-18)*32),-326,55,52)
+  }
+  return
+ }
  if(id>=12)return southHall(id,add)
  for(const sign of [-1,1]){
   for(let j=0;j<[2,3,2,4][id-8];j++)add('column',sign*(id===9?595:766),-325+j*[171,87,174,58][id-8],id===9?42:70,44)
@@ -88,7 +95,7 @@ function centralFixture(type,s,x,y,w,h,i){
   for(let j=-111;j<112;j+=8)rect(j,-31,5,62,'#43515b')
   rect(-114,-31,228,27,dest.color)
   center(dest.line+'   →   '+dest.to,0,-18,15)
-  plaque(0,13,218,'Перехід тимчасово зачинено',ink,gold,13)
+  plaque(0,13,218,dest.open?'Перехід  •  Сходи та ескалатор':'Перехід тимчасово зачинено',ink,gold,12)
  }else if(type==='wallAd')gallery.display('wall/'+s.id+'/'+y,x,0,0,w,true)
  else if(type==='light'){
   rr(-10,-19,20,38,5,ink);const green=(state.clock+i)%28<16
@@ -123,7 +130,7 @@ function drawIncline(){
   }
  }
  person(up?71:-71,0,'#ffb833',1,0,false,up?-1:1)
- plaque(0,-91,216,up?'↑   До вестибюля':'↓   На платформу')
+ plaque(0,-91,295,transfer.place==='link'?'До переходу  •  '+interchanges[station].line:zone==='link'?'До платформи  •  '+lineOf(transfer.target).id:up?'↑   До вестибюля':'↓   На платформу')
  c.restore()
 }
 // The same corridor descriptors supply road geometry and future stop clearances.
@@ -209,6 +216,7 @@ function centralLights(s,x){
 }
 
 function centralWall(s,side,left,right){
+ if(s.id>=18)return redWall(s,side,left,right)
  if(s.id>=12)return southWall(s,side,left,right)
  const y=side*467
  rect(left,y-38,right-left,76,s.trim)

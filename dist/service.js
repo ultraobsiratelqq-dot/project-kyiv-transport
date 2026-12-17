@@ -14,11 +14,12 @@ function alighting(t,s){
 }
 function drawScene(){
  viewX=cam.x
+ if(zone==='link')return Link.draw()
  if(insideCity())return drawInterior()
  if(!ride){
   room()
   if(zone==='hall'&&station===8)plaque(315,352,232,'↘ Підземний перехід','#24547d')
-  if(zone==='platform')for(const t of trains){drawTrainAt(t,station);alighting(t,station)}
+  if(zone==='platform')for(const t of lineOf(station).fleet){drawTrainAt(t,station);alighting(t,station)}
   return
  }
  const t=ride,r=t.leg
@@ -39,7 +40,7 @@ function drawScene(){
   c.save();c.translate(-dx-car,stations[s].platformY*t.dir)
   c.beginPath();c.rect(-platformWidth,-680,platformWidth*2,1360);c.clip()
   room('platform',[platformWidth,218],nearbyPlatform(s),s)
-  for(const other of trains)if(other!==t){drawTrainAt(other,s);alighting(other,s)}
+  for(const other of t.line.fleet)if(other!==t){drawTrainAt(other,s);alighting(other,s)}
   c.restore()
  }
  for(const x of cars)if(Math.abs(x-car-cam.x)<half+595){
@@ -62,17 +63,22 @@ function updateHUD(){
  const label=!t?'До прибуття':t.wait?'Очікування':moving?r.kind==='turn'?'Оборот':'У дорозі':warn?'Зачинення':t.t<1.4?'Відчинення':info.end?'Висадка':'Посадка'
  $('phaseText').textContent=label
  $('countdown').textContent=timeText(seconds)
- $('timerFill').style.width=100*clamp(seconds/(r?.duration||period/trains.length),0,1)+'%'
+ $('timerFill').style.width=100*clamp(seconds/(r?.duration||lineOf(station).headway),0,1)+'%'
  $('timerFill').style.background=$('liveDot').style.background=$('countdown').style.color=warn?'#ffb964':moving||!t?'#73ceff':'#71efbc'
  $('station').textContent=names[station]
- $('direction').textContent=moving&&r.kind==='turn'?'Оборот за станцією':info.end?'Кінцева станція':'Наступна · '+names[station+dir]+(ride?' · До '+info.dest:'')
+ $('direction').textContent=moving&&r.kind==='turn'?'Оборот за станцією':info.end?(station>=18?'Тимчасова кінцева':'Кінцева станція'):'Наступна · '+names[station+dir]+(ride?' · До '+info.dest:'')
  $('clock').textContent=new Date(daySeconds*1000).toISOString().slice(11,16)
- const pos=zone==="street"?cityPosition()/lastStop:(station+(moving&&r.kind==='run'?dir*t.distance/r.m:0))/(stations.length-1)
+ const current=zone==='street'?cityPosition():station+(moving&&r.kind==='run'?dir*t.distance/r.m:0)
+ const line=lineOf(Math.floor(current)),pos=(current-line.first)/(line.last-line.first)
+ $('lineBadge').textContent=line.id;$('lineBadge').style.background=line.color
+ $('lineName').textContent=line.first?'СВЯТОШИНСЬКО-БРОВАРСЬКА · ДІЛЯНКА':'ОБОЛОНСЬКО-ТЕРЕМКІВСЬКА · СХЕМА'
+ $('fromLabel').textContent=names[line.first];$('toLabel').textContent=names[line.last]
+ document.body.classList.toggle('redLine',!!line.first)
  $('routeProgress').style.width=pos*100+'%'
  $('routeTrain').style.left='calc('+pos*100+'% - '+pos*21+'px)'
  $('speed').innerHTML=Math.round(ride?ride.speed*3.6:0)+' <small>км/год</small>'
  $('distance').innerHTML=Math.round(ride?ride.distance:0)+' <small>м</small>'
  document.body.classList.toggle('aboard',!!ride)
- refreshMap(pos*lastStop);contextHUD(info)
+ refreshMap(current);contextHUD(info)
 }
 enter('platform',-135,-171)

@@ -1,10 +1,12 @@
 // Direct signal, short room response, long tunnel response, cutoff, low cut.
 const acousticZones={
+ link:[.75,.34,.34,3600,240],
  inside:[.93,.19,.05,4800,170],street:[1,0,0,7900,120],hall:[.89,.25,.045,4900,210],
  escalator:[.71,.12,.48,4300,225],platform:[.84,.31,.14,4100,260],
  car:[.96,.07,0,5400,180],tunnel:[.91,.1,.13,3650,165]
 }
 function escalatorField(){
+ if(zone==='link')return clamp((Math.abs(player.x)-810)/320,0,1)
  if(zone!=='hall'&&zone!=='platform')return 0
  if(transfer?.duration===1.35)return 1
  const d=Math.hypot(player.x-100,player.y+(zone==='hall'?310:0))

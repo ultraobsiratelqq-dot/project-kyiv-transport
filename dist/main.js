@@ -48,14 +48,14 @@ function update(dt,elapsed=dt){
 }
 function contextHUD(info){
  const action=interaction(),outside=zone==='street'||zone==='hall'||insideCity()
- let hint=venue?.kind==='passage'?'↑ Виходи на поверхню':insideCity()?(floorNo===1?'↓  Вихід на вулицю':'↑  Ліфт і сходи'):zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':info.end?(station===0?'Посадка на колії 1 ↑':'Посадка на колії 2 ↓'):'Посадка біля відчинених дверей'
+ let hint=zone==='platform'&&interchanges[station]?.open&&!seat?(player.x<Link.portal(station)?'→ ':'← ')+'Перехід на '+interchanges[station].line+' · '+interchanges[station].to:zone==='link'?'← Майдан Незалежності · Хрещатик →':venue?.kind==='passage'?'↑ Виходи на поверхню':insideCity()?(floorNo===1?'↓  Вихід на вулицю':'↑  Ліфт і сходи'):zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':info.end?(station===lineOf(station).first?'Посадка на колії 1 ↑':'Посадка на колії 2 ↓'):'Посадка біля відчинених дверей'
  $('interaction').querySelector('span').textContent=action?action[0]:routeAdvice()||hint
  $('interaction').classList.toggle('ready',!!action)
  $('action').classList.toggle('ready',!!action)
  $('action').hidden=!action
  $('actionLabel').textContent=action?action[0].split(' · ')[0]:''
  $('interaction').querySelector('kbd').hidden=!action
- $('placeType').textContent=({inside:venue?.kind==='passage'?'Підземний перехід':'Поверх '+floorNo,hall:'Вестибюль',street:'Вулиця',platform:'Платформа',car:'Вагон'})[zone]+(seat?' · Сидите':'')
+ $('placeType').textContent=({link:'Пересадка М2 ↔ М1',inside:venue?.kind==='passage'?'Підземний перехід':'Поверх '+floorNo,hall:'Вестибюль',street:'Вулиця',platform:'Платформа',car:'Вагон'})[zone]+(seat?' · Сидите':'')
  $('task').textContent='Квитки: '+tickets+'   ·   '+money+' ₴'+(state.trips?'   ·   Поїздок: '+state.trips:'')
  document.querySelector('.location').classList.toggle('outside',outside)
  $('travel').style.display=ride?'flex':'none'
@@ -65,6 +65,7 @@ function contextHUD(info){
   $('direction').textContent=statusOf(venue)
   return
  }
+ if(zone==='link'){$('direction').textContent='← М2   ·   М1 →';$('phaseText').textContent='Перехід';$('countdown').textContent='↔';return}
  if(zone==='street')return streetHUD()
  if(outside)$('direction').textContent=zone==='street'?stations[station].street:'Разовий квиток · 8 ₴'
 }

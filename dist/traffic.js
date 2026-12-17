@@ -1,7 +1,7 @@
 // Independent lane paths and pedestrian itineraries, in world coordinates.
 // Static transport corridors reference station indices. No passenger service is scheduled.
 const streetNetwork={
- stops:stations.flatMap(({xy:[x,y],name},id)=>id===6?[]:[{id,name,bay:[x-882,y+57],turnaround:id===0||id===lastStop}]),
+ stops:stations.slice(0,18).flatMap(({xy:[x,y],name},id)=>id===6?[]:[{id,name,bay:[x-882,y+57],turnaround:id===0||id===lastStop}]),
  corridors:[{mode:'tram',districts:[4,5]},{mode:'trolley',districts:[0,1,2,3,7,8,9,10,11,12,13,14,15,16,17]}],
  routes:[]
 }

@@ -123,6 +123,7 @@ const soundscape=(()=>{
   const strength=(fast?1.38:1)*(.87+Math.random()*.25)
   burst(zone==='street'?(Math.abs(player.x-spine(rowId(player.y)))<80?2400:1850):insideCity()?venue.kind==='coffee'?760:1620:1280,.14,.29*strength)
   burst(430,.2,.29*strength,.036)
+  if(zone==="link"){burst(850,.31,.095*strength,.118,hallBus);burst(620,.35,.052*strength,.245,hallBus)}
   tone(152,.105,.006,.12*strength,62)
  }
  function gate(ok){
@@ -169,7 +170,7 @@ const soundscape=(()=>{
   }
   if(!street)nextBird=time+1
   const d=Math.hypot(player.x-100,player.y+(platform?0:310))
-  level(escalatorPan.pan,clamp((100-player.x)/400,-.85,.85));level(escalator.gain,platform||zone==='hall'?.37*falloff(d,167)+.18*escalatorField():0,.18)
+  level(escalatorPan.pan,clamp(((zone==='link'?Math.sign(player.x)*1170:100)-player.x)/400,-.85,.85));level(escalator.gain,zone==='link'?.43*escalatorField():platform||zone==='hall'?.37*falloff(d,167)+.18*escalatorField():0,.18)
   const local=ride?[ride]:zone==='platform'?trains.filter(t=>Math.abs(offset(t,station)-player.x)<6400).sort((a,b)=>proximity(b)-proximity(a)):[]
   for(const [slot,e] of engines){
    const t=local[slot]

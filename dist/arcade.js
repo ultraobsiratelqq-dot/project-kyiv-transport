@@ -6,7 +6,6 @@ const Arcade=(()=>{
   const doors=points.map(([osm,,,x,y],j)=>({osm,at:KyivGeo.world([x,y]),label:exits[k][j],x:(j-(points.length-1)/2)*288}))
   return {id:k===2?8:7,k,kind:'passage',name:locations[k]+' · перехід',doors,color:'#1b5867',open:0,close:24,floors:1}
  })
- const closed=(osmIndex.closed||[]).map(([,a,b,x,y])=>KyivGeo.world([x,y]))
  function down(osm){
   const v=groups.find(g=>g.doors.some(d=>d.osm===osm))
   const d=v.doors.find(d=>d.osm===osm)
@@ -24,17 +23,13 @@ const Arcade=(()=>{
  }
  function street(){
   for(const d of groups[1]?.doors||[])if(dist(player.x,player.y,...d.at)<64)return down(d.osm)
-  if(closed.some(p=>dist(player.x,player.y,...p)<80))return ['М1 · Зачинено',()=>showToast('Хрещатик · Лінія М1 зачинена')]
  }
  function markers(l,u,r,b){
-  for(const [a,locked] of [[groups[1]?.doors.map(d=>d.at)||[],false],[closed,true]])for(const [x,y] of a){
+  for(const [x,y] of groups[1]?.doors.map(d=>d.at)||[]){
    if(x<l||x>r||y<u||y>b)continue
    rr(x-35,y-19,70,38,4,ink,'#cfbda5',5)
    for(let j=0;j<10;j++)rect(x-29+j*6,y-15,4,30,'hsl(200 12% '+(29+5*j)+'%)')
-   if(locked){
-    for(let i=0;i<8;i++)rect(x-32+i*8,y-6,8,12,i%2?ivoryColor:'#ad3d35')
-   }
-   plaque(x,y-42,locked?164:116,locked?'М1 · Зачинено':'↘ Перехід',locked?'#953833':'#265fa1')
+   plaque(x,y-42,116,'↘ Перехід','#265fa1')
   }
  }
  const ivoryColor='#fff4d8'
@@ -79,5 +74,5 @@ const Arcade=(()=>{
    return down(groups[2].doors.reduce((a,b)=>distance(a)<distance(b)?a:b).osm)
   }
  }
- return {groups,closed,action,street,markers,layout,draw,down,lobby}
+ return {groups,action,street,markers,layout,draw,down,lobby}
 })()

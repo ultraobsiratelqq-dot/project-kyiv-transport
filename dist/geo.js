@@ -48,6 +48,10 @@ const Podil=(()=>{
  const [L,T,R,B]=meta.bounds,[west,north]=world([L,T]),[east,south]=world([R,B])
  const inBand=y=>y>=north&&y<south
  const exits=meta.exits.map(([id,x,y,u,v,station=5])=>({id,station,at:world([u,v]),pin:world([x,y])}))
+ // Existing OSM entrance nodes and nearest cleared 2 m grid landings.
+ for(const [id,x,y,u,v] of meta.closed)exits.push({id,station:21,at:world([u,v]),pin:world([x,y])})
+ for(const [id,x,y,u,v] of [[1297629651,177.67,2268.95,178,2270],[1297629664,240.66,2284.36,242,2284],[1297629744,235.44,2306.49,236,2306],[2705686410,206.35,2299.11,206,2300],[4087901981,171.64,2290.39,172,2290]])
+  exits.push({id,station:20,at:world([u,v]),pin:world([x,y])})
  const main=exits.find(e=>e.id===1175709114)||exits[0],coffee=world(meta.cafe.slice(2))
  const firstExit=new Map()
  for(const e of exits)if(!firstExit.has(e.station))firstExit.set(e.station,e)
@@ -195,7 +199,7 @@ const Podil=(()=>{
   if(end[1]===north&&dist(player.x,player.y,...end)<38)return '↑  '+name
   if(end[1]===south&&dist(player.x,player.y,...end)<38)return '↓  '+name
   if(!net)return 'Завантаження…'
-  if(selected===null&&!goal){nav=null;return names[nearest(player.y)]+' · М2'}
+  if(selected===null&&!goal){nav=null;return names[nearest(player.y)]+' · '+lineOf(nearest(player.y)).id}
   if(goal?.way&&dist(player.x,player.y,...end)<68)return 'Ви на місці · '+name
   const start=metres(player.x,player.y),finish=metres(...end)
   const j=strip(start[1]),dest=strip(finish[1])
@@ -277,7 +281,7 @@ const Podil=(()=>{
     rect(x-32,y-23,64,6,'#467284')
     for(let i=-1;i<=1;i++)rect(x+i*29-2,y-22,4,43,'#acc4ca')
    }
-   rr(x-15,y-43,30,27,6,'#06845d','white',2);center('М',x,y-30,18)
+   rr(x-15,y-43,30,27,6,e.station>=18?'#ca2538':'#06845d','white',2);center('М',x,y-30,18)
   }
   const [x,y]=coffee
   const [doorX,doorY]=world(meta.cafe)

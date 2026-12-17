@@ -3,17 +3,24 @@ const Journey=(()=>{
  const pos=()=>KyivGeo.metres(player.x,player.y)
  const at=e=>KyivGeo.metres(...e.at)
  const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
- const stops=KyivAtlas.centers
+ const stops=[...KyivAtlas.centers,...stations.slice(18).map(s=>KyivGeo.metres(...KyivGeo.project(...s.ll)))]
  const passages=Arcade.groups.map(g=>g.doors.map(at))
  const nearest=(list,p)=>list.reduce((best,e)=>gap(at(e),p)<gap(at(best),p)?e:best)
  const exit=(i,p)=>nearest(Podil.exits.filter(e=>e.station===i),p)
  const byPoint=p=>nearest(Podil.exits,p)
  let worker,serial=0,active=null,facing=-Math.PI/2,lastTick=-1,lastZone='',planError=''
  function railPath(a,b){
+  if(a===b)return [stops[a]]
+  if(lineOf(a)!==lineOf(b))return [...railPath(a,junction(a)),...railPath(junction(b),b)]
+  if(a>=18){
+   const points=stops.slice(Math.min(a,b),Math.max(a,b)+1)
+   return a<b?points:points.reverse()
+  }
   const segments=KyivAtlas.rails[a<b?0:1].slice(Math.min(a,b),Math.max(a,b)).flat()
   return a<b?segments:segments.reverse()
  }
  function location(){
+  if(zone==='link')return stops[7].map((x,i)=>lerp(x,stops[21][i],clamp((player.x+1110)/2220,0,1)))
   if(zone==='street')return pos()
   if(insideCity()){
    if(venue.kind!=='passage')return KyivGeo.metres(venue.x,venue.door+42)
@@ -41,15 +48,20 @@ const Journey=(()=>{
   const dest=target.point
   const p=location(),startStation=zone==='street'||insideCity()?byPoint(p).station:station
   const endStation=target.station??byPoint(dest).station
-  const rail=mode==='metro'&&startStation!==endStation
-  const entry=exit(startStation,p),out=exit(endStation,dest)
-  const onRail=rail&&(zone==='car'||zone==='hall'||zone==='platform')
-  const start=onRail?at(entry):zone==='hall'||zone==='platform'||zone==='car'?KyivGeo.metres(...Podil.exitFor(station)):p
-  const pairs=rail?[[start,at(entry)],[at(out),dest]]:[[start,dest]]
-  const request={serial:++serial,origin:osmIndex.bounds,pairs,portals:passages}
-  active={target,mode,rail,from:startStation,to:endStation,entry,out,paths:[],cursor:0,leg:onRail?1:0,status:'pending',created:state.clock,origin:p,serial}
+  const aboard=zone==='car'||zone==='hall'||zone==='platform'||zone==='link'
+  if((aboard&&!surfaceOpen(station))||!surfaceOpen(endStation)||zone==='link')mode='metro'
+  const platform=mode==='metro'&&['М1','М2'].includes(target.kind)
+  const rail=mode==='metro'&&(platform||startStation!==endStation||zone==='link')
+  const onRail=rail&&aboard
+  const entry=surfaceOpen(startStation)?exit(startStation,p):null
+  const out=surfaceOpen(endStation)?exit(endStation,dest):null
+  const start=aboard&&!onRail?KyivGeo.metres(...Podil.exitFor(station)):p
+  const pairs=rail?[onRail?null:[start,at(entry)],platform?null:[at(out),dest]]:[[start,dest]]
+  const request={serial:++serial,origin:osmIndex.bounds,pairs:pairs.filter(Boolean),portals:passages}
+  active={target,mode,rail,platform,pairs,from:startStation,to:endStation,entry,out,paths:[],cursor:0,leg:onRail?1:0,status:'pending',created:state.clock,origin:p,serial}
   selected=rail?(onRail?endStation:startStation):endStation
   goal=null;lastTick=-1;hudAt=-1;planError=''
+  if(!request.pairs.length)return accept({serial,paths:[]})
   if(local)return locally(request)
   try{
    if(!worker){
@@ -78,6 +90,8 @@ const Journey=(()=>{
  function accept({serial:id,paths}){
   if(id!==serial||!active)return
   if(!paths){active.status='error';planError='Немає доступного шляху. Оберіть інше місце';return}
+  const result=paths.slice()
+  paths=active.pairs.map((pair,i)=>pair?result.shift():[[...stops[i?active.to:active.from],0,null]])
   active.paths=paths.map(points=>{
    let m=0
    for(let j=points.length-1;j>=0;j--){
@@ -107,7 +121,7 @@ const Journey=(()=>{
   if(zone==='hall'&&a.rail&&station!==a.from&&a.leg===0){recalc();return}
   if(zone==='hall'&&a.rail&&station===a.from&&a.leg===0){a.leg=1;selected=a.to}
   if(zone==='street'){
-   if(a.rail&&station===a.to&&a.leg===1)build(a.target,'walk')
+   if(a.rail&&!a.platform&&station===a.to&&a.leg===1)build(a.target,'walk')
    else recalc()
   }
   if(zone==='platform'&&a.rail&&station!==a.from&&station!==a.to)recalc()
@@ -174,9 +188,12 @@ const Journey=(()=>{
  function indoorTarget(){
   const a=active
   if(!a||a.arrived||zone==='street')return
-  const leave=!a.rail||station===a.to
+  const stopHere=nextGoal(station,a.to)
+  const leave=!a.rail||station===a.to&&!a.platform
   if(ride)return [portals.reduce((x,y)=>Math.abs(x-player.x)<Math.abs(y-player.x)?x:y),20*ride.dir]
-  if(zone==='platform')return leave?[100,player.y<0?-86:86]:[-135,-175*Math.sign(a.to-station)]
+  if(zone==='link')return [Link.side(a.to)*1110,75]
+  if(zone==='platform'&&a.rail&&station===stopHere&&station!==a.to)return [Link.portal(station)-80,70]
+  if(zone==='platform')return leave?[100,player.y<0?-86:86]:[-135,-175*Math.sign(stopHere-station)]
   if(zone==='hall'){
    if(!a.rail&&station===8&&player.y>0&&(passage()||accessDoor())?.group.k===2)return [315,352]
    if(leave)return player.y<0?[0,-60]:[0,384]
@@ -247,16 +264,20 @@ const Journey=(()=>{
    if(venue.link&&(leg||accessDoor())?.inlet.osm===venue.link&&floorNo===1)return '↑ Увійдіть у підземний перехід'
    return floorNo>1?'↑ Ліфт · 1 поверх':'↓ Вийдіть на вулицю'
   }
+  if(zone==='link')return a.to>=18?'Ідіть праворуч до М1 · Хрещатик →':'← Ідіть ліворуч до М2 · Майдан Незалежності'
   if(ride){
-   const direction=names[ride.dir>0?17:0],stop=a.rail?a.to:station
+   const direction=names[endOf(station,ride.dir)],stop=a.rail?nextGoal(station,a.to):station
    if(ride.s===stop&&doorsOpen(ride))return seat?'Встаньте та прямуйте до дверей':'Вийдіть на станції «'+names[stop]+'»'
    if(!a.rail||(stop-ride.s)*ride.dir<=0&&ride.s!==stop)return 'Вийдіть на найближчій станції та змініть напрямок'
    return 'До «'+direction+'» · вихід на «'+names[stop]+'»'
   }
-  const leave=!a.rail||station===a.to
+  const stopHere=nextGoal(station,a.to)
+  const leave=!a.rail||station===a.to&&!a.platform
   if(zone==='platform'){
+   if(a.platform&&station===a.to){a.arrived=true;return 'Ви прибули · '+names[station]}
+   if(a.rail&&station===stopHere&&station!==a.to)return (player.x<Link.portal(station)?'→ ':'← ')+'Перехід на '+interchanges[station].line+' · '+interchanges[station].to
    if(leave)return 'Підніміться до вестибюля · ескалатор у центрі'
-   const dir=Math.sign(a.to-station)
+   const dir=Math.sign(stopHere-station)
    const info=boardInfo(station,dir)
    return (info.at&&doorsOpen(info.at)?'Сідайте в поїзд':'Колія '+(dir>0?1:2))+' у напрямку «'+info.dest+'»'
   }
@@ -272,27 +293,36 @@ const Journey=(()=>{
   let meters=0,seconds=0
   if(!ride)walk+=Math.max(0,indoorPath().length-1)*10/KyivGeo.scale
   if(a.rail){
-   let i=ride?ride.s:a.leg?station:a.from
-   const dir=Math.sign(a.to-i)
-   if(!ride&&dir){
-    const access=(a.leg?Math.max(0,indoorPath().length-1)*10/KyivGeo.scale:a.left??a.paths[0][0][4])*KyivGeo.scale/(running?220:138)
-    const stop=arrivals.get(platformKey(i,dir))
-    // First departure whose boarding window has not closed when the player arrives.
-    let wait=Infinity
-    for(const train of trains){
-     let arrival=stop-cycleStart[train.index]-train.t-access
-     arrival+=period*Math.ceil((-stations[i].dwell+1.6-arrival)/period)
-     wait=Math.min(wait,arrival+stations[i].dwell)
+   const speed=running?220:138
+   const first=zone==='link'?junction(a.to):ride?ride.s:a.leg?station:a.from
+   let access=(a.leg?Math.max(0,indoorPath().length-1)*10/KyivGeo.scale:a.left??a.paths[0][0][4])*KyivGeo.scale/speed
+   if(zone==='link'){seconds+=1.35+Link.portal(first)/speed;access+=seconds}
+   function segment(i,to,train){
+    const dir=Math.sign(to-i),line=lineOf(i)
+    if(!dir)return
+    if(!train||train.dir!==dir){
+     let wait=Infinity
+     for(const t of line.fleet){
+      let arrival=arrivals.get(platformKey(i,dir))-t.leg.start-t.t-access-seconds
+      arrival+=line.period*Math.ceil((-stations[i].dwell+1.6-arrival)/line.period)
+      wait=Math.min(wait,arrival+stations[i].dwell)
+     }
+     seconds+=wait
+    }else if(train.leg.kind==='stop')seconds+=train.leg.duration-train.t
+    for(;i!==to;i+=dir){
+     const leg=route.find(l=>l.kind==='run'&&l.s===i&&l.dir===dir)
+     const moving=train?.leg===leg
+     meters+=leg.m-(moving?train.distance:0)
+     seconds+=leg.duration-(moving?train.t:0)+(i+dir===to?0:stations[i+dir].dwell)
     }
-    seconds+=wait
-   }else if(ride&&ride.leg.kind==='stop'&&dir)seconds+=ride.leg.duration-ride.t
-   while(i!==a.to){
-    const leg=route.find(l=>l.kind==='run'&&l.s===i&&l.dir===dir)
-    if(!leg)break
-    const moving=ride?.leg===leg
-    meters+=leg.m-(moving?ride.distance:0)
-    seconds+=leg.duration-(moving?ride.t:0)+(i+dir===a.to?0:stations[i+dir].dwell)
-    i+=dir
+   }
+   const via=nextGoal(first,a.to)
+   segment(first,via,ride)
+   if(via!==a.to){
+    const other=junction(a.to),length=2220+Link.portal(other)+(first===via&&!ride?0:Link.portal(via))
+    seconds+=length/speed+2.7
+    meters+=length/KyivGeo.scale
+    segment(other,a.to,null)
    }
   }
   seconds+=walk*KyivGeo.scale/(running?220:138)
@@ -322,6 +352,6 @@ const Journey=(()=>{
    ellipse(x,y,6,6,'#87400d');ellipse(x,y,4.7,4.7,'#ff942c')
   }
  }
- return {get active(){return active},railPath,indoorPath,indoorTarget,location,exit,at,build,cancel,reset,tick,trail,preferredExit,passage,accept,
+ return {get active(){return active},stops,railPath,indoorPath,indoorTarget,location,exit,at,build,cancel,reset,tick,trail,preferredExit,passage,accept,
   get facing(){return facing},turn(a){facing=a}}
 })()

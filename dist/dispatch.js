@@ -3,10 +3,14 @@ const cars=[-2312,-1156,0,1156,2312],portals=[-405,-135,135,405]
 const spans=[[-354,-186],[-84,84],[186,354]]
 const seats=spans.flatMap(([a])=>Array.from({length:6},(_,i)=>[-1,1].map(side=>({x:a+14+28*i,y:side*64,side:-side}))).flat())
 const PX=58,platformWidth=3100,route=[]
-const terminal=(s,d)=>!stations[s+d]
+const terminal=(s,d)=>s===endOf(s,d)
 const platformKey=(s,d)=>'P'+s+'/'+d
-for(const dir of [1,-1]){
- for(let s=dir===1?0:stations.length-1;stations[s];s+=dir){
+const trains=[]
+for(const line of lines){
+ line.start=route.length
+ let clock=0
+ for(const dir of [1,-1]){
+ for(let s=endOf(line.first,-dir);s>=line.first&&s<=line.last;s+=dir){
   const cfg=stations[s],turn=terminal(s,dir),to=turn?s:s+dir
   const platform=platformKey(s,dir)
   route.push({kind:'stop',dir,s,to,duration:cfg.dwell,blocks:[platform]})
@@ -17,8 +21,17 @@ for(const dir of [1,-1]){
    blocks:[platform,turn?'T'+s:'L'+s+'/'+dir,dest]})
  }
 }
-const period=route.reduce((n,r)=>n+r.duration,0)
-const trains=dispatchFleet(Math.floor(period/Math.max(150,...route.map(r=>r.duration+1)))).map((model,id)=>({id,model}))
+ line.end=route.length
+ const legs=route.slice(line.start)
+ for(const leg of legs){leg.start=clock;clock+=leg.duration}
+ line.period=clock
+ const count=Math.floor(clock/Math.max(150,...legs.map(r=>r.duration+1)))
+ line.headway=clock/count
+ line.fleet=dispatchFleet(count,line.id).map((model,slot)=>({id:trains.length+slot,model,slot,line}))
+ trains.push(...line.fleet)
+}
+const period=lines[0].period
+const nextLeg=t=>t.index+1===t.line.end?t.line.start:t.index+1
 const locks=new Map()
 function entryKeys(r){return r.kind==='run'?r.blocks.slice(0,2):r.blocks}
 function reserve(t,index,elapsed=0){
@@ -33,7 +46,7 @@ function reserve(t,index,elapsed=0){
 function resetDispatch(){
  locks.clear()
  for(const t of trains){
-  let elapsed=3+t.id*period/trains.length,i=0
+  let elapsed=3+t.slot*t.line.headway,i=t.line.start
   while(elapsed>=route[i].duration)elapsed-=route[i++].duration
   if(!reserve(t,i,elapsed))throw Error('Недостатній інтервал руху')
   t.cut=null;t.swaps=new Set();t.party=null;t.t=elapsed;motion(t)
@@ -93,7 +106,7 @@ function updateTrain(t,dt){
  if(r.kind==='stop'&&old<r.duration-1.6&&t.t>=r.duration-1.6&&audible(t))soundscape.door(t,false)
  if(t.t>=r.duration-1e-8){
   const extra=old+dt-r.duration
-  if(!reserve(t,(t.index+1)%route.length)){
+  if(!reserve(t,nextLeg(t))){
    t.wait=true;motion(t);return
   }
   t.t=Math.max(0,extra)
@@ -116,19 +129,18 @@ function updateTrain(t,dt){
 }
 // An arrival belongs to a position on the cycle, independent of the listener.
 const cycleStart=[]
-let cycleTime=0
-for(const r of route){cycleStart.push(cycleTime);cycleTime+=r.duration}
+for(const r of route)cycleStart.push(r.start)
 const arrivals=new Map(route.flatMap((r,i)=>r.kind==='stop'?[[r.blocks[0],cycleStart[i]]]:[]))
 function boardInfo(s,dir){
  const arrival=arrivals.get(platformKey(s,dir))
  let eta=Infinity,at=null
- for(const t of trains){
+ for(const t of lineOf(s).fleet){
   if(t.leg.kind==='stop'&&t.s===s&&t.dir===dir)at=t
   const delta=arrival-cycleStart[t.index]-t.t
-  eta=Math.min(eta,delta>0?delta:delta+period)
+  eta=Math.min(eta,delta>0?delta:delta+lineOf(s).period)
  }
  const end=terminal(s,dir)
- return {at,eta,end,dir,dest:end?'Висадка':names[dir>0?lastStop:0],signal:!!at&&!at.wait&&entryKeys(route[(at.index+1)%route.length]).every(k=>!locks.has(k)||locks.get(k)===at)}
+ return {stationId:s,at,eta,end,dir,dest:end?(s>=18?'Висадка · тимчасова кінцева':'Висадка'):names[endOf(s,dir)],signal:!!at&&!at.wait&&entryKeys(route[nextLeg(at)]).every(k=>!locks.has(k)||locks.get(k)===at)}
 }
 function timeText(seconds){
  const n=Math.ceil(Math.max(0,seconds-1e-7))

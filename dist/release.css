@@ -80,3 +80,17 @@
  #pick{bottom:4px;left:auto;right:5px;width:46%}.cityHead{min-height:42px}
  .cityHead button{min-height:32px!important}
 }
+.redBadge,.routeBadge .redBadge{padding:5px 12px;color:#fff;background:#c2293d;border-radius:8px;font-weight:750}
+.branch{border-left:4px solid #ee4656;background:#482733;padding:10px 12px;margin:0 0 18px;font-size:15px;line-height:1.5;border-radius:5px}
+.branch b{color:#ff8592;margin-right:6px}
+#welcome #redTrip{background:#be2e42;color:white}
+#welcome #redTrip:hover{background:#d63e50}
+#mapList:before{display:none}
+#mapList button:before{content:"";position:absolute;top:0;bottom:0;left:22px;width:4px;background:#128dce}
+#mapList b{z-index:1;flex-shrink:0}
+#mapList .redStation:before,#mapList .redStation:not(.here) b{background:#bd3348;border-color:#ff8b89}
+.redNode,.redLine .blueNode{display:none}
+.redLine .redNode{display:block;border-color:#b0293a;background:#ffe4df}
+.redLine #routeProgress{background:#f55362}
+.redLine .route-caption{color:#ffbdbe}
+@media(max-width:540px){.launchRow{flex-wrap:wrap}.launchRow button{min-width:42%}}

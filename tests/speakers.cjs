@@ -1,11 +1,11 @@
 const assert=require('node:assert'),fs=require('node:fs'),vm=require('node:vm')
 const read=name=>fs.readFileSync(__dirname+'/../dist/'+name+'.js','utf8')
-vm.runInNewContext(read('samples')+read('pa-clips')+read('south-clips')+read('acoustics')+read('speakers')+`
-const transfer=null,lastStop=17,state={clock:0},clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),log=[],trains=[]
+vm.runInNewContext(read('stations')+read('samples')+read('pa-clips')+read('south-clips')+read('red-clips')+read('acoustics')+read('speakers')+`
+const transfer=null,state={clock:0},clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),log=[],trains=[]
 let player={x:100,y:-225},paused=false,zone="hall",station=0,ride=null,muted=false
 const node=()=>({connect(){},gain:{setTargetAtTime(){}},frequency:{},pan:{},stop(){}})
 const ctx={createConstantSource:()=>({...node(),offset:{},start(){}}),sampleRate:100,currentTime:0,createConvolver:node,createStereoPanner:node,createBuffer(){return {getChannelData:()=>[]}}}
-const terminal=(s,d)=>s+d<0||s+d>17
+const terminal=(s,d)=>s===endOf(s,d)
 let emitter,stops=0
 const pa=createSpeakers(ctx,node(),key=>({key,duration:1}),to=>{let m=node();if(to.pan&&!emitter)emitter=m;return m},b=>{log.push(b.key);return {stop(){stops++}}},node,(p,v)=>{p.value=v})
 function tick(seconds){state.clock+=seconds;ctx.currentTime+=seconds;pa.tick()}
@@ -27,6 +27,15 @@ for(let dir of [1,-1]){
  ride.t=23;ride.leg.kind='run';tick(18);assert.equal(log.at(-1),'lean')
  station=ride.s=dir===1?17:0;ride.t=4;ride.leg.kind='stop';tick(75);assert.equal(log.at(-1),dir===1?'end17':'last')
  tick(.05);const old=stops;assert(pa.announce('arr',station));assert(stops===old+1);assert(!pa.announce('arr',station));ride.t=11;tick(7);assert.equal(log.at(-1),'thanks')
+}
+for(const [s,dir,key] of [[18,1,'route21'],[21,-1,'route18']]){
+ ride={s,dir,t:6,leg:{kind:'stop'}};tick(8);assert.equal(log.at(-1),key)
+ ride.s=dir>0?21:18;tick(8);assert.equal(log.at(-1),'redEnd')
+}
+for(const id of [7,18,19,20,21]){
+ for(const key of ['arr','next']){
+  tick(8);assert(pa.announce(key,id,true));assert.equal(log.at(-1),key+id)
+ }
 }
 console.log('PASS',log)
 `,{console,assert})

@@ -38,9 +38,9 @@ for(const g of Arcade.groups)for(const [i,d] of g.doors.entries()){
  assert.equal(zone,'street');assert(dist(player.x,player.y,...other.at)<1)
  console.log('passage',d.osm,other.osm)
 }
-for(const p of Arcade.closed){
+for(const {at:p} of Podil.exits.filter(e=>e.station===21)){
  enter('street',...p);Podil.update()
- assert(Podil.action()?.[0].includes('Зачинено'),p.join())
+ assert(Podil.action()?.[0].includes('Хрещатик'),p.join())
 }
 daySeconds=82800
 enter('street',...Arcade.groups[0].doors[0].at);Podil.update()

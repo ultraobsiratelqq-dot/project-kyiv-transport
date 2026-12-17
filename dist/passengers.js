@@ -9,15 +9,15 @@ for(const [ci,cx] of cars.entries())for(const [j,door] of portals.entries()){
 }
 // One slot per doorway. Through passengers retain their slot until their stop.
 const groups=new Map()
-for(const dir of [1,-1]){
+for(const line of lines)for(const dir of [1,-1]){
  let through=[]
- for(let s=dir===1?0:lastStop;stations[s];s+=dir){
+ for(let s=endOf(line.first,-dir);s>=line.first&&s<=line.last;s+=dir){
   const leaving=through.filter(r=>r.destination===s)
   through=through.filter(r=>r.destination!==s)
   const target=terminal(s,dir)?0:Math.round(20*stations[s].load)
   const available=riders.filter(r=>!through.some(v=>v.id===r.id))
   available.sort((a,b)=>(a.id*7+3*s)%20-(b.id*7+3*s)%20)
-  const left=dir>0?lastStop-s:s
+  const left=Math.abs(endOf(s,dir)-s)
   const boarding=available.slice(0,Math.max(0,target-through.length)).map((r,i)=>({
     ...r,origin:s,destination:s+dir*(1+(i%3===0?(r.id+s)%left:0))
   }))

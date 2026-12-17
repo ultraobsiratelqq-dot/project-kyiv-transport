@@ -70,17 +70,18 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
   if(station>=8&&station<12)for(const sign of [-1,1])for(let k=0;k<9;k++){const x=sign*(300+s.pitch*(k+.5));if(k!==0&&k!==3&&Math.abs(viewX-x)<width/camera.zoom/2+65&&Math.abs(x)<3000)centralLights(s,x)}
   for(let x of [-515,515,-1235,1235]){
    plaque(x,-51,s.id===8?304:262,s.name.toUpperCase(),s.trim,'white',s.id===8?14:16)
-   plaque(x,52,170,x<0?'Вихід    →':'←    Вихід',gold,ink)
+   if(interchanges[station]?.open&&x===515)plaque(x,52,228,interchanges[station].line+'  '+interchanges[station].to+'  →',interchanges[station].color,'white',13)
+   else plaque(x,52,170,x<0?'Вихід    →':'←    Вихід',gold,ink)
   }
  }else{
   plaque(0,-423,388,s.name.toUpperCase(),s.trim,'white',19)
   for(const sign of [-1,1])plaque(440*sign,382,310,'↓   '+s.street,gold,ink)
   for(const side of [-1,1])gallery.display('hall/'+stationId,side<0?2:3,side*350,-197,210,side===1)
-  if(interchanges[station])plaque(410,-346,318,'→   '+interchanges[station].line+' · '+interchanges[station].to+'   /   Зачинено',interchanges[station].color)
-  plaque(0,-153,225,'↑   До поїздів   ·   М2','#115583')
+  if(interchanges[station])plaque(410,-346,318,'→   '+interchanges[station].line+' · '+interchanges[station].to+(interchanges[station].open?'   /   На платформі':'   /   Зачинено'),interchanges[station].color)
+  plaque(0,-153,225,'↑   До поїздів   ·   '+lineOf(station).id,lineOf(station).color)
   plaque(0,156,246,'Квитки   ·   8 ₴',s.trim)
   for(let side of [-1,1]){
-   plaque(side*446,-53,164,'↓    Вихід у місто',gold,ink)
+   plaque(side*446,-53,164,surfaceOpen(station)?'↓    Вихід у місто':'Місто зачинено',gold,ink)
    plaque(side*446,53,164,'↑    Вхід','#176550')
   }
  }
@@ -138,7 +139,7 @@ function fixture({type,w,h,x,y,i},s,area){
   }
   for(let i of [a+3,-3,-a-9]){rr(i,b,7,h,3,ink);rect(i,b+3,3,h-6,'#d7e3de')}
   for(let i of [-32,32])center(i<0?'↑':'↓',i,0,27,ink)
-  plaque(0,b+2,w+2,up?'Вихід у місто':'До поїздів',up?gold:'#145686',up?ink:'white')
+  plaque(0,b+2,w+2,up?(surfaceOpen(s.id)?'Вихід у місто':'Вестибюль'):'До поїздів',up?gold:'#145686',up?ink:'white')
   center(moving?'ЕСКАЛАТОР':'СХОДИ',0,43,11)
   break
  }
@@ -162,7 +163,7 @@ function fixture({type,w,h,x,y,i},s,area){
  case 'machine':
   rr(a,b,w,h,6,'#106399',ink,3);rect(-26,-25,52,36,ink);rect(-21,-20,42,24,'#85e2d6');center('8 ₴',0,-8,14,ink)
   rect(-19,18,38,5,gold);plaque(0,-43,92,'Квитки');break
- case 'exit':plaque(0,0,w,'↓   '+s.street,gold,ink,15);break
+ case 'exit':plaque(0,0,w,surfaceOpen(s.id)?'↓   '+s.street:'Вихід до міста зачинено',gold,ink,15);break
  case 'entry':
   rr(a,b,w,h,10,s.trim);rect(a+10,b+10,w-20,h-20,s.stone)
   for(let i=-3;i<=3;i++){

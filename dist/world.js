@@ -11,7 +11,8 @@ function enter(place,x,y){
   add('stairs',-100,y,160,100)
   add('escalator',100,y,146,100)
  }
- if(zone==='platform'){
+ if(zone==='link'){Link.layout(add)
+ }else if(zone==='platform'){
   bounds=[platformWidth,218];objects=nearbyPlatform(station)
  }else if(zone==='hall'){
   bounds=[880,455];access(-310)
@@ -49,7 +50,7 @@ function travel(label,place,x,y,duration=.32,target=station){
 function interaction(){
  if(transfer||paused||mapPanel.open||$("liftPanel").open)return
  if(seat)return ['Встати',()=>{player=seat;seat=null}]
- const local=Arcade.lobby()||buildingAction();if(local)return local
+ const local=Link.action()||Arcade.lobby()||buildingAction();if(local)return local
  const {x,y}=player
  if(zone==='platform'||ride){
   for(let t of trains){
@@ -58,7 +59,7 @@ function interaction(){
    for(let c of ride?[car]:cars)for(let d of portals){
     if(Math.abs(x-d-(ride?0:c))>42)continue
     if(ride)return ['Вийти на платформу',()=>{const old=cam;ride=null;enter('platform',c+d,-175*t.dir);cam={x:old.x+c,y:old.y-stations[station].platformY*t.dir}}]
-    return ['У вагон · '+names[t.leg.to],()=>{const old=cam;ride=t;car=c;enter('car',d,20*t.dir);cam={x:old.x-c,y:old.y+stations[station].platformY*t.dir}}]
+    return ['У вагон · '+names[endOf(t.s,t.dir)],()=>{const old=cam;ride=t;car=c;enter('car',d,20*t.dir);cam={x:old.x-c,y:old.y+stations[station].platformY*t.dir}}]
    }
   }
  }
@@ -81,7 +82,8 @@ function interaction(){
   switch(o.type){
    case 'seat':case 'bench':return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y}}]
    case 'entry':if(y>o.y+107&&Math.abs(x-o.x)<163)return travel('Увійти · '+names[o.id],'hall',0,345,.32,o.id);break
-   case 'exit':return travel('Вийти в місто','street',...Journey.preferredExit(station))
+   case 'exit':if(!surfaceOpen(station))return ['Вихід зачинено',()=>showToast('За межами відкритої частини міста')]
+    return travel('Вийти в місто','street',...Journey.preferredExit(station))
    case 'machine':case 'kiosk':return ['Купити квиток · 8 ₴',()=>{
     if(money<8)return showToast('Недостатньо коштів')
     money-=8;tickets++;chime();showToast('Квиток придбано')

@@ -6,7 +6,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 zone='street'
 const keys=stations.flatMap(s=>s.tracks.map(d=>[s.id,d]))
 let events=0,held=0,prev={},endTimes={},prediction={}
-console.log(period,period/trains.length,trains.length)
+console.log(period,lines.map(l=>[l.headway,l.fleet.length]))
 for(const [s,d] of keys){
  const g=groups.get(s+'/'+d)
  console.log(s,d,g.boarding.length,g.leaving.length,g.through.length)
@@ -22,7 +22,7 @@ for(let i=1;i<=36000;i++){
   if(t.leg!==before&&t.leg.kind==='stop'){
    events++
    let k=platformKey(t.s,t.dir)
-   if(prev[k])assert(Math.abs(i*tick-prev[k]-period/trains.length)<=tick+.001)
+   if(prev[k])assert(Math.abs(i*tick-prev[k]-t.line.headway)<=tick+.001)
    if(prediction[k])assert(Math.abs(prediction[k]-i*tick)<=tick+.001)
    prev[k]=i*tick
   }

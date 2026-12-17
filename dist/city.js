@@ -8,7 +8,7 @@ function district(y){
  return y>=74700?Math.max(8,i):i
 }
 function spine(row){return stations[district(600*row)].xy[0]}
-const turns=stations.slice(1).map((s,i)=>Math.ceil((s.xy[1]+stations[i].xy[1])/1200)*600-600)
+const turns=stations.slice(1,18).map((s,i)=>Math.ceil((s.xy[1]+stations[i].xy[1])/1200)*600-600)
 turns[4]=15600;turns[5]=36000
 let loadedRow=-99
 function streetLayout(add){
