@@ -39,7 +39,7 @@ function update(dt,elapsed=dt){
  Journey.turn(Math.atan2(y,x))
  const prev={...player}
  const speed=((isDown('run')||running)?220:138)*dt/Math.hypot(x,y)
- const clear=(x,y)=>!blocked(x,y)&&(zone!=="street"||!motors.some(a=>!(a.level<0)&&nearBody(a,x,y)))
+ const clear=(x,y)=>!blocked(x,y)&&(zone!=="street"||!motors.some(a=>!(a.level<0)&&!a.elevated&&nearBody(a,x,y)))
  if(clear(player.x+x*speed,player.y))player.x+=x*speed
  if(clear(player.x,player.y+y*speed))player.y+=y*speed
  if(prev.x===player.x&&prev.y===player.y)return

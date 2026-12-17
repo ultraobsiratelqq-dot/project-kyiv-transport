@@ -42,6 +42,8 @@ const geoTraffic=(()=>{
   const t=state.clock%32
   return ped?t>=24&&t<30:Math.abs(Math.cos(angle))>.707?t<10:t>=12&&t<22
  }
+ // Ground pedestrians pass beneath the Shuliavka deck. Use way IDs, not screen coordinates.
+ const deck=new Set([32534220,32551722,310875937,114003355,1495842000])
  function route(edge,car){
   const g=car?roads:paths,points=[],lane=Math.random()
   let total=0,prev=null
@@ -55,7 +57,7 @@ const geoTraffic=(()=>{
    if(len>.1){
     last.angle=Math.atan2(dest[1]-last.y,dest[0]-last.x)
     total+=len
-    points.push({x:dest[0],y:dest[1],s:total,id:edge.b,angle:last.angle,level:edge.level})
+    points.push({x:dest[0],y:dest[1],s:total,id:edge.b,angle:last.angle,level:edge.level,elevated:edge.level>0&&deck.has(edge.id)})
    }
    let choices=(g.get(edge.b)||[]).filter(e=>car?allowed(edge,e):e.b!==edge.a)
    if(!choices.length)break
@@ -68,7 +70,7 @@ const geoTraffic=(()=>{
   let i=1
   while(i<a.length-1&&a[i].s<s)i++
   const p=a[i-1],q=a[i],t=(s-p.s)/(q.s-p.s)
-  return {x:p.x+t*(q.x-p.x),y:p.y+t*(q.y-p.y),angle:p.angle,level:q.level,i}
+  return {x:p.x+t*(q.x-p.x),y:p.y+t*(q.y-p.y),angle:p.angle,level:q.level,elevated:q.elevated,i}
  }
  // Check the centre and the footprint, including on re-entry from simulation at distance.
  function obstructed(p,length){
@@ -96,7 +98,7 @@ const geoTraffic=(()=>{
   if(!choice)return
   const path=route(choice,car)
   if(path.at(-1).s<(car?440:95))return
-  const id=Math.floor(Math.random()*100),kind=car&&KyivGeo.component(KyivGeo.metres(player.x,player.y))&&id%3===0?2:id%6
+  const id=Math.floor(Math.random()*100),kind=car&&Podil.nearest(player.y)===21&&id%3===0?2:id%6
   const o=Object.assign(free.pop()||{},{path,s:0,id,kind,geo:true,paint:kind===2?'#ffbf2c':paints[id%7],blocked:0,length:[70,76,73,91,105,90][kind],speed:0,max:car?116+id%62:41+id%29})
   Object.assign(o,at(o,0))
   if(pool.some(a=>dist(a.x,a.y,o.x,o.y)<(car?159:27))||obstructed(o,car&&o.length))return recycle(o)
@@ -116,7 +118,7 @@ const geoTraffic=(()=>{
   const cos=car?Math.cos(o.angle):0,sin=car?Math.sin(o.angle):0
   if(car)for(let k=-1;k<motors.length+walkers.length;k++){
    const other=k<0?player:k<motors.length?motors[k]:walkers[k-motors.length]
-   if(other===o||other===player&&o.level<0||other.level!=null&&other.level!==o.level)continue
+   if(other===o||other===player&&(o.level<0||o.elevated)||other.level!=null&&other.level!==o.level)continue
    const dx=other.x-o.x,dy=other.y-o.y
    if(dx*dx+dy*dy>300*300+39*39)continue
    const lead=dx*cos+dy*sin
@@ -132,7 +134,7 @@ const geoTraffic=(()=>{
   if(obstructed(q,car&&o.length))return false
   if(car)q.length=o.length
   const conflict=motors.some(a=>a!==o&&a.level===q.level&&(a.x-q.x)**2+(a.y-q.y)**2<25600&&(car?carOverlap(q,o.length,a,3):nearBody(a,q.x,q.y)))
-  if(!conflict&&(!car||!walkers.some(w=>w.level===q.level&&nearBody(q,w.x,w.y)))&&(!car||q.level<0||!nearBody(q,player.x,player.y))){
+  if(!conflict&&(!car||!walkers.some(w=>w.level===q.level&&nearBody(q,w.x,w.y)))&&(!car||q.level<0||q.elevated||!nearBody(q,player.x,player.y))){
    Object.assign(o,q);o.s=s
   }else o.speed=0
   o.blocked=o.speed<1?o.blocked+dt:0
@@ -172,8 +174,10 @@ const geoTraffic=(()=>{
  }
  function draw(debug){
   const seen=o=>Math.abs(cam.x-o.x)<width/camera.zoom/2+140&&Math.abs(cam.y-o.y)<height/camera.zoom/2+140
-  for(const a of motors)if(seen(a)&&!(a.level<0))vehicle(a)
-  for(const w of walkers)if(seen(w)){
+  const spans=Podil.list.filter(o=>o.kind==='road'&&o.level>0&&deck.has(o.seed))
+  const covered=a=>!a.level&&spans.some(o=>o.distance(a.x,a.y)<podilWidth(o)/2)
+  for(const a of motors)if(seen(a)&&!(a.level<0)&&!covered(a))vehicle(a)
+  for(const w of walkers)if(seen(w)&&!covered(w)){
    if(w.id%3===0&&w.x<-21000&&w.y>60900&&w.y<73500){
     line(w.x+6,w.y,w.x+14,w.y+4,ink,2)
     rr(w.x+11,w.y+3,10,13,2,w.id%2?'#a34c29':'#334462',ink,1)

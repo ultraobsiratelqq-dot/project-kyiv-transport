@@ -103,7 +103,10 @@ def linegeom(ids):return LineString([nodes[i] for i in ids]) if len(ids)>1 and a
 houses=[];labels=[];access=[];segments=[];walk=[];tram=[];ban=[];used=set();entrances=[];chairs=[]
 def poly(k,id,g,t):
  if not area.intersects(g):return
- for j,a in enumerate(getattr(g,'geoms',[g])):
+ parts_to_emit=getattr(g,'geoms',[g])
+ # Skip remote members of multi-campus relations before assigning their local part indices.
+ if k=='campus':parts_to_emit=[p for p in parts_to_emit if area.intersects(p)]
+ for j,a in enumerate(parts_to_emit):
   if not isinstance(a,Polygon) or a.is_empty:continue
   label=name(t)
   if label and (k=='campus' or 'Гостин' in label or 'Контрактова площа'==label):
@@ -132,6 +135,7 @@ for i,(ids,t) in ways.items():
  k=typ(t)
  if bands and i in (315589075,315589104):k='canopy'
  if bands and i==436160459:k='park'
+ if bands and i==102154922:k='campus'
  if bands and t.get('leisure')=='playground':k='play'
  if bands and i==1228847812:
   # Kyiv branch of the Dnipro, relation 66398. Close on the east edge of the extract only.
@@ -266,7 +270,7 @@ if bands:
  def anchor(i):
   p=nodes[i]
   return [i,*p,*landing(p)]
- meta.update(bands=bands,outline=list(parts[0].exterior.coords),islands=[list(z.exterior.coords) for z in parts[1:]],districtAreas=districts,redAccess=[anchor(i) for i in [1302493955,1302493986,255368753] if i in nodes],area=area.area,previousArea=legacy.area,shops=shops,
+ meta.update(bands=bands,outline=list(parts[0].exterior.coords),islands=[list(z.exterior.coords) for z in parts[1:]],districtAreas=districts,redAccess=[anchor(i) for i in [1302493955,1302493986,255368753,7625853987,7625853988,3080215266,3109221972,1328523810,1798189702,1798189704,2028869476] if i in nodes],area=area.area,previousArea=legacy.area,shops=shops,
   closed=[anchor(i) for i in [4621837155,1485646305,3916013414,10312790277] if i in nodes],
   passages=[[anchor(i) for i in group if i in nodes] for group in [
    [13050105977,13063384075],

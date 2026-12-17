@@ -59,10 +59,10 @@ function reload(){
  assert(Session.resume())
  assert.equal(JSON.stringify(Session.snapshot()),before)
 }
-assert.equal(stations.length,22)
-assert.equal(lines[0].fleet.length,31);assert.equal(lines[1].fleet.length,5)
+assert.equal(stations.length,25)
+assert.equal(lines[0].fleet.length,31);assert.equal(lines[1].fleet.length,12)
 assert.equal(Podil.exits.filter(e=>e.station<18).length,110)
-assert.equal(Podil.exits.filter(e=>e.station>=18).length,12)
+assert.equal(Podil.exits.filter(e=>e.station>=18).length,20)
 assert.equal(cars.length,5)
 const counts={}
 for(let i=0;i<10000;i++){const id=dispatchFleet(1,'M1',(i+.5)/10000)[0].id;counts[id]=(counts[id]||0)+1}
@@ -70,11 +70,11 @@ assert.deepEqual(counts,{1:3300,2:3400,4:3300})
 console.log('fleet',counts,lines.map(l=>[l.id,l.period,l.headway]))
 const initialModels=trains.map(t=>t.model.id)
 resetGame(false,18)
-board(1);step(40);reload();rideTo(21);board(-1);rideTo(18)
+board(1);step(40);reload();rideTo(24);board(-1);rideTo(18)
 assert.deepEqual(trains.map(t=>t.model.id),initialModels)
-for(let i=18;i<=21;i++){
+for(let i=18;i<=24;i++){
  resetGame(false,i);step();draw(.04)
- const dir=i===21?-1:1
+ const dir=i===24?-1:1
  board(dir);draw(.04);rideTo(i+dir)
  enter('hall',0,380);draw(.04)
  if(!surfaceOpen(station))assert.match(interaction()[0],/зачинено/)
@@ -101,17 +101,17 @@ function linkTo(to){
  assert.deepEqual([money,tickets],before)
  console.log('walked link to',names[to],path.length)
 }
-resetGame(false,0);Journey.build(CityMap.stationsList[20],'metro');step()
-assert.equal(Journey.active.status,'ok');assert.equal(Journey.active.to,20)
+resetGame(false,0);Journey.build(CityMap.stationsList[24],'metro');step()
+assert.equal(Journey.active.status,'ok');assert.equal(Journey.active.to,24)
 console.log($('guideTime').textContent,$('guideText').textContent)
-board(1);rideTo(7);linkTo(18);board(1);rideTo(20);step()
+board(1);rideTo(7);linkTo(18);board(1);rideTo(24);step()
 assert(Journey.active.arrived)
 Journey.build(CityMap.stationsList[0],'metro');step()
 board(-1);rideTo(18);linkTo(7);board(-1);rideTo(0);step()
 assert(Journey.active.arrived)
-resetGame(true,20);step();Journey.build(CityMap.stationsList[18],'metro');step()
+resetGame(true,20);const initialMoney=money;step();Journey.build(CityMap.stationsList[18],'metro');step()
 act(/Увійти/);follow(/Купити/);follow(/Прикласти/);follow(/Ескалатор/)
-assert.equal(station,20);assert.equal(money,168)
+assert.equal(station,20);assert.equal(money,initialMoney-8)
 const legacy={...Session.snapshot(),station:5,trains:Session.snapshot().trains.slice(0,31)}
 delete legacy.line;delete legacy.direction
 storage.set('kyiv.m2.session.1',JSON.stringify(legacy))

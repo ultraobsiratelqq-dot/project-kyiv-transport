@@ -76,19 +76,26 @@ def network_extents(area):
 def station_districts(base,ways,nodes,relations,available):
  # Entrance-centred catchments. Complete roofs touching either boundary, including relation members.
  from shapely.geometry import MultiPolygon
- circles=[Point(nodes[i]).buffer(r,quad_segs=24) for i,r in [(1302493986,315),(255368753,310)]]
- roofs=[]
- for ids,t in ways.values():
+ circles=[Point(nodes[i]).buffer(r,quad_segs=24) for i,r in [(1302493986,315),(255368753,310),(3806396836,388),(3806407690,355),(3806424761,358)] if i in nodes]
+ roofs=[];landmarks={}
+ for osm_id,(ids,t) in ways.items():
   if not t.get('building') or len(ids)<4 or ids[0]!=ids[-1]:continue
   if not all(i in nodes for i in ids):continue
   x,y=nodes[ids[0]]
-  if not (-2600<x<70 and 1700<y<3550):continue
+  if not ((-2600<x<70 and 1700<y<3550) or (-7400<x<-2750 and 100<y<2250)):continue
   geom=make_valid(Polygon([nodes[i] for i in ids]))
   if geom.area:roofs.append(geom)
- for _,members,t in relations:
+  if osm_id==150632557:landmarks[3]=geom
+ for osm_id,members,t in relations:
   if t.get('building'):
-   roofs.extend(polygonize([LineString([nodes[i] for i in ways[k][0]]) for role,k,kind in members if k in ways and role=='outer' and len(ways[k][0])>1]))
+   members_geo=list(polygonize([LineString([nodes[i] for i in ways[k][0]]) for role,k,kind in members if k in ways and role=='outer' and len(ways[k][0])>1]))
+   roofs.extend(members_geo)
+   if osm_id==189398:landmarks[2]=unary_union(members_geo)
  for i,p in enumerate(circles):
+  # Keep a walkable apron around the two long landmark buildings at the edge.
+  if i in landmarks:
+   landmark=landmarks[i]
+   p=p.union(landmark.buffer(80).intersection(p.buffer(102)))
   for _ in range(32):
    extra=[z for z in roofs if p.intersects(z) and not p.covers(z)]
    if not extra:break
@@ -97,6 +104,6 @@ def station_districts(base,ways,nodes,relations,available):
   circles[i]=p
  result=unary_union([base,*circles])
  parts=sorted(result.geoms,key=lambda z:-z.area)
- assert len(parts)==2
+ assert len(parts)==len(circles)
  merged=MultiPolygon([Polygon(z.exterior) for z in parts])
  return merged,[round(z.area,2) for z in circles]

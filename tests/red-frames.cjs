@@ -8,7 +8,7 @@ async function test(){
  ctx.frame=name=>{if(process.env.SHOTS)fs.writeFileSync(process.env.SHOTS+'/'+name+'.jpg',nodes.world.toBuffer('image/jpeg',90))}
  run(`
  size()
- for(let id=18;id<=21;id++){
+ for(let id=18;id<=24;id++){
   resetGame(false,id)
   update(.03);draw(.03);frame('platform'+id)
   enter('hall',0,0);draw(.03);frame('hall'+id)

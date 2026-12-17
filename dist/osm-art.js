@@ -27,7 +27,7 @@ function osmShape([kind,id,raw,name,lanes,dir,level,h,crossing]){
  }
  const seed=Number(id.match(/\d+/)[0])
  const dots=[]
- if(kind==='park'&&u<74700||kind==='parking'){
+ if(kind==='park'&&u<74700&&seed!==4178379&&seed!==309760755||kind==='parking'){
   const spacing=kind==='park'?114:164
   for(let x=l+60;x<r&&dots.length<145;x+=spacing)for(let y=u+60;y<b&&dots.length<145;y+=spacing){
    if(contains(x,y)&&distance(x,y)>(kind==='park'?18:43))dots.push([x,y])
@@ -278,9 +278,9 @@ function osmGround(all,l,u,r,b,q,night){
     shopPanels.set(o,fits?{x,y,w}:null)
    }
   }
-  else if(k==='park'&&y>=74700&&i!==436160459||k==='residential'&&q){
+  else if(k==='park'&&(y>=74700&&i!==436160459||i===4178379||i===309760755)||k==='residential'&&q){
    const yard=k==='residential'
-   const stride=yard?221:q===0?192:112
+   const stride=yard?221:q===0?192:i===4178379?149:i===309760755?137:112
    for(let ix=Math.ceil((Math.max(l-65,x))/stride);ix*stride<Math.min(o.r,r+65);ix++){
     for(let iy=Math.ceil(Math.max(u-65,y)/stride);iy*stride<Math.min(o.b,b+65);iy++){
      const hash=Math.abs(Math.imul(ix,73856093)^Math.imul(iy,19349663))

@@ -23,7 +23,7 @@ for(const [key] of run('editions')){
 console.log('PASS artwork')
 run(`
 assert.equal(lines[0].fleet.length,31)
-assert.equal(stations.length,22)
+assert.equal(stations.length,25)
 resetGame(false)
 const testLog=[],adToggle=$('audioAds')
 let stopped=0,lastSource
@@ -89,9 +89,9 @@ console.log('PASS zoom and screen changes',changes)
 `)
 run(`
 resetGame(false)
-for(let i=0;i<22;i++){
+for(let i=0;i<25;i++){
  station=i;enter('platform',-490,165);update(.03);draw(.03)
  enter('hall',0,-209);update(.03);draw(.03)
 }
-console.log('PASS 22 platform and hall renders')
+console.log('PASS 25 platform and hall renders')
 `)

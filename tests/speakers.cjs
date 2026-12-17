@@ -1,6 +1,6 @@
 const assert=require('node:assert'),fs=require('node:fs'),vm=require('node:vm')
 const read=name=>fs.readFileSync(__dirname+'/../dist/'+name+'.js','utf8')
-vm.runInNewContext(read('stations')+read('samples')+read('pa-clips')+read('south-clips')+read('red-clips')+read('acoustics')+read('speakers')+`
+vm.runInNewContext(read('stations')+read('samples')+read('pa-clips')+read('south-clips')+read('red-clips')+read('west-clips')+read('acoustics')+read('speakers')+`
 const transfer=null,state={clock:0},clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),log=[],trains=[]
 let player={x:100,y:-225},paused=false,zone="hall",station=0,ride=null,muted=false
 const node=()=>({connect(){},gain:{setTargetAtTime(){}},frequency:{},pan:{},stop(){}})
@@ -28,13 +28,13 @@ for(let dir of [1,-1]){
  station=ride.s=dir===1?17:0;ride.t=4;ride.leg.kind='stop';tick(75);assert.equal(log.at(-1),dir===1?'end17':'last')
  tick(.05);const old=stops;assert(pa.announce('arr',station));assert(stops===old+1);assert(!pa.announce('arr',station));ride.t=11;tick(7);assert.equal(log.at(-1),'thanks')
 }
-for(const [s,dir,key] of [[18,1,'route18'],[21,-1,'route21']]){
+for(const [s,dir,key] of [[18,1,'route24'],[24,-1,'route21']]){
  ride={s,dir,t:6,leg:{kind:'stop'}};tick(8);assert.equal(log.at(-1),key)
- ride.s=dir>0?21:18;tick(8);assert.equal(log.at(-1),'redEnd')
+ ride.s=dir>0?24:18;tick(8);assert.equal(log.at(-1),'redEnd')
 }
-for(const id of [7,18,19,20,21]){
+for(const id of [7,18,19,20,21,22,23,24]){
  for(const key of ['arr','next']){
-  tick(8);assert(pa.announce(key,id,true));assert.equal(log.at(-1),key+(id>=18?39-id:id))
+  tick(8);assert(pa.announce(key,id,true));assert.equal(log.at(-1),key+(id>=18&&id<=21?39-id:id))
  }
 }
 console.log('PASS',log)

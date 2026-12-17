@@ -57,8 +57,9 @@ const Link={
  }
 }
 function redFloor(s,w,plat){
+ if(s.id>=22)westBands(s,w,plat)
  const step=s.pitch/4
- for(const d of [-1,1]){
+ if(s.id<22)for(const d of [-1,1]){
   const y=d*(plat?130:338)
   rect(-w,y-8,w*2,16,s.trim)
   for(let i=-w;i<w;i+=step){
@@ -82,6 +83,7 @@ function redFloor(s,w,plat){
 }
 const ivoryRed='#fff1cc'
 function redColumn(s,w,h){
+ if(s.id>=22)return westPier(s,w,h)
  rr(-w/2,-24,w,48,s.style==='curtain'?2:16,s.stone,s.trim,3)
  for(let i=-26;i<=26;i+=13)line(i-9,-19,i+9,19,'#ffffff2b',2)
  if(s.style==='medallion'){
@@ -114,7 +116,18 @@ function redWall(s,side,l,r){
   try{
    c=tile.getContext('2d');c.scale(2,2);c.translate(47,40)
    rr(-45,-35,90,70,s.style==='bust'?24:5,s.stone)
-   redColumn(s,80,48)
+   if(s.id>=22){
+    const terra=s.style==='steel'
+    rect(-47,-40,94,80,terra?'#c98661':'#e8e0cd')
+    for(let x=-47;x<47;x+=13)rect(x,-40,1,80,'#60453653')
+    for(let y=-40;y<40;y+=13)rect(-47,y,94,1,'#60453653')
+    rect(-47,26,94,14,terra?'#392728':s.trim)
+    rect(-47,-38,94,7,terra?'#6d564f':s.stone)
+    if(terra)westPier(s,16,56)
+    else if(s.style==='science'){
+     for(let j=-18;j<=16;j+=6){line(-14,j,0,j+5,'#b3895f',2);line(0,j+5,14,j,'#b3895f',2)}
+    }else rect(-47,-32,94,3,'#e1aa37')
+   }else redColumn(s,80,48)
   }finally{c=screen}
   redTiles.set(s.id,tile)
  }
@@ -123,6 +136,10 @@ function redWall(s,side,l,r){
 
 // Landmark roofs in local metres. The source polygon supplies both the mask and the collision hull.
 const redRoofs=new Map([
+ [189398,[-3831,1803,.244,'college']],
+ [27881626,[-3480,1675,.244,'institute']],
+ [38453427,[-4933,1201,.243,'canopy']],
+ [150632557,[-4595,1144,.247,'cinema']],
  [182584465,[-1816,2826,.852,'terminal']],
  [115192077,[-1912,2678,.852,'rotunda']],
  [133789065,[-649,2410,.27,'garden']],
@@ -147,7 +164,51 @@ function redBuilding(o,q,night){
   ellipse(x,y,r*.16,r*.16,ivory)
  }
  rect(-125,-100,250,200,'#887c71');ribs(110,90,2,'#aea293')
- if(type==='terminal'){
+ if(type==='college'){
+  rect(-145,-80,290,160,'#657c77');ribs(142,70,2.8,'#849994')
+  for(const d of [-1,1]){
+   rect(-140,d*41-6,280,12,'#d4ac78')
+   for(let j=-135;j<135;j+=4){
+    rect(j,d*41-4,2.5,8,shadow);rect(j+.25,d*41-3.5,2,7,light)
+   }
+  }
+  for(const x of [-124,-66,0,66,124])for(const d of [-1,1]){
+   const y=d*41
+   rect(x-10,y-13,20,26,'#d4b481')
+   rect(x-8,y-11,16,22,'#47635f')
+   for(let j=-7;j<=7;j+=2)rect(x+j,y-10,.35,20,'#91aaa1')
+   for(const a of [-1,1])dome(x+a*8,y+d*9,2.5,'#304d4a','#a7bbab')
+  }
+  // Central brick frontage and the clock on the entrance axis.
+  rect(-68,9,131,12,'#cf9d65')
+  for(let j=-64;j<59;j+=4){
+   rect(j,10,2.7,8,'#473930');rect(j+.25,10.4,2.2,6.8,light)
+  }
+  rect(-26,5,27,17,'#eed0a3')
+  for(let j=-24;j<=-4;j+=4)rect(j,10,2,9,'#544635')
+  for(const j of [-26,1])dome(j,8,3,'#314845','#88b2a2')
+  ellipse(-13,10,4,4,shadow);ellipse(-13,10,3.4,3.4,ivory)
+  line(-13,10,-13,7,ink,.28);line(-13,10,-11,11,ink,.28)
+ }else if(type==='institute'){
+  rect(-23,-19,46,38,'#bcb8ac')
+  for(let j=-14;j<=14;j+=4){
+   rect(-21,j,41,2.7,'#444955')
+   for(let a=-20;a<20;a+=3)rect(a,j+.2,2.6,2.1,light)
+  }
+  rect(13,-14,9,28,'#535857');rect(14,-13,7,26,'#aaa9a1')
+  for(let y=-10;y<12;y+=5)rect(17,y,3,4,'#475459')
+ }else if(type==='canopy'){
+  ellipse(0,0,22,18,'#c7c1aa');ellipse(0,0,20,16,'#293c3d')
+  for(let j=0;j<28;j++)ellipse(19*Math.cos(j*.2244),15*Math.sin(j*.2244),.84,.84,light)
+  ellipse(0,-2,18,14,'#859187');ellipse(0,-2,16,12,'#acb8a8')
+  for(let i=-12;i<=12;i+=4)rect(i,8,2,4,'#4c7776')
+ }else if(type==='cinema'){
+  rect(-130,-70,260,140,'#935849');ribs(130,70,2,'#b56b50')
+  for(let x=-110;x<112;x+=26){
+   rect(x,-48,21,96,'#684744');rect(x+1,-47,19,94,'#b27b61')
+   for(let y=-43;y<=40;y+=9){rect(x+3,y,15,6,'#42393c');rect(x+4,y+1,13,4,light)}
+  }
+ }else if(type==='terminal'){
   // Long side wings, axial train hall, high glazed arch facing the station square.
   for(const d of [-1,1]){
    rect(-95,d*15-4,190,8,'#dec69e')
@@ -208,5 +269,97 @@ function redBuilding(o,q,night){
   rect(-13,-33,26,13,ivory);center('ТЕАТР',0,-26,3.7,shadow)
  }
  c.restore()
+ return true
+}
+
+// M1 west. Draw reliefs in platform space, keeping the passenger lane clear.
+function westBands(s,w,platform){
+ const y=platform?135:338
+ if(!platform){
+  for(const d of [-1,1]){
+   c.save();c.translate(d*348,225)
+   if(s.style==='steel'){
+    for(let i=0;i<4;i++)ellipse(0,0,85-i*7,58-i*5,['#895849','#deb296','#b47e65','#e6bd9f'][i])
+    for(let j=-3;j<=3;j++)line(14*j,-30,14*j,30,'#815f5066',2)
+   }else if(s.style==='science'){
+    c.rotate(Math.PI/4);rect(-53,-53,106,106,'#755436');rect(-48,-48,96,96,'#e3ce99')
+    for(let j=-3;j<=3;j++){line(-40,10*j,0,10*j+12,'#946541',4);line(0,10*j+12,40,10*j,'#946541',4)}
+   }else{
+    for(let j=-3;j<=3;j++){
+     const col=['#9c4941','#d7b85b','#d8dfc7','#537569'][Math.abs(j)]
+     rect(-87,12*j,174,11,col)
+     for(let a=-80;a<84;a+=8)rect(a,j*12,1,11,'#4e343b44')
+    }
+   }
+   c.restore()
+  }
+ }
+ for(const sign of [-1,1]){
+  c.save();c.scale(1,sign)
+  if(s.style==='steel'){
+   rect(-w,y-8,w*2,16,'#754735')
+   for(let x=-w;x<w;x+=34)rect(x,y-6,32,12,'#d59370')
+   for(let j=-13;j<=13;j++){
+    const x=j*s.pitch
+    if(Math.abs(x-viewX)>width/camera.zoom/2+80)continue
+    for(const [a,b,color] of [[54,15,'#654945'],[51,13,'#fff6dc'],[43,10,'#c29d82'],[38,8,'#fff7e2']])ellipse(x,y,a,b,color)
+    for(let i=-2;i<=2;i++)line(x,y,x+i*16,y+7,'#ad8e75',1)
+    if(settings44.light)glow(x,y,92,s.light)
+   }
+  }else if(s.style==='stripe'){
+   const bands=['#492e33','#e88242','#f9c754','#c8d8ae','#ac413a','#fff3c3']
+   bands.forEach((v,i)=>rect(-w,y-12+i*4,w*2,4,v))
+   for(let i=-w;i<w;i+=24)rect(i,y-12,1,24,'#59302870')
+   for(let i=-w;i<w;i+=s.pitch/2)rect(i+4,y-15,s.pitch/2-8,3,'#ecfff7')
+  }else{
+   rect(-w,y-10,w*2,20,'#854426')
+   rect(-w,y-7,w*2,14,'#ebe2cc')
+   for(let x=-w;x<w;x+=22)rect(x,y-6,1,12,'#978566')
+   for(let x=-w;x<w;x+=s.pitch/2){
+    rect(x+10,y-17,s.pitch/2-20,6,'#fffae5')
+    if(settings44.light)glow(x+s.pitch/4,y,75,s.light)
+   }
+  }
+  c.restore()
+ }
+ // Bronze relief and an atom mosaic at the ends of the deep halls.
+ if(s.style!=='steel')for(const d of [-1,1]){
+  const x=d*(platform?3015:605)
+  if(Math.abs(x-viewX)>width/camera.zoom/2+110)continue
+  c.save();c.translate(x,platform?0:245)
+  const atom=s.style==='stripe'
+  rr(-64,-60,128,120,21,atom?'#353647':'#e6d5ab',s.trim,4)
+  for(let i=-55;i<60;i+=7)for(let j=-50;j<56;j+=7)if((i*j)%5)rect(i,j,5,5,(i+j)%3?'#ffffff19':'#2e14211c')
+  if(atom){
+   for(let i=0;i<3;i++){c.rotate(Math.PI/3);c.beginPath();c.ellipse(0,0,50,16,0,0,Math.PI*2);c.strokeStyle='#ffddb7';c.lineWidth=3;c.stroke()}
+   ellipse(0,0,10,10,'#f35844')
+  }else{
+   c.beginPath();c.arc(0,0,46,-2.5,2.1);c.strokeStyle='#84613b';c.lineWidth=6;c.stroke()
+   ellipse(0,-22,8,8,'#8b552f')
+   for(const [a,b,u,v] of [[0,-11,-35,-38],[0,-11,33,-43],[0,-11,-4,12],[-4,12,25,19],[25,19,17,36],[-4,12,-11,40]])line(a,b,u,v,'#80512f',7)
+  }
+  c.restore()
+ }
+}
+function westPier(s,w,h){
+ if(s.style==='science'){
+  const a=w/2
+  c.beginPath();c.moveTo(-a,-22);c.lineTo(a,-22);c.lineTo(a-9,22);c.lineTo(9-a,22);c.closePath()
+  c.fillStyle='#efe5cb';c.fill();c.strokeStyle='#76543c';c.lineWidth=2;c.stroke()
+  for(let i=-3;i<=3;i++)line(i*4,-19,i*2.7,19,i%2?'#362a26':'#674f43',4)
+  for(const d of [-1,1])line(d*(a-6),-20,d*(a-14),20,'#c19569',4)
+ }else if(s.style==='stripe'){
+  rr(-w/2,-24,w,48,4,'#602f30')
+  const rows=['#acd3c6','#a04347','#ffddb6','#7c4638','#b9ce82','#ebbb36','#c06c36']
+  rows.forEach((v,i)=>rect(-w/2+2,-22+6*i,w-4,6,v))
+  for(let i=-w/2+8;i<w/2;i+=8)rect(i,-22,1,42,'#4c373349')
+  rect(-w/2+1,-22,4,42,'#fff8df55')
+ }else{
+  const a=w/2,b=h/2,g=c.createLinearGradient(-a,0,a,0)
+  ;['#574944','#c5b7a5','#fff9de','#695655','#baaea7','#493736'].forEach((v,i)=>g.addColorStop(i/5,v))
+  rr(-a,-b,w,h,4,g,'#493b39',2)
+  for(let x=3-a;x<a;x+=4)rect(x,2-b,1,h-4,'#37262992')
+  rect(-a+1,-b+2,w-2,2,'#fffaed');rect(-a+1,b-5,w-2,3,'#514443')
+ }
  return true
 }

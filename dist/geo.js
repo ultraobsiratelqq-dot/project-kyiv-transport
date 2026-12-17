@@ -62,7 +62,11 @@ const Podil=(()=>{
  for(const [id,x,y,u,v] of meta.closed)exits.push({id,station:18,at:world([u,v]),pin:world([x,y])})
  for(const [id,x,y,u,v] of [[1297629651,177.67,2268.95,178,2270],[1297629664,240.66,2284.36,242,2284],[1297629744,235.44,2306.49,236,2306],[2705686410,206.35,2299.11,206,2300],[4087901981,171.64,2290.39,172,2290]])
   exits.push({id,station:19,at:world([u,v]),pin:world([x,y])})
- for(const [id,x,y,u,v] of meta.redAccess)exits.push({id,outOnly:id===1302493955,inOnly:id===1302493986,station:id===255368753?20:21,at:world([u,v]),pin:world([x,y])})
+ const doors=new Map([[255368753,20],[1302493955,21],[1302493986,21],[7625853987,22],[7625853988,22],[3080215266,23],[3109221972,23],[1328523810,24],[1798189702,24],[1798189704,24],[2028869476,24]])
+ for(const [id,x,y,u,v] of meta.redAccess){
+  exits.push({id,outOnly:[1302493955,7625853988,3109221972].includes(id),inOnly:[1302493986,7625853987,3080215266].includes(id),station:doors.get(id),at:world([u,v]),pin:world([x,y])})
+ }
+ const outbound=new Map(exits.filter(e=>e.outOnly).map(e=>[e.station,e.at]))
  const main=exits.find(e=>e.id===1175709114)||exits[0],coffee=world(meta.cafe.slice(2))
  const firstExit=new Map()
  for(const e of exits)if(!e.outOnly&&!firstExit.has(e.station))firstExit.set(e.station,e)
@@ -182,7 +186,7 @@ const Podil=(()=>{
  }
  function action(){
   for(const e of exits)if(dist(player.x,player.y,...e.at)<62){
-   if(e.outOnly)return ['Лише вихід · Вхід поруч',()=>showToast('Вхід до метро за 17 м на північний схід')]
+   if(e.outOnly)return ['Лише вихід · Вхід поруч',()=>Journey.build({name:'Вхід · '+names[e.station],point:metres(...entrances[e.station]),station:e.station},'walk')]
    const [label,fn]=travel('Увійти · '+names[e.station],'hall',0,345,.32,e.station)
    return [label,()=>{lastExit=e;fn()}]
   }
@@ -253,6 +257,19 @@ const Podil=(()=>{
   const seen=visible.filter(o=>o.r>l-145&&o.l<r+145&&o.u<b+145&&o.b>u-145)
   osmPaint(seen,l,u,r,b,debug,visible)
   if(active)geoTraffic.draw(debug)
+  if(station===23||nearest(player.y)===23){
+   const [x,y]=KyivGeo.project(30.4480643,50.454705)
+   if(x>l-125&&x<r+125&&y>u-82&&y<b+82){
+    c.save();c.translate(x,y);c.rotate(.244)
+    for(const d of [-1,1]){
+     rect(d*69-43,-10,86,20,'#883e34')
+     for(let j=-3;j<=3;j++)rect(d*69+j*11-3,-5,6,9,'#d7c1aa')
+     rect(d*69-44,-11,88,3,ivoryRed)
+    }
+    plaque(0,-37,238,'Кіностудія ім. О. Довженка','#563733',ivoryRed,14)
+    c.restore()
+   }
+  }
   if(!cache.has(key(...metres(cam.x,cam.y)))&&active)plaque(cam.x,cam.y+80,230,'Завантаження карти…')
   for(const o of seen)if(o.kind==='bazaar'&&o.name){
    const mx=(o.l+o.r)/2,my=(o.u+o.b)/2
@@ -336,7 +353,7 @@ const Podil=(()=>{
  }
  $('devGeo').onchange=e=>debug=e.target.checked
  addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();$('devGeo').checked=debug=!debug}})
- return {lastId:()=>lastExit.id,restoreExit:id=>{lastExit=exits.find(e=>e.id===id)||main},currentStreet,nearest,shops,strip,exitFor:id=>id===21?exits.find(e=>e.outOnly).at:lastExit.station===id?lastExit.at:entrances[id],north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
+ return {lastId:()=>lastExit.id,restoreExit:id=>{lastExit=exits.find(e=>e.id===id)||main},currentStreet,nearest,shops,strip,exitFor:id=>outbound.get(id)||(lastExit.station===id?lastExit.at:entrances[id]),north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
  get active(){return active},get net(){return net},get list(){return visible},get exit(){return lastExit.at},get live(){return cache.size},get ready(){if(dirty)rebuild();return net&&[...current].every(k=>cache.has(k))}}
 })()
 

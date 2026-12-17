@@ -24,7 +24,7 @@ print('station edge metres',*[round(Point(p).distance(area.boundary)) for p in a
 assert all(Point(p).distance(area.boundary)>(300 if i==6 else 500) and area.covers(Point(p)) for i,p in enumerate(atlas['centers']))
 if len(sys.argv)>2:
  prev,old=load(Path(sys.argv[2]))
- legacy=Polygon(prev['outline']) if 'outline' in prev else unary_union([box(*b) for b in prev['bands']])
+ legacy=unary_union([Polygon(r) for r in [prev['outline'],*prev.get('islands',[])]]) if 'outline' in prev else unary_union([box(*b) for b in prev['bands']])
  assert legacy.difference(area).area<.01
  print('old',legacy.area,len(old),'added',len(rows.keys()-old.keys()),'retired',collections.Counter(k for k,i in old.keys()-rows.keys()))
  print('area increase',round(100*(area.area/legacy.area-1),2))

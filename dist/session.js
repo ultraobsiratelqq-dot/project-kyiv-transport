@@ -43,19 +43,35 @@ const Session=(()=>{
  function restore(s){
   if(!s||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car','link'].includes(s.zone)||
     ![s.at?.x,s.at?.y,s.clock,s.daySeconds,s.money,s.tickets,s.trips].every(Number.isFinite)||
-    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![lines[0].fleet.length,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
-  if(!s.order&&s.trains.length===trains.length){
+    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![lines[0].fleet.length,36,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
+  if(!s.order&&s.trains.length===36){
    // 0.5.0 numbered the four platforms west to east. Rotate the train cycle half a period.
    const reverse=i=>i>=18&&i<=21?39-i:i
    s.station=reverse(s.station);s.selected=reverse(s.selected)
    if(s.target?.station>=18)s.target.station=reverse(s.target.station)
-   const {start,end}=lines[1],size=end-start
+   const {start}=lines[1],size=16,end=start+size
    for(const t of s.trains.slice(lines[0].fleet.length)){
     if(t[0]<start||t[0]>=end)throw Error('legacy train')
     t[0]=start+(t[0]-start+size/2)%size
    }
    if(s.zone==='car'&&s.station>=18)s.at.y*=-1
    s.order=1
+  }
+  if(s.trains.length===36){
+   // Anchor the new timetable to the occupied consist. Retain all five old liveries.
+   const line=lines[1],base=lines[0].fleet.length
+   const slot=s.zone==='car'&&s.ride>=base?s.ride-base:0
+   const [old,seconds]=s.trains[base+slot],leg=old-line.start
+   if(!Number.isInteger(leg)||leg<0||leg>=16||!Number.isFinite(seconds)||seconds<0)throw Error('legacy phase')
+   // The former reversal at Vokzalna now becomes the inbound boarding stop.
+   const anchor=route[line.start+(leg===7?20:leg>=8?leg+12:leg)]
+   const phase=anchor.start+(leg===7?0:Math.min(seconds,anchor.duration-.001))
+   for(const train of line.fleet){
+    let elapsed=(phase+(train.slot-slot)*line.headway+line.period)%line.period
+    let i=line.start
+    while(elapsed>=route[i].duration)elapsed-=route[i++].duration
+    s.trains[train.id]=[i,elapsed,s.trains[train.id]?.[2]??train.model.id]
+   }
   }
   if(s.zone==='street'&&!KyivGeo.contains(...KyivGeo.metres(s.at.x,s.at.y)))throw Error('bounds')
   const interior=s.passage==null?places[s.venue]:Arcade.groups[s.passage]

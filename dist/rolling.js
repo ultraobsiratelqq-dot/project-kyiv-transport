@@ -102,7 +102,7 @@ function lineMap(t){
  const red=t.line.id==='M1'
  line(-197,-159,197,-159,red?'#81888b':t.line.color,5)
  if(red){
-  line(-197+394*7/17,-159,-197+394*10/17,-159,t.line.color,5)
+  line(-197+394*(stations[t.line.first].number-1)/17,-159,-197+394*(stations[t.line.last].number-1)/17,-159,t.line.color,5)
   for(const n of redScheme)if(!n.open){
    const x=-197+394*(n.number-1)/17
    ellipse(x,-159,4,4,'#959a9c');center(n.number,x,-136,12,'#858789')
