@@ -10,11 +10,11 @@ for(const line of lines){
  line.start=route.length
  let clock=0
  for(const dir of [1,-1]){
- for(let s=endOf(line.first,-dir);s>=line.first&&s<=line.last;s+=dir){
-  const cfg=stations[s],turn=terminal(s,dir),to=turn?s:s+dir
+ for(const s of dir>0?line.order:line.order.slice().reverse()){
+  const cfg=stations[s],turn=terminal(s,dir),to=turn?s:along(s,dir)
   const platform=platformKey(s,dir)
   route.push({kind:'stop',dir,s,to,duration:cfg.dwell,blocks:[platform]})
-  const m=turn?180:stations[Math.min(s,to)].meters
+  const m=turn?180:stations[dir>0?s:to].meters
   const duration=turn?(s===28?82:70):Math.round(m/15)+23
   const dest=platformKey(to,turn?-dir:dir)
   route.push({kind:turn?'turn':'run',dir,s,to,m,duration,
@@ -46,7 +46,7 @@ function reserve(t,index,elapsed=0){
 function resetDispatch(){
  locks.clear()
  for(const t of trains){
-  let elapsed=3+t.slot*t.line.headway,i=t.line.start
+  let elapsed=(3+t.slot*t.line.headway+(t.line===lines[1]?route[t.line.start+6].start:0))%t.line.period,i=t.line.start
   while(elapsed>=route[i].duration)elapsed-=route[i++].duration
   if(!reserve(t,i,elapsed))throw Error('Недостатній інтервал руху')
   t.cut=null;t.swaps=new Set();t.party=null;t.t=elapsed;motion(t)
@@ -99,10 +99,10 @@ function updateTrain(t,dt){
   locks.set(destination,t);t.wait=false
  }
  // Clear the last riders before the doors close for the non-passenger move.
- if(ride===t&&r.s===28&&r.dir===1&&r.kind==='stop'&&old+dt>=r.duration-5){
+ if(ride===t&&(r.s===28&&r.dir===1||r.s===31&&r.dir===-1)&&r.kind==='stop'&&old+dt>=r.duration-5){
   const door=portals.reduce((a,b)=>Math.abs(a-player.x)<Math.abs(b-player.x)?a:b)
-  ride=null;enter('platform',car+door,-175)
-  showToast('Академмістечко · Кінцева. Посадка на протилежній колії')
+  ride=null;enter('platform',car+door,-175*r.dir)
+  showToast(names[r.s]+' · Кінцева. Посадка на протилежній колії')
  }
  t.t=Math.min(r.duration,old+dt)
  if(r.kind==='stop'&&old<r.duration-4.6&&t.t>=r.duration-4.6&&audible(t)){
@@ -146,7 +146,7 @@ function boardInfo(s,dir){
   eta=Math.min(eta,delta>0?delta:delta+lineOf(s).period)
  }
  const end=terminal(s,dir)
- return {stationId:s,at,eta,end,dir,dest:end?(s===18?'Висадка · тимчасова кінцева':'Висадка'):names[endOf(s,dir)],signal:!!at&&!at.wait&&entryKeys(route[nextLeg(at)]).every(k=>!locks.has(k)||locks.get(k)===at)}
+ return {stationId:s,at,eta,end,dir,dest:end?(s===31?'Висадка · тимчасова кінцева':'Висадка'):names[endOf(s,dir)],signal:!!at&&!at.wait&&entryKeys(route[nextLeg(at)]).every(k=>!locks.has(k)||locks.get(k)===at)}
 }
 function timeText(seconds){
  const n=Math.ceil(Math.max(0,seconds-1e-7))

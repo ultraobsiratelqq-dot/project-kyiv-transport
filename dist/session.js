@@ -41,9 +41,10 @@ const Session=(()=>{
    (t.station==null||safeIndex(t.station))&&(t.floor==null||[1,2,3].includes(t.floor))
  }
  function restore(s){
-  if(!s||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car','link'].includes(s.zone)||
+  if(!s||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car','rotunda','link'].includes(s.zone)||
     ![s.at?.x,s.at?.y,s.clock,s.daySeconds,s.money,s.tickets,s.trips].every(Number.isFinite)||
-    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![lines[0].fleet.length,36,43,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
+    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![lines[0].fleet.length,36,43,50,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
+  if(s.zone==='rotunda'&&s.station!==29)throw Error('level')
   if(!s.order&&s.trains.length===36){
    // 0.5.0 numbered the four platforms west to east. Rotate the train cycle half a period.
    const reverse=i=>i>=18&&i<=21?39-i:i
@@ -57,16 +58,18 @@ const Session=(()=>{
    if(s.zone==='car'&&s.station>=18)s.at.y*=-1
    s.order=1
   }
-  if([36,43].includes(s.trains.length)){
-   const oldHalf=s.trains.length===36?8:14,extension=lines[1].end-lines[1].start-2*oldHalf
+  if([36,43,50].includes(s.trains.length)){
+   const oldHalf=s.trains.length===36?8:s.trains.length===43?14:22,extension=22-oldHalf
    // Anchor the new timetable to the occupied consist. Retain the existing liveries.
    const line=lines[1],base=lines[0].fleet.length
    const slot=s.zone==='car'&&s.ride>=base?s.ride-base:0
    const [old,seconds]=s.trains[base+slot],leg=old-line.start
    if(!Number.isInteger(leg)||leg<0||leg>=2*oldHalf||!Number.isFinite(seconds)||seconds<0)throw Error('legacy phase')
    // The former reversal at the old western terminus now becomes the inbound boarding stop.
-   const anchor=route[line.start+(leg===oldHalf-1?oldHalf+extension:leg>=oldHalf?leg+extension:leg)]
-   const phase=anchor.start+(leg===oldHalf-1?0:Math.min(seconds,anchor.duration-.001))
+   const formerTurn=extension>0&&leg===oldHalf-1
+   const shifted=formerTurn?28+extension:leg>=oldHalf?leg+6+2*extension:leg+6
+   const anchor=route[line.start+shifted]
+   const phase=anchor.start+(formerTurn?0:Math.min(seconds,anchor.duration-.001))
    for(const train of line.fleet){
     let elapsed=(phase+(train.slot-slot)*line.headway+line.period)%line.period
     let i=line.start

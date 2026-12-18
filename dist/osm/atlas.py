@@ -151,6 +151,7 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
   '173607149':'Головпоштамт','173607150':'Телерадіоцентр','171599273':'Монумент Незалежності',
   '27830362':'Український дім','62805181':'Готель «Дніпро»','30643028':'Готель «Україна»',
   '27830597':'Київська міська державна адміністрація','114572891':'Пасаж',
+  '44631098':'Kyiv Food Market','32554448':'Павільйон Арсенальної','50805939':'Комплекс Арсенал',
   '1363146133':'GENESIS · Нивки','105072496':'Територія мінімальних цін · Святошин',
   '151583167':'ТЦ ХІТ MALL','690517555':'Баул · Академмістечко','151162995':'Інститут загальної та неорганічної хімії',
   'r189398':'Головний корпус КПІ','150632557':'Кіностудія імені Олександра Довженка',
@@ -168,6 +169,10 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
  if 9688798834 in nodes:
   access=snap(*nodes[9688798834])
   if access:sights.append(['Залізнична станція Святошин',*access,'n9688798834'])
+ for i,title in [(4019115763,'Фабор'),(4185923122,'Квеврі'),(7666743895,'Набережне шосе · Дніпро')]:
+  if i in nodes:
+   access=snap(*nodes[i])
+   if access:sights.append([title,*access,'n'+str(i)])
  centers=[]
  for name in stationNames:
   i=next(i for i,v in nt.items() if v.get('railway')=='station' and v.get('station')=='subway' and v.get('name:uk',v.get('name','')).replace('«','').replace('»','')==name)

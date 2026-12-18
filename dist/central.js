@@ -78,7 +78,7 @@ function centralHall(id,add){
  if(id>=18){
   for(const d of [-1,1]){
    add('wallAd',d*621,124,122,61)
-   add('column',d*(520+(id-18)*32),-326,55,52)
+   add('column',d*(520+(id-18)%8*32),-326,55,52)
   }
   return
  }
@@ -110,7 +110,7 @@ function centralFixture(type,s,x,y,w,h,i){
  return true
 }
 function drawIncline(){
- const progress=1-transfer.left/transfer.duration,up=zone==='platform'
+ const progress=1-transfer.left/transfer.duration,up=zone==='platform'||zone==='rotunda'&&transfer.place==='hall'
  c.save();c.setTransform(dpr,0,0,dpr,0,0);c.globalAlpha=Math.min(1,Math.sin(Math.PI*progress)*2)
  rect(0,0,width,height,'#182633')
  c.translate(width/2,height/2);const scale=Math.min(1,width/500)
@@ -129,8 +129,13 @@ function drawIncline(){
    gallery.display('incline/'+station+'/'+side,i,side*197,y,88)
   }
  }
+ if(station===29){
+  const upper=transfer.duration===10
+  const depth=upper?47*(up?1-progress:progress):47+(stations[29].depth-47)*(up?1-progress:progress)
+  plaque(0,115,268,'Глибина ≈ '+Math.round(depth)+' м · '+Math.ceil(transfer.left)+' с',ink,ivoryRed,16)
+ }
  person(up?71:-71,0,'#ffb833',1,0,false,up?-1:1)
- plaque(0,-91,295,transfer.place==='link'?'До переходу  •  '+interchanges[station].line:zone==='link'?'До платформи  •  '+lineOf(transfer.target).id:up?'↑   До вестибюля':'↓   На платформу')
+ plaque(0,-91,295,transfer.place==='rotunda'?'Проміжний зал · Арсенальна':transfer.place==='link'?'До переходу  •  '+interchanges[station].line:zone==='link'?'До платформи  •  '+lineOf(transfer.target).id:up?'↑   До вестибюля':'↓   На платформу')
  c.restore()
 }
 // The same corridor descriptors supply road geometry and future stop clearances.

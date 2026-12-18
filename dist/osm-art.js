@@ -1,4 +1,4 @@
-const osmStyle={industrial:-4,retail:-3,residential:-2,water:0,canopy:12,fountain:11,feature:12,incline:8,park:1,play:3,bazaar:3,campus:2,plaza:3,parking:4,road:6,path:7,rail:8,platform:9,cross:10,house:12,stop:13,bench:14,tree:15,signal:16,lamp:17,metro:18}
+const osmStyle={sand:2,industrial:-4,retail:-3,residential:-2,water:0,canopy:12,fountain:11,feature:12,incline:8,park:1,play:3,bazaar:3,campus:2,plaza:3,parking:4,road:6,path:7,rail:8,platform:9,cross:10,house:12,stop:13,bench:14,tree:15,signal:16,lamp:17,metro:18}
 function osmShape([kind,id,raw,name,lanes,dir,level,h,crossing]){
  const area=osmStyle[kind]<=4||kind==='house'||kind==='platform'||kind==='fountain'||kind==='feature'||kind==='canopy'
  const point=typeof raw[0]==='number'
@@ -27,7 +27,7 @@ function osmShape([kind,id,raw,name,lanes,dir,level,h,crossing]){
  }
  const seed=Number(id.match(/\d+/)[0])
  const dots=[]
- if(kind==='park'&&u<74700&&seed!==4178379&&seed!==309760755||kind==='parking'){
+ if(kind==='park'&&l<44000&&u<74700&&seed!==4178379&&seed!==309760755||kind==='parking'){
   const spacing=kind==='park'?114:164
   for(let x=l+60;x<r&&dots.length<145;x+=spacing)for(let y=u+60;y<b&&dots.length<145;y+=spacing){
    if(contains(x,y)&&distance(x,y)>(kind==='park'?18:43))dots.push([x,y])
@@ -165,7 +165,7 @@ function osmGround(all,l,u,r,b,q,night){
   }
   if(Southern.ground(o,q)||Heart.ground(o,q))continue
   if(o.kind==='play'||o.kind==='bazaar'){ObolonArt.yard(o,q);continue}
-  osmFill(o,({park:mat('grass','#839e64'),water:'#5597aa',parking:'#8c9395',plaza:mat('brick','#d1bfaa'),campus:'#b4baa1'})[o.kind])
+  osmFill(o,({sand:'#dfcb9e',park:mat('grass','#839e64'),water:'#5597aa',parking:'#8c9395',plaza:mat('brick','#d1bfaa'),campus:'#b4baa1'})[o.kind])
 
   if(o.kind==='parking')for(const [x,y] of o.dots)if(near(x,y)){
    rect(x-57,y-30,116,3,'#eae8cf')
@@ -278,7 +278,7 @@ function osmGround(all,l,u,r,b,q,night){
     shopPanels.set(o,fits?{x,y,w}:null)
    }
   }
-  else if(k==='park'&&(y>=74700&&i!==436160459||i===4178379||i===309760755)||k==='residential'&&q){
+  else if(k==='park'&&(x>44000||y>=74700&&i!==436160459||i===4178379||i===309760755)||k==='residential'&&q){
    const yard=k==='residential'
    const stride=yard?221:q===0?192:i===4178379?149:i===309760755?137:112
    for(let ix=Math.ceil((Math.max(l-65,x))/stride);ix*stride<Math.min(o.r,r+65);ix++){

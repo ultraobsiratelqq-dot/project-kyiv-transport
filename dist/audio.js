@@ -143,7 +143,7 @@ const soundscape=(()=>{
  function door(t,opening){
   if(!ctx||muted)return
   const nearest=Math.min(...cars.flatMap(a=>portals.map(d=>Math.abs(player.x-a-d))))
-  const d=ride?Math.hypot(nearest,90-player.y*t.dir):Math.hypot(nearest,player.y+t.dir*225)
+  const d=ride?Math.hypot(nearest,90-player.y*t.dir*doorSide(t.s)):Math.hypot(nearest,player.y+t.dir*(t.s===30?210:225))
   const v=falloff(d,340),m=t.model.sound
   source(buffers.doors,gain(railBus,v*.8),false,m.door*(opening?1.12:.9),0)
   burst(m.door*1500,.52,.2*v,.02,railBus)
@@ -157,10 +157,11 @@ const soundscape=(()=>{
   urbanAudio?.tick()
   const street=zone==='street',platform=zone==='platform',time=state.clock
   const id=street?(Podil.active?Podil.nearest(player.y):district(player.y)):station
+  const air=East.field(ride),span=ride?East.bridge(East.chain(ride)):0
   level(roomNoise.gain,street||ride||insideCity()?0:.058);level(bed.frequency,(street?[540,890,1640,360,600,1080,2250,740,490,1380,835,270,427,1930,715,1450,680,820]:[410,930,510,660,460,735,1000,345,572,705,355,855,542,634,380,708,459,889])[id%18]+34*Math.sin(time*(.51+id/16)))
   level(hiss.gain,street||ride||insideCity()?0:.013+.008*Math.sin(time*.7+id))
-  level(wind.gain,street||ride||insideCity()?0:stations[station].ambience)
-  level(city.gain,street?.118+.022*Math.sin(time*.6):insideCity()?.018:0,.23)
+  level(wind.gain,air?air*(.095+span*.045):street||ride||insideCity()?0:stations[station].ambience)
+  level(city.gain,air?air*(.045+.023*span):street?.118+.022*Math.sin(time*.6):insideCity()?.018:0,.23)
   level(rumble.frequency,[190,270,120,350,230,285,156,322,186,218,162,315,192,103,269,184,147,256][id%18]+85*Math.sin(time*.66))
   if(street&&darkness()<.7&&!paused&&time>nextBird){
    nextBird=time+[5,9,2,11,7,5,4,8,7,5,4,9,7,2,4,3,5,7][id%18]+Math.random()*5
@@ -170,7 +171,7 @@ const soundscape=(()=>{
   }
   if(!street)nextBird=time+1
   const d=Math.hypot(player.x-100,player.y+(platform?0:310))
-  level(escalatorPan.pan,clamp(((zone==='link'?Math.sign(player.x)*1170:100)-player.x)/400,-.85,.85));level(escalator.gain,zone==='link'?.43*escalatorField():platform||zone==='hall'?.37*falloff(d,167)+.18*escalatorField():0,.18)
+  level(escalatorPan.pan,clamp(((zone==='link'?Math.sign(player.x)*1170:100)-player.x)/400,-.85,.85));level(escalator.gain,station>=30?0:station===29&&escalatorField()>0 ? .53*escalatorField():zone==='link'?.43*escalatorField():platform||zone==='hall'?.37*falloff(d,167)+.18*escalatorField():0,.18)
   const local=ride?[ride]:zone==='platform'?trains.filter(t=>Math.abs(offset(t,station)-player.x)<6400).sort((a,b)=>proximity(b)-proximity(a)):[]
   for(const [slot,e] of engines){
    const t=local[slot]
@@ -181,10 +182,10 @@ const soundscape=(()=>{
    level(e.drive.frequency,m.base+v*m.rise)
    level(e.harmonic.frequency,(m.base+v*m.rise)*[0,2,3,4,1.5,2.5][t.model.id])
    level(e.overtone.gain,[0,.24,.14,.27,.39,.2][t.model.id])
-   level(e.tunnel.gain,ride===t?v*.62+tunnelField()*.19:0)
+   level(e.tunnel.gain,ride===t?v*.62*(1-air)+tunnelField()*.19:0)
    level(e.motor.gain,.04+v*(!t.braking?.15:.07))
    level(e.wheels.playbackRate,(.44+v*.85)*m.wheel)
-   level(e.rolling.gain,v*(.76+.14*Math.cos(t.distance*2*Math.PI/12)))
+   level(e.rolling.gain,v*(.76+.19*span*Math.cos(East.chain(t)*Math.PI/8)+.14*Math.cos(t.distance*2*Math.PI/12)))
    level(e.brake.gain,braking*.48)
    level(e.squeak.frequency,m.brake+v*760+Math.sin(time*25)*8)
   }

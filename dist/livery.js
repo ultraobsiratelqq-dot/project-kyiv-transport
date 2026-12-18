@@ -25,7 +25,7 @@ function reveal(t,cx){
 }
 function skin(t,cx,img,inside){
  const end=Math.abs(cx)===2312,sign=end?Math.sign(cx):1
- c.save();c.scale(sign,t.dir)
+ c.save();c.scale(sign,t.dir*doorSide(t.s))
  const section=(sx,sy,w,h,x,y)=>c.drawImage(img,2*(573+sx),2*(98+sy),2*w,2*h,x,y,w,h)
  if(end)c.drawImage(img,-573,-98,1146,196)
  else{
@@ -76,10 +76,11 @@ function carriage(t,cx){
    ellipse(x+1,y+1,6,6,'#23384483');ellipse(x,y,4,4,[1,3,5].includes(t.model.id)?gold:'#d4e5e9')
   }
   for(const side of [-1,1])if(cx!==side*2312)gallery.display('car/'+t.id+'/'+number,side<0?2:3,side*489,-54,56)
-  if(t.s>=8)gallery.display('ceiling/'+t.id,number,0,-115,76,true)
+  if(t.s>=8&&t.s<29)gallery.display('ceiling/'+t.id,number,0,-115,76,true)
   c.restore()
  }
  for(const side of [-1,1]){
+  if(East.field(t)>0)continue
   const panelX=side*307
   if(ride===t&&t.dir>0&&height/camera.zoom<700&&Math.abs(cx+panelX-car-cam.x)<295)continue
   gallery.display('car/'+t.id+'/'+number,side<0?0:1,panelX,-t.dir*129,112,side===1)

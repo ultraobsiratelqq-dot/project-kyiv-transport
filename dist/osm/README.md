@@ -144,3 +144,11 @@ python importer.py region.geojson output_json "-662,-525,848,712.5"
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.376,50.452,30.395,50.463
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.356,50.450,30.375,50.461
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.346,50.459,30.364,50.470
+
+## М1 · Арсенальна — Гідропарк
+
+Три окремі зони, вісім точок доступу. Коридор мосту, колії та дамби не входять до площі пішохідних ділянок за їхніми межами. Використано контури берегів з відношень 66398 та 1601508 і залізничні шляхи 160683803, 160684852, 23250627, 160681152.
+
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.538,50.438,30.553,50.450
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.553,50.436,30.569,50.449
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.569,50.436,30.585,50.450

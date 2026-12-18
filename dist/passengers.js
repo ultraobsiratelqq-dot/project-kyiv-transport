@@ -11,15 +11,15 @@ for(const [ci,cx] of cars.entries())for(const [j,door] of portals.entries()){
 const groups=new Map()
 for(const line of lines)for(const dir of [1,-1]){
  let through=[]
- for(let s=endOf(line.first,-dir);s>=line.first&&s<=line.last;s+=dir){
+ for(const s of dir>0?line.order:line.order.slice().reverse()){
   const leaving=through.filter(r=>r.destination===s)
   through=through.filter(r=>r.destination!==s)
   const target=terminal(s,dir)?0:Math.round(20*stations[s].load)
   const available=riders.filter(r=>!through.some(v=>v.id===r.id))
   available.sort((a,b)=>(a.id*7+3*s)%20-(b.id*7+3*s)%20)
-  const left=Math.abs(endOf(s,dir)-s)
+  const left=Math.abs(rank(endOf(s,dir))-rank(s))
   const boarding=available.slice(0,Math.max(0,target-through.length)).map((r,i)=>({
-    ...r,origin:s,destination:s+dir*(1+(i%3===0?(r.id+s)%left:0))
+    ...r,origin:s,destination:along(s,dir*(1+(i%3===0?(r.id+s)%left:0)))
   }))
   through=through.concat(boarding)
   groups.set(s+'/'+dir,{boarding,leaving,through})
@@ -50,8 +50,9 @@ function onPath(points,seconds){
  }
  return points.at(-1)
 }
-function platformPath(r,dir){
+function platformPath(r,dir,s=station){
  const x=r.walkway,k=Math.sign(x)
+ if(s===30)return [[100,-dir*330],[x,-dir*310],[x,-dir*255]]
  return [[k*207,-dir*68],[k*207,-dir*148],[x+36*k,-dir*148],[x+36*k,-dir*175]]
 }
 function passenger(r,x,y,dir,walking,sitting=false){
@@ -64,7 +65,7 @@ function crowd(s,dir){
  for(const r of passengers(s,dir)){
   const age=(rush()?114:darkness()>.5?48:89)-info.eta-r.id*1.65
   if(age<0)continue
-  const path=platformPath(r,dir)
+  const path=platformPath(r,dir,s)
   const [x,y]=onPath(path,age)
   if(Math.abs(x-viewX)>width/camera.zoom/2+40)continue
   passenger(r,x,y,dir,y!==path.at(-1)[1])
@@ -74,10 +75,10 @@ function alight(t,r){
  const {dir}=t,{cx,door,place,standing}=r
  const dy=-stations[t.s].platformY*dir
  const x=cx+door,exit=207*Math.sign(x)
- const path=[[cx+place.x,dy+place.y],[cx+place.x,dy],[x,dy],[x,-dir*151],[exit,-dir*151],[exit,-dir*68]]
+ const path=[[cx+place.x,dy+place.y],[cx+place.x,dy],[x,dy],...(t.s===30?[[x,-dir*293],[100,-dir*330]]:[[x,-dir*151],[exit,-dir*151],[exit,-dir*68]])]
  const age=t.t-1.6-(r.id%4)*.35
  const [px,py]=onPath(path,Math.max(0,age))
- if(py===-dir*68)return
+ if(py===-dir*(t.s===30?330:68))return
  if((ride!==t||car!==cx)&&Math.abs(py-dy)<92)return
  passenger(r,px,py,dir,age>0,age<=0&&!standing)
 }
@@ -88,8 +89,8 @@ function drawRiders(t,cx){
   if(r.cx!==cx||r.destination===s)continue
   const {place,door,standing}=r
 
-  const path=platformPath(r,dir).map(([x,y])=>[x-cx,y+stations[s].platformY*dir])
-  const inside=[[door,125*dir],[door,0],[place.x,0],[place.x,place.y]]
+  const path=platformPath(r,dir,s).map(([x,y])=>[x-cx,y+stations[s].platformY*dir])
+  const inside=[[door,125*dir*doorSide(s)],[door,0],[place.x,0],[place.x,place.y]]
   let x=place.x,y=place.y,moving=false
   if(leg.kind==='stop'&&r.origin===s){
 

@@ -47,7 +47,7 @@ function legacyCar(t,cx){
    glow(x,34,72,'255,242,196')
   }
   for(const d of portals){
-   const f=side===t.dir?aperture(t):0
+   const f=side===t.dir*doorSide(t.s)?aperture(t):0
    rect(d-38,74,76,26,'#1d3344')
    rect(d-35,76,70,21,'#c1c6bb');rect(d-35,74,70,3,gold)
    for(let i of [-1,1]){
@@ -75,6 +75,7 @@ function legacyCar(t,cx){
  center((end?'81-717':'81-714')+'    •    '+(t.id+1)+'0'+number,0,0,11,'#345052')
  for(const side of [-1,1]){
   if(!end||Math.sign(cx)!==side)gallery.display('car/'+t.id+'/'+number,side<0?2:3,side*489,-54,56)
+  if(East.field(t)>0)continue
   const panelX=side*307
   if(ride===t&&t.dir>0&&height/camera.zoom<700&&Math.abs(cx+panelX-car-cam.x)<295)continue
   gallery.display('car/'+t.id+'/'+number,side<0?0:1,panelX,-t.dir*129,112,side===1)
@@ -88,14 +89,14 @@ function platformDisplay(x,y,info){
  rr(x-131,y-22,262,46,5,'#0b1c29','#627883',2)
  rr(x-125,y-16,32,33,4,lineOf(info.stationId).color)
  center(dir===1?'1':'2',x-109,y,18)
- txt(info.end?(info.stationId===18?'Тимч. кінцева':'Кінцева'):dest,x-84,y-8,14,'#ffda80',700)
+ txt(info.end?(info.stationId===31?'Тимч. кінцева':'Кінцева'):dest,x-84,y-8,14,'#ffda80',700)
  txt(at?text+'   ·   Далі '+timeText(eta):text,x-84,y+9,12,warn?'#ff9369':'#acbdc6')
  center(timeText(at?at.leg.duration-at.t:eta),x+92,y,18,warn?'#ff935e':'#87ffd4')
 }
 
 function lineMap(t){
- const end=terminal(t.s,t.dir),nextStop=end?t.s:t.s+t.dir
- const target=t.leg.kind==='turn'?'Оборот поїзда':end?(t.s===18?'Тимчасова кінцева':'Кінцева станція'):'Наступна · '+names[nextStop]
+ const end=terminal(t.s,t.dir),nextStop=end?t.s:along(t.s,t.dir)
+ const target=t.leg.kind==='turn'?'Оборот поїзда':end?(t.s===31?'Тимчасова кінцева':'Кінцева станція'):'Наступна · '+names[nextStop]
  const paper=[2,4].includes(t.model.id)
  rr(-229,-203,458,90,10,paper?'#f0eada':'#102633','#638094',2)
  center(t.line.id+' · Тип №'+t.model.id+' · Вагон '+(cars.indexOf(car)+1)+'   •   '+target,0,-188,13,paper?'#123e64':'#ffdc8c')

@@ -309,6 +309,7 @@ const Heart=(()=>{
  }
  function paint(o,q,night){
   if(o.kind==='fountain'){fountain(o);return true}
+  if(o.id.startsWith('m160681139/'))return true
   if(o.kind==='feature'){if(o.seed===171599273)pillar(o);else glass(o);return true}
   if(o.kind!=='house')return false
   if(o.seed===667916640){gate(o);return true}
@@ -320,6 +321,7 @@ const Heart=(()=>{
   if(!night||!settings44.light||!q)return
   c.save();c.globalCompositeOperation='screen';c.globalAlpha=night*.86
   for(const o of all){
+   if(o.id.startsWith('m160681139/'))continue
    if(o.kind==='feature'||o.kind==='fountain'||o.seed===667916640){
     glow((o.l+o.r)/2,(o.u+o.b)/2,o.kind==='fountain'?121:232,o.kind==='fountain'?'112,219,255':'255,188,93')
    }else if(o.kind==='house'&&styles.has(o.seed)){

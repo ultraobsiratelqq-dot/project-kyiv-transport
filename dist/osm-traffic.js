@@ -42,8 +42,8 @@ const geoTraffic=(()=>{
   const t=state.clock%32
   return ped?t>=24&&t<30:Math.abs(Math.cos(angle))>.707?t<10:t>=12&&t<22
  }
- // Ground pedestrians pass beneath the Shuliavka deck. Use way IDs, not screen coordinates.
- const deck=new Set([32534220,32551722,310875937,114003355,1495842000])
+ // Ground pedestrians pass beneath the Shuliavka and Metro bridge decks. Use way IDs, not screen coordinates.
+ const deck=new Set([32534220,32551722,310875937,114003355,1495842000,23260778,37558185,99872134])
  function route(edge,car){
   const g=car?roads:paths,points=[],lane=Math.random()
   let total=0,prev=null

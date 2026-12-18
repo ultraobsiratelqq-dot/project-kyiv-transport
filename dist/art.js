@@ -13,6 +13,7 @@ function plaque(x,y,w,t,bg=ink,fg='white',size=14){
 function room(area=zone,size=bounds,items=objects,stationId=station){
  const station=stationId
  const s=stations[station],[w,h]=size,plat=area==='platform',street=area==='street'
+ if(plat&&station>=30)return East.platform(s,items)
  if(street){
   if(Podil.active){Podil.draw();return}
   streetBase()
@@ -139,7 +140,7 @@ function fixture({type,w,h,x,y,i},s,area){
   }
   for(let i of [a+3,-3,-a-9]){rr(i,b,7,h,3,ink);rect(i,b+3,3,h-6,'#d7e3de')}
   for(let i of [-32,32])center(i<0?'↑':'↓',i,0,27,ink)
-  plaque(0,b+2,w+2,up?(surfaceOpen(s.id)?'Вихід у місто':'Вестибюль'):'До поїздів',up?gold:'#145686',up?ink:'white')
+  plaque(0,b+2,w+2,area==='rotunda'?(y<0?'↑ Вихід':'↓ Платформа'):s.id===30&&!up?(x>0?'1 · Захід':'2 · Гідропарк'):s.id===29?'Проміжний зал':up?(surfaceOpen(s.id)?'Вихід у місто':'Вестибюль'):'До поїздів',up?gold:'#145686',up?ink:'white')
   center(moving?'ЕСКАЛАТОР':'СХОДИ',0,43,11)
   break
  }

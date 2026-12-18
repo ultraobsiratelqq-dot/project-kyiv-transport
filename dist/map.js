@@ -8,21 +8,23 @@ function futureStops(first,last){
   $('mapList').append(b)
  }
 }
-const mapNodes=stations.map((s,i)=>{
+const mapNodes=[]
+for(const i of lines.flatMap(l=>l.order)){
+ const s=stations[i]
  const b=document.createElement('button')
  b.innerHTML='<b>'+String(s.number||i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+(interchanges[i].open?'':' — зачинено'):'')+'</small></span><em></em>'
  b.classList.toggle('redStation',i>=18)
- if(i===18||i===0){
+ if(i===31||i===0){
   const head=document.createElement('h3')
-  head.textContent=i?'М1 · 11 з 18 станцій':'М2 · Синя лінія'
+  head.textContent=i?'М1 · 14 з 18 станцій':'М2 · Синя лінія'
   head.style.color=i?'#ff8b89':'#7fcaff';$('mapList').append(head)
   if(i)futureStops(0,s.number-1)
  }
  b.onclick=()=>{Journey.cancel();selected=i;Journey.build(CityMap.stationsList[i],zone==='street'&&i<18?'walk':'metro');hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}
  $('mapList').append(b)
  if(i===lines[1].last)futureStops(s.number,redScheme.length)
- return b
-})
+ mapNodes[i]=b
+}
 function showMap(){
  if(paused)return
  listPlaces();mapPanel.showModal();keys.clear();touch.clear();refreshMap(positionM2);mapPanel.scrollTop=0
@@ -58,10 +60,10 @@ function routeAdvice(){
  if(ride){
   if(selected===station&&ride.leg.kind==='stop')return 'Ваша станція · Виходьте'
   if(ride.leg.kind==='turn')return 'Оборот поїзда'
-  if((selected-station)*ride.dir<=0)return 'Змініть напрямок на найближчій станції'
-  return 'До '+names[selected]+' · '+Math.abs(selected-station)+' зуп.'
+  if(heading(station,nextGoal(station,selected))*ride.dir<=0)return 'Змініть напрямок на найближчій станції'
+  return 'До '+names[selected]+' · '+Math.abs(rank(nextGoal(station,selected))-rank(station))+' зуп.'
  }
  if(zone==='hall')return ''
  if(selected===station)return 'Ваша станція · Вихід у центрі'
- return (selected>station?'↑ Колія 1':'↓ Колія 2')+' · '+names[selected]
+ return (heading(station,nextGoal(station,selected))>0?'↑ Колія 1':'↓ Колія 2')+' · '+names[selected]
 }

@@ -8,12 +8,14 @@ function enter(place,x,y){
  zone=place;seat=null;player={x,y};cam={x,y};objects=[]
  function add(type,x,y,w,h,extra={}){objects.push({type,x,y,w,h,...extra})}
  function access(y){
-  add('stairs',-100,y,160,100)
-  add('escalator',100,y,146,100)
+  if(station!==29)add('stairs',-100,y,160,100)
+  add(station>=30?'stairs':'escalator',100,y,146,100)
  }
  if(zone==='link'){Link.layout(add)
+ }else if(zone==='rotunda'){
+  bounds=[410,285];add('escalator',100,-205,144,82);add('escalator',100,205,144,82)
  }else if(zone==='platform'){
-  bounds=[platformWidth,218];objects=nearbyPlatform(station)
+  bounds=[platformWidth,station===30?508:218];objects=nearbyPlatform(station)
  }else if(zone==='hall'){
   bounds=[880,455];access(-310)
   for(let side of [-1,1]){
@@ -50,6 +52,8 @@ function enter(place,x,y){
  }
 }
 function blocked(x,y){
+ if(zone==='platform'&&station===30&&Math.abs(y)<229)return true
+ if(zone==='rotunda'&&Math.hypot(x/396,y/272)>1)return true
  if(zone==="street")return !Podil.inBand(y)||Podil.blocked(x,y)
  return (zone==="street"?x< -2650||x>7200||y< -400||y>cityEnd+385:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
 }
@@ -63,12 +67,12 @@ function interaction(){
  const {x,y}=player
  if(zone==='platform'||ride){
   for(let t of trains){
-   if(ride?ride!==t||y*t.dir<4:-y*t.dir<159)continue
+   if(ride?ride!==t||y*t.dir*doorSide(station)<4:-y*t.dir<(station===30?229:159))continue
    if(t.s!==station||!doorsOpen(t)||(!ride&&terminal(t.s,t.dir)))continue
    for(let c of ride?[car]:cars)for(let d of portals){
     if(Math.abs(x-d-(ride?0:c))>42)continue
-    if(ride)return ['Вийти на платформу',()=>{const old=cam;ride=null;enter('platform',c+d,-175*t.dir);cam={x:old.x+c,y:old.y-stations[station].platformY*t.dir}}]
-    return ['У вагон · '+names[endOf(t.s,t.dir)],()=>{const old=cam;ride=t;car=c;enter('car',d,20*t.dir);cam={x:old.x-c,y:old.y+stations[station].platformY*t.dir}}]
+    if(ride)return ['Вийти на платформу',()=>{const old=cam;ride=null;enter('platform',c+d,-boardingY(station)*t.dir);cam={x:old.x+c,y:old.y-stations[station].platformY*t.dir}}]
+    return ['У вагон · '+names[endOf(t.s,t.dir)],()=>{const old=cam;ride=t;car=c;enter('car',d,20*t.dir*doorSide(station));cam={x:old.x-c,y:old.y+stations[station].platformY*t.dir}}]
    }
   }
  }
@@ -86,7 +90,7 @@ function interaction(){
  }
  const distanceTo=o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.w/2),Math.max(0,Math.abs(y-o.y)-o.h/2))
  for(let o of objects.filter(o=>["bench","entry","exit","landing","machine","kiosk","stairs","escalator"].includes(o.type)).sort((a,b)=>distanceTo(a)-distanceTo(b))){
-  if((o.type==="stairs"&&x>0)||(o.type==="escalator"&&x<=0))continue
+  if(station<29&&((o.type==="stairs"&&x>0)||(o.type==="escalator"&&x<=0)))continue
   if(distanceTo(o)>53)break
   switch(o.type){
    case 'seat':case 'bench':return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y}}]
@@ -99,6 +103,15 @@ function interaction(){
     money-=8;tickets++;chime();showToast('Квиток придбано')
    }]
    case 'stairs':case 'escalator':{
+    if(station===29){
+     const first=zone==='rotunda',up=zone==='platform'||first&&o.y<0
+     const dest=first?(up?'hall':'platform'):'rotunda'
+     return travel('Ескалатор · '+(first?(up?'До вестибюля':'На платформу'):'Проміжний зал'),dest,100,first?(up?-214:95):(up?112:-112),first===up?10:12)
+    }
+    if(station===30){
+     if(zone==='platform')return travel('Сходи · До вестибюля','hall',Math.sign(y)*-100,-214,1)
+     return travel('Сходи · До '+names[endOf(30,Math.sign(o.x))],'platform',100,-325*Math.sign(o.x),1)
+    }
     const up=zone==='platform',es=o.type==='escalator'
     return travel((es?'Ескалатор':'Сходи')+(up?' · До виходу':' · На платформу'),up?'hall':'platform',o.x,up?-214:95,es?1.35:.55)
    }

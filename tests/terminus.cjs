@@ -12,15 +12,15 @@ assert(Math.abs(ride.t-previous.trains[31][1])<.001)
 assert.equal(Journey.active.target.name,'Берестейська')
 assert.equal(money,previous.money)
 assert.equal(JSON.stringify(Session.snapshot().trains.slice(0,31)),JSON.stringify(previous.trains.slice(0,31)))
-assert.equal(lines[1].fleet.length,19)
+assert.equal(lines[1].fleet.length,25)
 assert.equal(new Set(lines[1].fleet.map(t=>t.model.id)).size,3)
-for(const n of redScheme)assert.equal(n.open,n.number>=8&&n.number<=18)
+for(const n of redScheme)assert.equal(n.open,n.number>=5&&n.number<=18)
 for(let i=18;i<=28;i++){
  assert.equal(stations[i].number,i-10)
  for(const dir of [1,-1]){
   const t=boardInfo(i,dir)
-  assert.equal(t.end,dir>0?i===28:i===18)
-  if(!t.end)assert.equal(t.dest,dir===1?'Академмістечко':'Хрещатик')
+  assert.equal(t.end,dir>0?i===28:i===31)
+  if(!t.end)assert.equal(t.dest,dir===1?'Академмістечко':'Гідропарк')
  }
 }
 for(let i=21;i<=28;i++){
@@ -68,6 +68,6 @@ assert.equal(flips,1);assert.equal(ticks,328)
 for(let i=0;i<7;i++)advance()
 assert(t.s===28&&t.dir===-1&&doorsOpen(t))
 console.log('PASS 5 routes, 35 landings, unload and return',ticks/4)
-const west=route.slice(lines[1].start,lines[1].start+22)
-console.log('Westbound seconds',west[20].start-west[0].duration,'run',west.filter(x=>x.kind==='run').map(x=>x.duration))
+const west=route.slice(lines[1].start,lines[1].start+28)
+console.log('Westbound seconds',west[26].start-west[0].duration,'run',west.filter(x=>x.kind==='run').map(x=>x.duration))
 `)

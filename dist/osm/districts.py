@@ -76,13 +76,13 @@ def network_extents(area):
 def station_districts(base,ways,nodes,relations,available):
  # Entrance-centred catchments. Complete roofs touching either boundary, including relation members.
  from shapely.geometry import MultiPolygon
- circles=[Point(nodes[i]).buffer(r,quad_segs=24) for i,r in [(1302493986,315),(255368753,310),(3806396836,388),(3806407690,355),(3806424761,358),(3806440513,355),(10726245823,375),(3806462121,345),(3806504759,365)] if i in nodes]
+ circles=[Point(nodes[i]).buffer(r,quad_segs=24) for i,r in [(1302493986,315),(255368753,310),(3806396836,388),(3806407690,355),(3806424761,358),(3806440513,355),(10726245823,375),(3806462121,345),(3806504759,365),(3804612585,338),(3804139642,345),(3803423898,365)] if i in nodes]
  roofs=[];landmarks={}
  for osm_id,(ids,t) in ways.items():
   if not t.get('building') or len(ids)<4 or ids[0]!=ids[-1]:continue
   if not all(i in nodes for i in ids):continue
   x,y=nodes[ids[0]]
-  if not ((-2600<x<70 and 1700<y<3550) or (-12200<x<-2750 and -520<y<2250)):continue
+  if not ((1600<x<4900 and 1600<y<3300) or (-2600<x<70 and 1700<y<3550) or (-12200<x<-2750 and -520<y<2250)):continue
   geom=make_valid(Polygon([nodes[i] for i in ids]))
   if geom.area:roofs.append(geom)
   if osm_id==150632557:landmarks[3]=geom
@@ -100,6 +100,14 @@ def station_districts(base,ways,nodes,relations,available):
    extra=[z for z in roofs if p.intersects(z) and not p.covers(z)]
    if not extra:break
    p=Polygon(unary_union([p]+[z.buffer(1.5,quad_segs=2) for z in extra]).exterior)
+  if i>=10:
+   # Land on the right bank and Venetian island, including the channel to the north.
+   shore=[120735924,120735950] if i==10 else [114929831,30053891,120735941,141119305]
+   path=list(linemerge([[nodes[n] for n in ways[k][0]] for k in shore]).coords)
+   edge=0 if i==10 else 6000
+   land=make_valid(Polygon(path+[(edge,path[-1][1]),(edge,path[0][1])]))
+   zone=p.intersection(land.buffer(-2))
+   p=max(getattr(zone,'geoms',[zone]),key=lambda v:v.area)
   assert available.covers(p),(p.bounds,p.difference(available).bounds)
   circles[i]=p
  result=unary_union([base,*circles])

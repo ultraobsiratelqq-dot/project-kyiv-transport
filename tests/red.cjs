@@ -35,7 +35,7 @@ function follow(re){
  moveTo(...path.at(-1));act(re)
 }
 function board(dir){
- moveTo(-135,-171*dir)
+ moveTo(-135,-boardingY(station)*dir)
  for(let j=0;j<470&&!interaction()?.[0].startsWith('У вагон');j++)step(.5)
  act(/У вагон/);assert.equal(zone,'car');assert.equal(ride.dir,dir)
 }
@@ -43,13 +43,13 @@ function rideTo(stop){
  const stops=[station]
  for(let j=0;j<6600;j++){
   if(doorsOpen(ride)&&station!==stops.at(-1)){
-   assert.equal(Math.abs(stops.at(-1)-station),1);stops.push(station)
+   assert.equal(Math.abs(rank(stops.at(-1))-rank(station)),1);stops.push(station)
    if(station===stop)break
   }
   step(.5)
  }
  assert.equal(station,stop);assert(doorsOpen(ride))
- moveTo(-135,20*ride.dir);act(/Вийти на платформу/)
+ moveTo(-135,20*ride.dir*doorSide(station));act(/Вийти на платформу/)
  console.log('served',stops.join(' '))
 }
 function reload(){
@@ -59,23 +59,24 @@ function reload(){
  assert(Session.resume())
  assert.equal(JSON.stringify(Session.snapshot()),before)
 }
-assert.equal(stations.length,29)
-assert.equal(lines[0].fleet.length,31);assert.equal(lines[1].fleet.length,19)
+assert.equal(stations.length,32)
+assert.equal(lines[0].fleet.length,31);assert.equal(lines[1].fleet.length,25)
 assert.equal(Podil.exits.filter(e=>e.station<18).length,110)
-assert.equal(Podil.exits.filter(e=>e.station>=18).length,55)
+assert.equal(Podil.exits.filter(e=>e.station>=18).length,63)
 assert.equal(cars.length,5)
 const counts={}
 for(let i=0;i<10000;i++){const id=dispatchFleet(1,'M1',(i+.5)/10000)[0].id;counts[id]=(counts[id]||0)+1}
 assert.deepEqual(counts,{1:3300,2:3400,4:3300})
 console.log('fleet',counts,lines.map(l=>[l.id,l.period,l.headway]))
 const initialModels=trains.map(t=>t.model.id)
+resetGame(false,31);board(1);rideTo(28);board(-1);rideTo(31)
 resetGame(false,18)
 board(1);step(40);reload();rideTo(28);board(-1);rideTo(18)
 assert.deepEqual(trains.map(t=>t.model.id),initialModels)
-for(let i=18;i<=28;i++){
+for(const i of lines[1].order){
  resetGame(false,i);step();draw(.04)
  const dir=i===28?-1:1
- board(dir);draw(.04);rideTo(i+dir)
+ board(dir);draw(.04);rideTo(along(i,dir))
  enter('hall',0,380);draw(.04)
  if(!surfaceOpen(station))assert.match(interaction()[0],/зачинено/)
 }

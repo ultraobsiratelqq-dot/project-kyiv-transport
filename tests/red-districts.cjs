@@ -21,7 +21,7 @@ function follow(re){
  step();act(re)
 }
 assert.equal(redScheme.map(n=>n.name).join('|'),'Лісова|Чернігівська|Дарниця|Лівобережна|Гідропарк|Дніпро|Арсенальна|Хрещатик|Театральна|Університет|Вокзальна|Політехнічний інститут|Шулявська|Берестейська|Нивки|Святошин|Житомирська|Академмістечко')
-assert.equal(redScheme.filter(n=>!n.open).length,7)
+assert.equal(redScheme.filter(n=>!n.open).length,4)
 for(const n of redScheme)assert.equal(names.includes(n.name),n.open)
 size()
 settings44.rate=1

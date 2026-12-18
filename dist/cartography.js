@@ -8,7 +8,7 @@ const CityMap=(()=>{
  const aliases={'Гостинний':'гостиный двор гостиний двір','філармонія':'филармония','Києво-Могилянська':'киево могилянская академия могилянка','Головпоштамт':'главпочтамт','Монумент':'монумент независимости','Київський фунікулер':'киевский фуникулер','Річковий':'речной вокзал','річковий вокзал':'речной вокзал','Готель':'гостиница отель','адміністрація':'кмда кгга мэрия','Межигірська':'межигорская','Костянтинівська':'константиновская','Велика Васильківська':'большая васильковская красноармейская','Пасаж':'пассаж','Голосіївський парк':'голосеевский парк','Хрещатик':'крещатик','Голосіїв':'голосеев','Васильківська':'васильковская','Глушкова':'глушкова','Лукʼяненка':'лукьяненко маршала малиновского','Бандери':'бандеры','Героїв Дніпра':'героев днепра','Контрактова':'контрактовая','Бессараб':'бессарабский рынок бессарабская площадь','Європейська':'европейская площадь','Володимирський узвіз':'владимирский спуск','Олімпійський':'олимпийский','Україна':'украина','Заболотного':'заболотного','Оболонський':'оболонский','Антоновича':'антоновича горького','Кільцева':'кольцевая дорога','Сагайдачного':'сагайдачного','Respublika':'республика парк республіка','Ocean Plaza':'океан плаза оушен плаза','Globus':'глобус','Dream':'дрим дрім','Іподром':'ипподром','ВДНГ':'вднх','експоцентр':'выставочный центр','Сільпо':'сильпо','Гастроном':'гастроном'}
  const normalize=s=>s.toLowerCase().replace(/ё/g,'е').replace(/і/g,'и').replace(/ї/g,'и').replace(/є/g,'е').replace(/ы/g,'и').replace(/[ʼ’'ьъ«»".-]/g,'').trim()
  const venues=places.map(v=>marker(v.name,'Заклад',KyivGeo.metres(v.x,v.door+42),{key:v.key,station:v.id,floors:v.floors}))
- const stationsList=names.map((name,i)=>marker(name,i>=18?'М1':'М2',surfaceOpen(i)?KyivGeo.metres(...entrances[i]):centers[i],{station:i,aliases:terms[i]||['крещатик','театральная','университет','вокзальная','политехнический институт кпи кпі','шулявская','берестейская','нивки','святошин святошино','житомирская','академгородок академместечко'][i-18]}))
+ const stationsList=names.map((name,i)=>marker(name,i>=18?'М1':'М2',surfaceOpen(i)?KyivGeo.metres(...entrances[i]):centers[i],{station:i,aliases:terms[i]||['крещатик','театральная','университет','вокзальная','политехнический институт кпи кпі','шулявская','берестейская','нивки','святошин святошино','житомирская','академгородок академместечко','арсенальная','днепр','гидропарк'][i-18]}))
  const pins=[...stationsList,...venues,...KyivAtlas.sights.map(([name,x,y])=>marker(name,'Орієнтир',[x,y])),...Southern.sights.map(v=>marker(v.name,'Орієнтир',Journey.at(v),{station:v.id})),
   ...Arcade.groups.flatMap(g=>g.doors.map(d=>marker(g.name+' · '+d.label,'Перехід',Journey.at(d),{door:d.osm,station:g.id}))),
   ...Podil.exits.map(e=>marker((e.number?'Вхід '+e.number+' · ':e.outOnly?'Вихід · ':'Вхід · ')+names[e.station],e.outOnly?'Вихід М1':e.station>=18?'Вхід М1':'Вхід М2',Journey.at(e),{station:e.station,exit:e.id}))]
@@ -117,6 +117,12 @@ const CityMap=(()=>{
   const ids=nearby(l,u,r,b,s),roads=[],areas=[]
   g.save();g.scale(s,s);g.translate(-l,-u)
   const edge=KyivGeo.touches(l,u,r,b)||!KyivGeo.contains(x,y)
+  if(r>2600&&l<4750){
+   for(const ring of osmIndex.crossing.water){
+    g.beginPath();for(const p of ring)g.lineTo(...p);g.closePath();g.fillStyle='#78bede';g.fill()
+   }
+   for(const path of osmIndex.crossing.roads)line(g,path,'#88989d',8)
+  }
   if(edge){g.save();g.clip(KyivGeo.limit)}
   g.fillStyle='#f6f5ee';g.fillRect(l,u,r-l,b-u)
   for(const i of ids){
@@ -140,7 +146,12 @@ const CityMap=(()=>{
    }
   }
   if(edge)g.restore() // Only the surface layer is limited by the OSM polygon.
-  line(g,centers.slice(18),'#c72b38',(small?2:3)/s)
+  if(r>2600&&l<4750){
+   for(const path of osmIndex.crossing.roads)line(g,path,'#8596a1',7)
+   for(const path of osmIndex.crossing.tunnels)line(g,path,'#d58c40',2)
+  }
+  line(g,Journey.railPath(31,28),'#c72b38',(small?2:3)/s)
+  if(!small&&s>.22&&l<3550&&r>3550)areas.push(['Міст Метро',...xy([3550,2520]),'road'])
   g.setLineDash([4/s,3/s]);line(g,[centers[7],centers[18]],'#713ba1',2/s);g.setLineDash([])
   for(const path of tracks)line(g,path,'#1266c7',(small?2:3)/s)
   if(edge){g.save();g.strokeStyle='#46716b';g.lineWidth=3/s
@@ -194,9 +205,9 @@ const CityMap=(()=>{
  function schematic(g,w,h,small){
   g.fillStyle='#102939';g.fillRect(0,0,w,h)
   if(ride){
-   const dir=ride.dir,next=terminal(station,dir)?-1:station+dir
+   const dir=ride.dir,next=terminal(station,dir)?-1:along(station,dir)
    line(g,[[16,h*.54],[w-16,h*.54]],lineOf(station).color,5)
-   if(Journey.active?.rail&&(nextGoal(station,Journey.active.to)-station)*dir>0)line(g,[[22,h*.54],[w-22,h*.54]],'#ff942c',2.5)
+   if(Journey.active?.rail&&heading(station,nextGoal(station,Journey.active.to))*dir>0)line(g,[[22,h*.54],[w-22,h*.54]],'#ff942c',2.5)
    for(const [x,i] of [[22,station],[w-22,next]])if(names[i])dot(g,x,h*.54,5,'#1064ad')
    const progress=ride.leg.kind==='run'?ride.distance/ride.leg.m:0
    playerIcon(g,22+(w-44)*progress,h*.54,0)
@@ -211,14 +222,14 @@ const CityMap=(()=>{
   const point=(x,y)=>[w/2+(x-cx)*s,h/2+y*s]
   g.fillStyle='#305268';g.fillRect(...point(-bw,-bh),bw*2*s,bh*2*s)
   if(zone==='platform')for(const d of [-1,1]){
-   const y=h/2-bh*s*d
+   const y=h/2-(station===30?111:bh)*s*d
    line(g,[[0,y],[w,y]],lineOf(station).color,4)
    if(!small)text(g,'→ '+names[endOf(station,d)],w/2,y+18*d,13,'white','#193e54')
   }
   const signs={landing:'Перехід',corridor:interchanges[station]?.open?'Перехід':'Зачинено',exit:surfaceOpen(station)?'Вихід':'Зачинено',kiosk:'Каса',machine:'Квитки',stairs:'Сходи',escalator:'Ескалатор',lift:'Ліфт',flight:'↕',stairwell:'Вихід'}
   for(const o of objects){
    const [x,y]=point(o.x,o.y)
-   const title=o.type==='landing'?(o.x<0?'М2':'М1'):signs[o.type]
+   const title=o.type==='landing'?(o.i?'Вихід '+o.i:o.x<0?'М2':'М1'):signs[o.type]
    g.fillStyle=title?'#61c4ac':o.type==='pass'?'#ffa34d':'#7290a1'
    g.fillRect(x-o.w*s/2,y-o.h*s/2,Math.max(1,o.w*s),Math.max(1,o.h*s))
    if(title&&!small)text(g,title,x,y,11,'white','#184755')
@@ -289,7 +300,7 @@ const CityMap=(()=>{
   if(!sheet.open)return
   $('layers').hidden=zone==='street'
   $('layers').textContent=level?'Місто':'Схема'
-  $('layerTitle').textContent=level?(insideCity()?venue.name+' · '+floorNo+' поверх':zone==='link'?'Перехід М2 ↔ М1':names[station]+' · '+(ride?'У поїзді':zone==='hall'?'Вестибюль':'Платформа')):'Київ · М1 + М2'
+  $('layerTitle').textContent=level?(insideCity()?venue.name+' · '+floorNo+' поверх':zone==='link'?'Перехід М2 ↔ М1':names[station]+' · '+(ride?'У поїзді':zone==='hall'?'Вестибюль':zone==='rotunda'?'Проміжний зал':'Платформа')):'Київ · М1 + М2'
   paint(canvas);dirty=false
  }
  const pointers=new Map()

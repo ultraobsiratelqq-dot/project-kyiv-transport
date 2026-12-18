@@ -1,5 +1,6 @@
 // Direct signal, short room response, long tunnel response, cutoff, low cut.
 const acousticZones={
+ open:[1,.045,.009,7200,140],rotunda:[.76,.32,.38,4200,200],deep:[.79,.32,.29,4100,240],
  link:[.75,.34,.34,3600,240],
  inside:[.93,.19,.05,4800,170],street:[1,0,0,7900,120],hall:[.89,.25,.045,4900,210],
  escalator:[.71,.12,.48,4300,225],platform:[.84,.31,.14,4100,260],
@@ -7,6 +8,9 @@ const acousticZones={
 }
 function escalatorField(){
  if(zone==='link')return clamp((Math.abs(player.x)-810)/320,0,1)
+ if(transfer?.duration>=10)return 1
+ if(zone==='rotunda')return .65
+ if(station>=30)return 0
  if(zone!=='hall'&&zone!=='platform')return 0
  if(transfer?.duration===1.35)return 1
  const d=Math.hypot(player.x-100,player.y+(zone==='hall'?310:0))
@@ -14,7 +18,7 @@ function escalatorField(){
 }
 function tunnelField(){
  if(!ride||ride.leg.kind==='stop')return 0
- return clamp(Math.min(ride.distance,ride.leg.kind==='turn'?180:ride.leg.m-ride.distance)/110,0,1)
+ return (1-(typeof East==='undefined'?0:East.field(ride)))*clamp(Math.min(ride.distance,ride.leg.kind==='turn'?180:ride.leg.m-ride.distance)/110,0,1)
 }
 function roomResponse(ctx,seconds,delay){
  const rate=ctx.sampleRate,ir=ctx.createBuffer(2,Math.ceil(seconds*rate),rate)
@@ -46,7 +50,7 @@ function voiceSpace(ctx,spatial,pa,gain,level,low,high){
  }
  const early=send(.91,.018),late=send(3.65,.048)
  return (distance,preview)=>{
-  const base=acousticZones[preview?'car':zone]
+  const base=acousticZones[preview?'car':zone==='platform'&&station>=30?'open':zone==='platform'&&station===29?'deep':zone]
   const target=ride?acousticZones.tunnel:acousticZones.escalator
   const mix=preview?0:ride?tunnelField():escalatorField()
   const at=i=>base[i]+(target[i]-base[i])*mix

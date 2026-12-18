@@ -25,7 +25,7 @@ for(const dir of [1,-1])for(let s=0;s<stations.length;s++){
   if(hits.length!==group.through.length)throw Error('riders')
   if(i===200&&hits.filter(p=>p.sit).length!==group.through.filter(r=>!r.standing).length)throw Error('seats')
   for(const p of hits){
-   if(Math.abs(p.y-95*dir)<12&&(!doorsOpen(t)||!list.some(r=>Math.abs(p.x-r.walkway)<32)))throw Error('door')
+   if(Math.abs(p.y-95*dir*doorSide(s))<12&&(!doorsOpen(t)||!list.some(r=>Math.abs(p.x-r.walkway)<32)))throw Error('door')
   }
  }
  ride=null;off=0
@@ -33,8 +33,8 @@ for(const dir of [1,-1])for(let s=0;s<stations.length;s++){
   hits=[];t.t=i*.1
   for(const r of group.leaving)alight(t,r)
   for(const p of hits){
-   if(Math.abs(p.y)<=200&&blocked(p.x,p.y))throw Error('exit wall')
-   if(Math.abs(p.y+225*dir)<12&&(!doorsOpen(t)||!list.some(r=>Math.abs(p.x-r.walkway)<31)))throw Error('exit door')
+   if(s!==30&&Math.abs(p.y)<=200&&blocked(p.x,p.y))throw Error('exit wall')
+   if(Math.abs(p.y+(s===30?210:225)*dir)<12&&(!doorsOpen(t)||!list.some(r=>Math.abs(p.x-r.walkway)<31)))throw Error('exit door')
    all++
   }
  }

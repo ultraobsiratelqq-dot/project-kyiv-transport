@@ -114,6 +114,13 @@ def poly(k,id,g,t):
   if k in ['house','water','feature','fountain']:houses.append(a)
   detail=[t.get('building:material',''),t.get('start_date',''),t.get('shop','')] if k=='house' and (a.centroid.y<-525 or a.centroid.y>3150) else []
   emit(k,str(id)+'/'+str(j),a,label,t.get('building',''),t.get('building:levels',''),*detail)
+# Ground-level railway reserve, with two grade-separated passenger walkways.
+if 3803423898 in nodes:
+ pair=[23250627,160681152,160681163,266169023,160681142]
+ tunnels=[155015132,160681160]
+ tracks=unary_union([linegeom(ways[k][0]).buffer(3.2) for k in pair]+[Polygon(linegeom(ways[160681139][0]).coords)])
+ protected=tracks.difference(unary_union([linegeom(ways[k][0]).buffer(6) for k in tunnels]))
+ poly('feature','m160681139',protected.intersection(area),{})
 for i,m,t in rels:
  if t.get('restriction'):
   refs={r:v for r,v,k in m}
@@ -136,13 +143,15 @@ for i,(ids,t) in ways.items():
  if bands and t.get('railway')=='rail' and g.bounds[0]<-8200 and g.bounds[2]>-9400:
   emit('rail',i,g,name(t),1,0,int(t.get('layer',0)),'rail',False)
   continue
+ if bands and t.get('natural')=='beach':k='sand'
+ if bands and i==1391271169:k='fountain'
  if bands and i in (315589075,315589104):k='canopy'
  if bands and i==436160459:k='park'
  if bands and i==102154922:k='campus'
  if bands and t.get('leisure')=='playground':k='play'
  if bands and i==1228847812:
   # Kyiv branch of the Dnipro, relation 66398. Close on the east edge of the extract only.
-  poly('water',i,river.intersection(area.buffer(8)),{'name:uk':'Дніпро'})
+  poly('water',i,river.intersection(parts[0].buffer(8)),{'name:uk':'Дніпро'})
  if bands and g.centroid.y>570:
   if i==101164909:k='feature'
   if t.get('amenity')=='fountain':k='fountain'
@@ -273,12 +282,23 @@ if bands:
  def anchor(i):
   p=nodes[i]
   return [i,*p,*landing(p)]
- meta.update(bands=bands,outline=list(parts[0].exterior.coords),islands=[list(z.exterior.coords) for z in parts[1:]],districtAreas=districts,redAccess=[anchor(i) for i in [1302493955,1302493986,255368753,7625853987,7625853988,3080215266,3109221972,1328523810,1798189702,1798189704,2028869476,1291907347,1752257609,1752257612,1752257614,1752257621,1752257623,3077955119,1639203064,1639203096,1678902677,1678902688,1678902706,1678902723,1678902752,1678902753,1678902766,3767470666,3767470667,6520554562,6520554566,3130950720,3168330170,3168330171,3168330177,3168330179,3168330221,1727933858,1727933865,1727933898,3766794999,3881490422,3881585097,3924962610,3924962611,4134386725] if i in nodes],redDoors={1291907347: 25, 1752257609: 25, 1752257612: 25, 1752257614: 25, 1752257621: 25, 1752257623: 25, 3077955119: 26, 1639203064: 26, 1639203096: 26, 1678902677: 26, 1678902688: 26, 1678902706: 26, 1678902723: 26, 1678902752: 26, 1678902753: 26, 1678902766: 26, 3767470666: 26, 3767470667: 26, 6520554562: 26, 6520554566: 26, 3130950720: 27, 3168330170: 27, 3168330171: 27, 3168330177: 27, 3168330179: 27, 3168330221: 27, 1727933858: 28, 1727933865: 28, 1727933898: 28, 3766794999: 28, 3881490422: 28, 3881585097: 28, 3924962610: 28, 3924962611: 28, 4134386725: 28},area=area.area,previousArea=legacy.area,shops=shops,
+ meta.update(bands=bands,outline=list(parts[0].exterior.coords),islands=[list(z.exterior.coords) for z in parts[1:]],districtAreas=districts,redAccess=[anchor(i) for i in [1302493955,1302493986,255368753,7625853987,7625853988,3080215266,3109221972,1328523810,1798189702,1798189704,2028869476,1291907347,1752257609,1752257612,1752257614,1752257621,1752257623,3077955119,1639203064,1639203096,1678902677,1678902688,1678902706,1678902723,1678902752,1678902753,1678902766,3767470666,3767470667,6520554562,6520554566,3130950720,3168330170,3168330171,3168330177,3168330179,3168330221,1727933858,1727933865,1727933898,3766794999,3881490422,3881585097,3924962610,3924962611,4134386725,500876931,1456227564,8935638795,1727184518,1727184531,1674619963,1727164864,1727164919] if i in nodes],redDoors={500876931: 29, 1456227564: 29, 8935638795: 29, 1727184518: 30, 1727184531: 30, 1674619963: 31, 1727164864: 31, 1727164919: 31, 1291907347: 25, 1752257609: 25, 1752257612: 25, 1752257614: 25, 1752257621: 25, 1752257623: 25, 3077955119: 26, 1639203064: 26, 1639203096: 26, 1678902677: 26, 1678902688: 26, 1678902706: 26, 1678902723: 26, 1678902752: 26, 1678902753: 26, 1678902766: 26, 3767470666: 26, 3767470667: 26, 6520554562: 26, 6520554566: 26, 3130950720: 27, 3168330170: 27, 3168330171: 27, 3168330177: 27, 3168330179: 27, 3168330221: 27, 1727933858: 28, 1727933865: 28, 1727933898: 28, 3766794999: 28, 3881490422: 28, 3881585097: 28, 3924962610: 28, 3924962611: 28, 4134386725: 28},area=area.area,previousArea=legacy.area,shops=shops,
   closed=[anchor(i) for i in [4621837155,1485646305,3916013414,10312790277] if i in nodes],
   passages=[[anchor(i) for i in group if i in nodes] for group in [
    [13050105977,13063384075],
    [1297629729,1297629734,1297629643,6189750092,1297629748],
    [1297629722,1297629750,1297629630,2667011149]]])
+ if 3803423898 in nodes:
+  def points(ids):return [nodes[n] for k in ids for n in ways[k][0]]
+  from shapely.ops import linemerge
+  def seq(ids):return list(linemerge([[nodes[n] for n in ways[k][0]] for k in ids]).coords)
+  track=seq([160683803,160684852,23250627,160681152])
+  if track[0][0]>track[-1][0]:track.reverse()
+  banks=[seq(ids) for ids in ([120735924,120735950],[114929831,30053891,120735941,141119305])]
+  for bank in banks:
+   if bank[0][1]>bank[-1][1]:bank.reverse()
+  water=make_valid(Polygon(banks[0]+banks[1][::-1])).intersection(box(2800,1910,4720,3190))
+  meta['crossing']=dict(pair=[points([i]) for i in pair],tunnels=[points([i]) for i in tunnels],track=track,roads=[points([i]) for i in [23260778,37558185]],water=[list(g.exterior.coords) for g in getattr(water,'geoms',[water]) if g.area>1])
  (out/'transit.json').write_text(compact(transit))
  # Tie navigation across overlapping strips to a shared accessible point.
  meta['gates']=[[landing((x,y-150)),landing((x,y+150))] for x,y in [(-1200,-6000),(-1200,-5000),(-1200,-4000),(-1200,-3000),(-1200,-2000),(-810,-1000),(857,1000),(505,2000),(90,3000),(180,4000),(397,5000),(650,6000),(110,7000),(-1680,8000),(-2440,9000),(-3350,10000),(-4360,11000)]]

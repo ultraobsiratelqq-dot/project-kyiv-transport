@@ -1,7 +1,7 @@
 function resetGame(street,start=0){
  Session.reset();Journey.reset();$('welcome').hidden=true;Podil.reset();clearStreet();goal=venue=null;daySeconds=28800;floorNo=1;soundscape.reset();setRun(false);selected=null;station=0;ride=transfer=null;money=Math.max(80,stations.length*8);tickets=state.trips=state.clock=0
  resetDispatch()
- setHelp(false);station=start;enter(street?'street':'platform',...(street?entrances[start]:[-135,-171]))
+ setHelp(false);station=start;enter(street?'street':'platform',...(street?entrances[start]:[-135,-boardingY(start)]))
  showToast('Нова поїздка')
 }
 $('reset').onclick=()=>resetGame(false)
@@ -48,14 +48,14 @@ function update(dt,elapsed=dt){
 }
 function contextHUD(info){
  const action=interaction(),outside=zone==='street'||zone==='hall'||insideCity()
- let hint=zone==='platform'&&interchanges[station]?.open&&!seat?(player.x<Link.portal(station)?'→ ':'← ')+'Перехід на '+interchanges[station].line+' · '+interchanges[station].to:zone==='link'?'← Майдан Незалежності · Хрещатик →':venue?.kind==='passage'?'↑ Виходи на поверхню':insideCity()?(floorNo===1?'↓  Вихід на вулицю':'↑  Ліфт і сходи'):zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':info.end?(station===lineOf(station).first?'Посадка на колії 1 ↑':'Посадка на колії 2 ↓'):'Посадка біля відчинених дверей'
+ let hint=zone==='rotunda'?'↑ Вестибюль · ↓ Платформа':zone==='platform'&&interchanges[station]?.open&&!seat?(player.x<Link.portal(station)?'→ ':'← ')+'Перехід на '+interchanges[station].line+' · '+interchanges[station].to:zone==='link'?'← Майдан Незалежності · Хрещатик →':venue?.kind==='passage'?'↑ Виходи на поверхню':insideCity()?(floorNo===1?'↓  Вихід на вулицю':'↑  Ліфт і сходи'):zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':info.end?(station===lineOf(station).first?'Посадка на колії 1 ↑':'Посадка на колії 2 ↓'):'Посадка біля відчинених дверей'
  $('interaction').querySelector('span').textContent=action?action[0]:routeAdvice()||hint
  $('interaction').classList.toggle('ready',!!action)
  $('action').classList.toggle('ready',!!action)
  $('action').hidden=!action
  $('actionLabel').textContent=action?action[0].split(' · ')[0]:''
  $('interaction').querySelector('kbd').hidden=!action
- $('placeType').textContent=({link:'Пересадка М2 ↔ М1',inside:venue?.kind==='passage'?'Підземний перехід':'Поверх '+floorNo,hall:'Вестибюль',street:'Вулиця',platform:'Платформа',car:'Вагон'})[zone]+(seat?' · Сидите':'')
+ $('placeType').textContent=({rotunda:'Проміжний зал',link:'Пересадка М2 ↔ М1',inside:venue?.kind==='passage'?'Підземний перехід':'Поверх '+floorNo,hall:'Вестибюль',street:'Вулиця',platform:'Платформа',car:'Вагон'})[zone]+(seat?' · Сидите':'')
  $('task').textContent='Квитки: '+tickets+'   ·   '+money+' ₴'+(state.trips?'   ·   Поїздок: '+state.trips:'')
  document.querySelector('.location').classList.toggle('outside',outside)
  $('travel').style.display=ride?'flex':'none'
@@ -78,7 +78,7 @@ function draw(dt){
  const base=clamp(Math.min(width/1150,height/730),.78,1.75)
  const factor=Podil.active?1+(settings44.view-1)*clamp((player.y-33000)/840,0,1):1
  // Never expose the edge of the resident three-by-three tile window.
- const z=camera.zoom=Podil.active?Math.max(base*factor,Math.max(width,height)/7400):base
+ const z=camera.zoom=Podil.active?Math.max(base*factor,Math.max(width,height)/7400):base*(ride?1-.63*East.bridge(East.chain(ride)):1)
  viewX=cam.x
  let y=player.y
  if(zone==='platform')y*=height/z>650?.44:.86
@@ -97,7 +97,7 @@ function draw(dt){
  person(player.x,player.y,'#ffb833',1,walk,!!seat,seat&&ride?-Math.sign(player.y):p.side)
  c.restore()
  Session.tick();CityMap.tick()
- if(transfer?.duration===1.35){gallery.begin();drawIncline()}
+ if(transfer?.duration===1.35||transfer?.duration>=10){gallery.begin();drawIncline()}
  else if(transfer)rect(0,0,width,height,'rgba(9,24,34,'+Math.sin(Math.PI*transfer.left/transfer.duration)+')')
  if(hudZone!==zone||hudAt<0||state.clock>=hudAt||state.clock<hudAt-.09){
   updateHUD();hudAt=state.clock+.06;hudZone=zone

@@ -24,8 +24,11 @@ const stations=[
 }))
 const lastStop=stations.length-1
 // Stable station IDs. First 18 remain compatible with the M2 checkpoints.
-const redScheme='Лісова|Чернігівська|Дарниця|Лівобережна|Гідропарк|Дніпро|Арсенальна|Хрещатик|Театральна|Університет|Вокзальна|Політехнічний інститут|Шулявська|Берестейська|Нивки|Святошин|Житомирська|Академмістечко'.split('|').map((name,i)=>({name,number:i+1,open:i>=7}))
+const redScheme='Лісова|Чернігівська|Дарниця|Лівобережна|Гідропарк|Дніпро|Арсенальна|Хрещатик|Театральна|Університет|Вокзальна|Політехнічний інститут|Шулявська|Берестейська|Нивки|Святошин|Житомирська|Академмістечко'.split('|').map((name,i)=>({name,number:i+1,open:i>=4}))
 const redDetails=[
+ ['Арсенальна',1820,'arsenal','#a08879','#f1e4ce','#784938','255,227,167','Арсенальна площа',306,[30.5454331,50.4444878]],
+ ['Дніпро',1060,'viaduct','#8e969c','#6eb9c4','#174967','203,237,251','Набережне шосе',310,[30.5586885,50.4410407]],
+ ['Гідропарк',1430,'island','#a49988','#55a69f','#205858','255,244,197','Броварський проспект',278,[30.5770339,50.445993]],
  ['Нивки',1030,'jade','#ac9687','#30746c','#235250','246,255,235','вул. Данила Щербаківського',238,[30.4042048,50.4585958]],
  ['Святошин',1800,'wheat','#ad9c92','#faf9ed','#393b42','237,249,255','вул. Святошинська',264,[30.3908011,50.4578249]],
  ['Житомирська',1320,'vault','#b3927a','#f0c482','#813822','255,227,170','вул. Федора Кричевського',334,[30.3658729,50.4561717]],
@@ -38,27 +41,44 @@ const redDetails=[
  ['Театральна',910,'curtain','#908a86','#793f37','#392521','255,195,162','вул. Богдана Хмельницького',340,[30.515876,50.44474]],
  ['Хрещатик',780,'ceramic','#b7aba1','#f4e3bf','#8b4321','255,245,206','вул. Хрещатик',352,[30.524961,50.447256]]
 ]
-for(const node of redScheme.filter(n=>n.open)){
+for(const node of [...redScheme.slice(7),...redScheme.slice(4,7).reverse()]){
  const [name,meters,style,floor,stone,trim,light,street,pitch,ll]=redDetails.find(a=>a[0]===node.name)
  node.id=stations.length
- stations.push({id:node.id,number:node.number,name,meters,style,floor,stone,trim,light,street,pitch,ll,xy:[0,0],load:[.73,.95,.8,1][node.id-25]??.81,dwell:node.id===28?32:26,ambience:.56,tracks:[1,-1],platformY:325})
+ stations.push({id:node.id,number:node.number,name,meters,style,floor,stone,trim,light,street,pitch,ll,xy:[0,0],depth:node.id===29?105.5:0,load:[.73,.95,.8,1,.96,.53,.78][node.id-25]??.81,dwell:node.id===28?32:26,ambience:.56,tracks:[1,-1],platformY:node.id===30?111:325})
 }
-const lines=[{id:'M2',first:0,last:lastStop,color:'#075eb8'},{id:'M1',first:18,last:stations.length-1,color:'#c72b38'}]
+const lines=[{id:'M2',first:0,last:lastStop,color:'#075eb8'},{id:'M1',first:31,last:28,color:'#c72b38'}]
 const lineOf=i=>i>lastStop?lines[1]:lines[0]
+// Stable save IDs are independent of timetable order.
+lines[0].order=stations.slice(0,18).map(s=>s.id)
+lines[1].order=redScheme.filter(s=>s.open).map(s=>s.id)
+const rank=i=>lineOf(i).order.indexOf(i)
+const along=(i,d)=>lineOf(i).order[rank(i)+d]
+const heading=(a,b)=>Math.sign(rank(b)-rank(a))
 const endOf=(i,d)=>d>0?lineOf(i).last:lineOf(i).first
 const junction=i=>i>lastStop?18:7
 const nextGoal=(i,j)=>lineOf(i)===lineOf(j)?j:junction(i)
 const surfaceOpen=i=>i==null||!!stations[i]
 const interchanges={19:{line:'М3',to:'Золоті ворота',color:'#167550'},18:{open:true,line:'М2',to:'Майдан Незалежності',color:'#075eb8'},7:{open:true,line:'М1',to:'Хрещатик',color:'#bc3542'},8:{line:'М3',to:'Палац спорту',color:'#167550'}}
+const doorSide=s=>s===30?-1:1
+const boardingY=s=>s===30?255:175
 const names=stations.map(s=>s.name)
 function platformLayout(id){
  const list=[],s=stations[id]
  const add=(type,x,y,w,h)=>list.push({type,x,y,w,h})
- add('stairs',-100,0,160,100);add('escalator',100,0,146,100)
+ if(id===30){
+  for(const d of [-1,1]){
+   add('stairs',100,d*413,146,86)
+   for(let x=-2700;x<=2700;x+=540)if(x)add('bench',x,d*430,108,32)
+  }
+  return list
+ }
+ if(id!==29)add('stairs',-100,0,160,100)
+ add(id===31?'stairs':'escalator',100,0,146,100)
  for(const side of [-1,1]){
   const spacing=s.pitch||360
   for(let x=300;x<3050;x+=spacing){
-   if(s.pitch&&s.id!==27&&!(interchanges[id]?.open&&side===1&&x===300+2*spacing))for(const y of [-94,94])add('column',side*x,y,[88,46,90,82,48,42,0,0,64][id-8]??({jade:34,wheat:38,gallery:58,science:82,stripe:74,steel:36,fluted:84}[s.style]||52),s.style==='steel'?36:48)
+   if(id===29&&x>650){add('column',side*x,0,305,210);continue}
+   if(s.pitch&&s.id!==27&&!(interchanges[id]?.open&&side===1&&x===300+2*spacing))for(const y of [-94,94])add('column',side*x,y,[88,46,90,82,48,42,0,0,64][id-8]??({arsenal:126,jade:34,wheat:38,gallery:58,science:82,stripe:74,steel:36,fluted:84}[s.style]||52),s.style==='steel'?36:48)
    if(interchanges[id]&&side===1&&x===300+2*spacing)add('corridor',x,0,234,68)
    else add('bench',side*x,0,s.style==='brass'?132:112,36)
   }

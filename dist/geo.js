@@ -254,6 +254,11 @@ const Podil=(()=>{
   const l=cam.x-dx,r=cam.x+dx,u=cam.y-dy,b=cam.y+dy
   if(u>south||b<north)return
   const edge=KyivGeo.touches(...metres(l,u),...metres(r,b))
+  if(edge&&metres(l,u)[0]>2300){
+   for(const ring of meta.crossing.water){
+    c.beginPath();for(const p of ring)c.lineTo(...world(p));c.closePath();c.fillStyle='#538ea6';c.fill()
+   }
+  }
   c.save();if(edge)c.clip(KyivGeo.boundary)
   rect(l,u,r-l,b-u,'#c7c4b8')
 
@@ -278,6 +283,9 @@ const Podil=(()=>{
    const mx=(o.l+o.r)/2,my=(o.u+o.b)/2
    if(mx>l&&mx<r&&my>u&&my<b)plaque(mx,my,Math.max(164,o.name.length*9),o.name,'#713c30')
   }
+  if(edge)c.restore()
+  East.surface()
+  if(edge){c.save();c.clip(KyivGeo.boundary)}
   if(edge){c.save();c.strokeStyle='#405962';c.lineWidth=12;c.setLineDash([25,15]);c.stroke(KyivGeo.boundary);c.restore()}
   Arcade.markers(l,u,r,b)
   for(const v of shops){
@@ -317,7 +325,12 @@ const Podil=(()=>{
    if(e.station>=25){
     plaque(x,y+36,84,'Вихід '+e.number,ink,gold,12)
    }
-   if(e.station===28){
+   if(e.station===31){
+    rr(x-42,y-22,84,12,3,'#628b83','#efe9cd',2)
+    for(let j=-38;j<=38;j+=13)rect(x+j,y-20,4,10,'#cee5d7')
+   }else if(e.station===30){
+    rect(x-38,y-23,76,8,'#62a6ae');rect(x-34,y-16,68,31,'#70bfd873')
+   }else if(e.station===28){
     rr(x-37,y-24,74,48,18,'#1386a28c','#125976',3)
     for(let i=-27;i<=27;i+=9)line(x+i,y-20,x+i,y+20,'#a4e7ef',2)
     rect(x-30,y-12,60,6,'#a8e7ff70')
