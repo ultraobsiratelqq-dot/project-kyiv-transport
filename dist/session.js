@@ -3,14 +3,36 @@ const Session=(()=>{
  const key='kyiv.m2.session.1'
  let due=0,pending=null,warned=false
  const safeIndex=i=>Number.isInteger(i)&&!!stations[i]
+ // Only persist the remaining time. Rebuild endpoints from trusted station layout.
+ function incline(){
+  if(!transfer)return
+  if(station===29&&['hall','platform','rotunda'].includes(zone)&&transfer.duration>=10)return transfer.left
+  if(station<29&&['hall','platform','link'].includes(zone)&&transfer.duration===1.35)return transfer.left
+ }
+ function restoreIncline(left){
+  if(left===undefined)return
+  if(!Number.isFinite(left)||left<=0||station>=30||!['platform','hall','rotunda','link'].includes(zone))throw Error('incline')
+  const link=Link.action()
+  if(link){
+   link[1]()
+   if(transfer.duration!==1.35||left>transfer.duration)throw Error('link phase')
+   transfer.left=left
+   return
+  }
+  if(zone==='link')throw Error('link landing')
+  const up=zone==='platform'
+  const leg=station===29?deepFlight(zone,player.y):{place:up?'hall':'platform',y:up?-214:95,duration:1.35}
+  if(left>leg.duration||zone==='hall'&&player.y>=0)throw Error('incline phase')
+  transfer={left,duration:leg.duration,x:100,y:leg.y,place:leg.place,target:station}
+ }
  function snapshot(){
   const target=Journey.active?.target
-  return {version:1,order:1,line:lineOf(station).id,direction:ride?.dir,station,zone,at:seat||player,angle:Journey.facing,clock:state.clock,daySeconds,trips:state.trips,money,tickets,
-   ride:ride?.id,car,venue:venue?.key,passage:venue?.k,floorNo,exit:Podil.lastId(),
+  return {version:1,incline:incline(),order:1,line:lineOf(station).id,direction:ride?.dir,station,zone,at:seat||player,angle:Journey.facing,clock:state.clock,daySeconds,trips:state.trips,money,tickets,
+   ride:ride?.id,car:ride?car:0,venue:venue?.key,passage:venue?.k,floorNo,exit:Podil.lastId(),
    trains:trains.map(t=>[t.index,t.t,t.model.id]),selected,target,mode:Journey.active?.mode}
  }
  function save(){
-  if(transfer||pending||!$('welcome').hidden)return
+  if((transfer&&incline()===undefined)||pending||!$('welcome').hidden)return
   try{
    const json=JSON.stringify(snapshot())
    const last=localStorage.getItem(key)
@@ -100,7 +122,7 @@ const Session=(()=>{
   if(ride)station=ride.s
   venue=s.zone==='inside'?interior:null;floorNo=venue?s.floorNo:1
   transfer=null;seat=null;goal=null;hudAt=-1;roofTime=-1
-  enter(s.zone,s.at.x,s.at.y);pending=s;check()
+  enter(s.zone,s.at.x,s.at.y);restoreIncline(s.incline);pending=s;check()
  }
  function resume(){
   let candidate,found=false
@@ -109,7 +131,7 @@ const Session=(()=>{
     const raw=localStorage.getItem(key+suffix)
     if(!raw)continue
     found=true;candidate=JSON.parse(raw);restore(candidate);return true
-   }catch{resetDispatch();pending=null}
+   }catch{resetDispatch();transfer=pending=null}
   }
   if(found)safe(candidate?.station)
   return found

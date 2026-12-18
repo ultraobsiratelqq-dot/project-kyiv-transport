@@ -1,10 +1,10 @@
 const fs=require('fs'),vm=require('vm'),read=f=>fs.readFileSync(__dirname+'/../dist/'+f+'.js','utf8')
-vm.runInNewContext(`
+for(const load of [1,1.5,2])vm.runInNewContext(`
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),lerp=(x,y,n)=>x+(y-x)*n
 const viewX=0,width=8000,camera={zoom:1},colors=['a'],state={clock:0}
-let hits=[],off=0,all=0
+let hits=[],off=0,all=0,total=0
 function person(x,y,c,h,w,sit){hits.push({x:x+off,y,sit})}
-`+read('stations')+read('world')+read('fleet')+read('dispatch')+read('passengers')+`
+`+read('stations')+read('world')+read('fleet')+read('dispatch')+'\nfor(const cfg of stations)cfg.load*=load;\n'+read('passengers')+`
 for(const dir of [1,-1])for(let s=0;s<stations.length;s++){
 
  station=s;enter('platform',0,165)
@@ -12,6 +12,8 @@ for(const dir of [1,-1])for(let s=0;s<stations.length;s++){
  t.dir=dir;t.s=s;t.leg=route.find(l=>l.kind==='stop'&&l.s===s&&l.dir===dir)
  const list=manifest(t)
  const group=groups.get(s+'/'+dir)
+ total+=group.through.length
+ if(group.through.length>20)throw Error("overflow")
  if(list.length!==group.through.length+group.leaving.length)throw Error('manifest')
  for(const r of list){
   for(let i=0;i<300;i++){
@@ -40,5 +42,5 @@ for(const dir of [1,-1])for(let s=0;s<stations.length;s++){
  }
  if(hits.length)throw Error('not empty')
 }
-console.log('PASS',all,'exit positions')
-`,{console})
+console.log('PASS',load,total,'slots',all,'exit positions')
+`,{console,load})

@@ -31,11 +31,11 @@ function enter(place,x,y){
   add('exit',0,434,286,42)
   // Unpaid concourse. Keep the central sign for the routed or return exit.
   if(station>=25){
-   const doors=Podil.exits.filter(e=>e.station===station).sort((a,b)=>a.number-b.number)
+   const doors=Podil.exits.filter(e=>e.station===station&&!e.inOnly).sort((a,b)=>a.number-b.number)
    doors.forEach((door,i)=>{
     const side=i<doors.length/2?-1:1
     const slot=side<0?i:doors.length-i-1
-    add('landing',side*(812-99*slot),434,90,42,{door,i:i+1})
+    add('landing',side*(812-99*slot),434,90,42,{door,i:door.number})
    })
   }
  }else if(zone==='inside'){interiorLayout(add)
@@ -56,6 +56,12 @@ function blocked(x,y){
  if(zone==='rotunda'&&Math.hypot(x/396,y/272)>1)return true
  if(zone==="street")return !Podil.inBand(y)||Podil.blocked(x,y)
  return (zone==="street"?x< -2650||x>7200||y< -400||y>cityEnd+385:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
+}
+// The same four directed flights are used for travel and checkpoint validation.
+function deepFlight(from,y){
+ const middle=from==='rotunda',up=from==='platform'||middle&&y<0
+ return {label:middle?(up?'До вестибюля':'На платформу'):'Проміжний зал',
+  place:middle?(up?'hall':'platform'):'rotunda',y:middle?(up?-214:95):(up?112:-112),duration:middle===up?10:12}
 }
 function travel(label,place,x,y,duration=.32,target=station){
  return [label,()=>{transfer={left:duration,duration,place,x,y,target}}]
@@ -104,9 +110,8 @@ function interaction(){
    }]
    case 'stairs':case 'escalator':{
     if(station===29){
-     const first=zone==='rotunda',up=zone==='platform'||first&&o.y<0
-     const dest=first?(up?'hall':'platform'):'rotunda'
-     return travel('Ескалатор · '+(first?(up?'До вестибюля':'На платформу'):'Проміжний зал'),dest,100,first?(up?-214:95):(up?112:-112),first===up?10:12)
+     const leg=deepFlight(zone,o.y)
+     return travel('Ескалатор · '+leg.label,leg.place,100,leg.y,leg.duration)
     }
     if(station===30){
      if(zone==='platform')return travel('Сходи · До вестибюля','hall',Math.sign(y)*-100,-214,1)

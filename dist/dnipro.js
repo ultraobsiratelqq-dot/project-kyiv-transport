@@ -66,6 +66,8 @@ const East=(()=>{
    }
   }
  }
+ const paths=new WeakMap()
+ const pier=deck.track.filter(p=>p[0]<=4003)
  function surface(){
   const [x,y]=KyivGeo.metres(cam.x,cam.y)
   if(x<5250&&(x<2640||x>4860||y<1670||y>3280))return
@@ -73,9 +75,17 @@ const East=(()=>{
   const origin=KyivGeo.world([0,0])
   c.translate(...origin);c.scale(16,16)
   function trace(path,col,w,dash=[]){
-   c.beginPath()
-   for(const p of path)c.lineTo(...p)
-   c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash);c.stroke()
+   let shape=paths.get(path)
+   if(!shape){
+    const geometry=new Path2D()
+    const xs=[],ys=[]
+    for(const [a,b] of path){geometry.lineTo(a,b);xs.push(a);ys.push(b)}
+    shape={geometry,l:Math.min(...xs),r:Math.max(...xs),u:Math.min(...ys),b:Math.max(...ys)}
+    paths.set(path,shape)
+   }
+   const dx=width/(32*camera.zoom)+w,dy=height/(32*camera.zoom)+w
+   if(shape.l>x+dx||shape.r<x-dx||shape.u>y+dy||shape.b<y-dy)return
+   c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash);c.stroke(shape.geometry)
   }
   if(x>=5250){localStreet(x,y,trace);c.restore();return}
   for(const path of deck.roads){
@@ -88,7 +98,6 @@ const East=(()=>{
     ellipse(u+2,v+3,4,4,'#153e546b');ellipse(u,v,3,3,'#c6c3b4')
    }
   }
-  const pier=deck.track.filter(p=>p[0]<=4003)
   for(const path of [pier,...deck.pair]){
    trace(path,'#302f2e66',6.8);trace(path,'#686664',5)
    trace(path,'#37363b',3,[.22,.47]);trace(path,'#a4a4a4',1.8);trace(path,'#514c4c',1.35)

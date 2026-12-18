@@ -1,0 +1,11 @@
+surface 43031611.872270584 chunks 1318 objects 74208 Counter({'lamp': 21311, 'path': 14791, 'house': 11938, 'road': 11406, 'bench': 3198, 'park': 2707, 'tree': 2633, 'cross': 2460, 'parking': 932, 'stop': 554, 'play': 499, 'residential': 381, 'signal': 366, 'retail': 333, 'rail': 159, 'industrial': 150, 'metro': 110, 'plaza': 79, 'fountain': 52, 'water': 42, 'campus': 42, 'platform': 29, 'feature': 20, 'bazaar': 7, 'sand': 6, 'canopy': 2, 'incline': 1})
+vector 42782 Counter({'path': 14139, 'house': 11938, 'road': 11522, 'park': 2707, 'parking': 938, 'play': 499, 'residential': 381, 'retail': 333, 'industrial': 150, 'plaza': 81, 'campus': 45, 'water': 42, 'bazaar': 7})
+street names 453
+station edge metres 744 750 755 747 741 747 338 758 696 707 737 741 740 740 740 744 742 709
+old 43031611.872270584 74208 added 0 retired Counter()
+area increase 0.0
+lost roofs []
+entrances 110 moved 0
+new at stations 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0
+cut roofs 0 []
+overlapping roofs > 4 m² 0

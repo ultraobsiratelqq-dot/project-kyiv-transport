@@ -1,0 +1,11 @@
+standard 3.851
+wholeOutline 27.242
+noTraffic 2.478
+noDeck 2.533
+noMapPaint 3.808
+noWater 4.738
+night 4.152
+objects 304 60
+collision 0.0162
+resident 0.0011
+traffic 0.4090

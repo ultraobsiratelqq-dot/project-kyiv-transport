@@ -315,7 +315,7 @@ const Journey=(()=>{
    const first=zone==='link'?junction(a.to):ride?ride.s:a.leg?station:a.from
    let access=(a.leg?Math.max(0,indoorPath().length-1)*10/KyivGeo.scale:a.left??a.paths[0][0][4])*KyivGeo.scale/speed
    if(first===29&&!ride&&zone!=='platform')access+=zone==='rotunda'?12:22
-   if(zone==='link'){seconds+=1.35+Link.portal(first)/speed;access+=seconds}
+   if(zone==='link'){seconds+=1.35+Link.portal(first)/speed}
    function segment(i,to,train){
     const dir=heading(i,to),line=lineOf(i)
     if(!dir)return

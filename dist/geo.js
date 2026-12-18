@@ -7,6 +7,27 @@ const KyivGeo=(()=>{
  // Both canvases and the save validator share the importer's playable outline.
  const limit=new Path2D(),boundary=new Path2D(),edges=new Map(),borderCells=new Set()
  const rings=osmIndex.outline?[osmIndex.outline,...(osmIndex.islands||[])]:(osmIndex.bands||[osmIndex.bounds]).map(([l,t,r,b])=>[[l,t],[r,t],[r,b],[l,b],[l,t]])
+ // Avoid rasterising all remote island outlines for a local shoreline.
+ const envelopes=rings.map(ring=>{
+  const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1])
+  return {ring,l:Math.min(...xs),r:Math.max(...xs),t:Math.min(...ys),b:Math.max(...ys)}
+ })
+ function visibleBoundary(l,t,r,b){
+  let match
+  for(const a of envelopes){
+   if(a.r<l||a.l>r||a.b<t||a.t>b)continue
+   if(match)return boundary
+   match=a
+  }
+  if(!match)return boundary
+  if(!match.path){
+   match.path=new Path2D()
+   match.path.moveTo(...world(match.ring[0]))
+   for(let i=1;i<match.ring.length;i++)match.path.lineTo(...world(match.ring[i]))
+   match.path.closePath()
+  }
+  return match.path
+ }
  for(const ring of rings){
   limit.moveTo(...ring[0]);boundary.moveTo(...world(ring[0]))
   for(let i=1;i<ring.length;i++){
@@ -51,7 +72,7 @@ const KyivGeo=(()=>{
    return hit
   })+1
  }
- return {component,scale,world,metres,project,inverse,contains,touches,limit,boundary}
+ return {visibleBoundary,component,scale,world,metres,project,inverse,contains,touches,limit,boundary}
 })()
 const Podil=(()=>{
  const {scale:S,world,metres,inverse}=KyivGeo,meta=osmIndex
@@ -253,18 +274,25 @@ const Podil=(()=>{
   $('station').textContent=here<=2?'Оболонь':here===3?'Почайна':here<6?'Поділ':names[here]
   $('direction').textContent=currentStreet()
  }
+ let riverMask
  function draw(){
   if(!centerKey)return
   const dx=width/camera.zoom/2+100,dy=height/camera.zoom/2+100
   const l=cam.x-dx,r=cam.x+dx,u=cam.y-dy,b=cam.y+dy
   if(u>south||b<north)return
   const edge=KyivGeo.touches(...metres(l,u),...metres(r,b))
-  if(edge&&metres(l,u)[0]>2300){
-   for(const ring of meta.crossing.water){
-    c.beginPath();for(const p of ring)c.lineTo(...world(p));c.closePath();c.fillStyle='#538ea6';c.fill()
-   }
+  if(edge&&metres(r,b)[0]>=2800&&metres(l,u)[0]<=4720&&metres(r,b)[1]>=1910&&metres(l,u)[1]<=3190){
+   if(!riverMask)riverMask=meta.crossing.water.map(ring=>{
+    const path=new Path2D()
+    for(const p of ring)path.lineTo(...world(p))
+    path.closePath()
+    return path
+   })
+   c.fillStyle='#538ea6'
+   for(const path of riverMask)c.fill(path)
   }
-  c.save();if(edge)c.clip(KyivGeo.boundary)
+  const localBoundary=edge&&KyivGeo.visibleBoundary(...metres(l,u),...metres(r,b))
+  c.save();if(edge)c.clip(localBoundary)
   rect(l,u,r-l,b-u,'#c7c4b8')
 
   const seen=visible.filter(o=>o.r>l-145&&o.l<r+145&&o.u<b+145&&o.b>u-145)
@@ -290,8 +318,8 @@ const Podil=(()=>{
   }
   if(edge)c.restore()
   East.surface()
-  if(edge){c.save();c.clip(KyivGeo.boundary)}
-  if(edge){c.save();c.strokeStyle='#405962';c.lineWidth=12;c.setLineDash([25,15]);c.stroke(KyivGeo.boundary);c.restore()}
+  if(edge){c.save();c.clip(localBoundary)}
+  if(edge){c.save();c.strokeStyle='#405962';c.lineWidth=12;c.setLineDash([25,15]);c.stroke(localBoundary);c.restore()}
   Arcade.markers(l,u,r,b)
   for(const v of shops){
    const [x,y]=v.at

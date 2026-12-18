@@ -69,7 +69,7 @@ for(let i=0;i<10000;i++){const id=dispatchFleet(1,'M1',(i+.5)/10000)[0].id;count
 assert.deepEqual(counts,{1:3300,2:3400,4:3300})
 console.log('fleet',counts,lines.map(l=>[l.id,l.period,l.headway]))
 const initialModels=trains.map(t=>t.model.id)
-resetGame(false,35);board(1);rideTo(28);board(-1);rideTo(35)
+resetGame(false,35);for(let lap=0;lap<2;lap++){board(1);rideTo(28);board(-1);rideTo(35)}
 resetGame(false,18)
 board(1);step(40);reload();rideTo(28);board(-1);rideTo(18)
 assert.deepEqual(trains.map(t=>t.model.id),initialModels)
