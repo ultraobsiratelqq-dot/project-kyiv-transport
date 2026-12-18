@@ -43,7 +43,7 @@ const Session=(()=>{
  function restore(s){
   if(!s||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car','rotunda','link'].includes(s.zone)||
     ![s.at?.x,s.at?.y,s.clock,s.daySeconds,s.money,s.tickets,s.trips].every(Number.isFinite)||
-    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![lines[0].fleet.length,36,43,50,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
+    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![lines[0].fleet.length,36,43,50,56,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
   if(s.zone==='rotunda'&&s.station!==29)throw Error('level')
   if(!s.order&&s.trains.length===36){
    // 0.5.0 numbered the four platforms west to east. Rotate the train cycle half a period.
@@ -58,8 +58,8 @@ const Session=(()=>{
    if(s.zone==='car'&&s.station>=18)s.at.y*=-1
    s.order=1
   }
-  if([36,43,50].includes(s.trains.length)){
-   const oldHalf=s.trains.length===36?8:s.trains.length===43?14:22,extension=22-oldHalf
+  if([36,43,50,56].includes(s.trains.length)){
+   const oldHalf=s.trains.length===56?28:s.trains.length===36?8:s.trains.length===43?14:22,extension=22-oldHalf
    // Anchor the new timetable to the occupied consist. Retain the existing liveries.
    const line=lines[1],base=lines[0].fleet.length
    const slot=s.zone==='car'&&s.ride>=base?s.ride-base:0
@@ -67,7 +67,7 @@ const Session=(()=>{
    if(!Number.isInteger(leg)||leg<0||leg>=2*oldHalf||!Number.isFinite(seconds)||seconds<0)throw Error('legacy phase')
    // The former reversal at the old western terminus now becomes the inbound boarding stop.
    const formerTurn=extension>0&&leg===oldHalf-1
-   const shifted=formerTurn?28+extension:leg>=oldHalf?leg+6+2*extension:leg+6
+   const shifted=8+(s.trains.length===56?leg:formerTurn?28+extension:leg>=oldHalf?leg+6+2*extension:leg+6)
    const anchor=route[line.start+shifted]
    const phase=anchor.start+(formerTurn?0:Math.min(seconds,anchor.duration-.001))
    for(const train of line.fleet){

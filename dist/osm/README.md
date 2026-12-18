@@ -152,3 +152,16 @@ python importer.py region.geojson output_json "-662,-525,848,712.5"
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.538,50.438,30.553,50.450
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.553,50.436,30.569,50.449
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.569,50.436,30.585,50.450
+
+## М1 · Лівобережна — Лісова
+
+Чотири локальні райони й 19 точок доступу. Русанівська протока та службові колії не входять до пішохідної зони. У полі east зберігається геометрія залізниці, доріг мосту, води та колій депо. Для повторного імпорту додайте до попередніх вивантажень такі фрагменти.
+
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.580,50.445,30.591,50.456
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.591,50.446,30.607,50.457
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.607,50.449,30.622,50.461
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.622,50.449,30.640,50.463
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.640,50.453,30.652,50.464
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.652,50.459,30.667,50.470
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.636,50.460,30.655,50.472
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.604,50.459,30.624,50.466

@@ -59,17 +59,17 @@ function reload(){
  assert(Session.resume())
  assert.equal(JSON.stringify(Session.snapshot()),before)
 }
-assert.equal(stations.length,32)
-assert.equal(lines[0].fleet.length,31);assert.equal(lines[1].fleet.length,25)
+assert.equal(stations.length,36)
+assert.equal(lines[0].fleet.length,31);assert.equal(lines[1].fleet.length,32)
 assert.equal(Podil.exits.filter(e=>e.station<18).length,110)
-assert.equal(Podil.exits.filter(e=>e.station>=18).length,63)
+assert.equal(Podil.exits.filter(e=>e.station>=18).length,82)
 assert.equal(cars.length,5)
 const counts={}
 for(let i=0;i<10000;i++){const id=dispatchFleet(1,'M1',(i+.5)/10000)[0].id;counts[id]=(counts[id]||0)+1}
 assert.deepEqual(counts,{1:3300,2:3400,4:3300})
 console.log('fleet',counts,lines.map(l=>[l.id,l.period,l.headway]))
 const initialModels=trains.map(t=>t.model.id)
-resetGame(false,31);board(1);rideTo(28);board(-1);rideTo(31)
+resetGame(false,35);board(1);rideTo(28);board(-1);rideTo(35)
 resetGame(false,18)
 board(1);step(40);reload();rideTo(28);board(-1);rideTo(18)
 assert.deepEqual(trains.map(t=>t.model.id),initialModels)

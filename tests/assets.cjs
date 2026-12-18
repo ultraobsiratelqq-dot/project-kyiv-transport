@@ -5,11 +5,18 @@ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])
 assert.equal(ids.length,new Set(ids).size)
 for(const [,file]of html.matchAll(/(?:src|href)="([^"]+\.(?:css|js))"/g))assert(fs.existsSync('dist/'+file),file)
 const samples=run('samples')
-for(let i=0;i<32;i++)for(const type of ['arr','next']){
+for(let i=0;i<36;i++)for(const type of ['arr','next']){
  const key=type+i,b=Buffer.from(samples[key],'base64')
  assert.equal(b.toString('ascii',0,4),'RIFF',key);assert.equal(b.toString('ascii',8,12),'WAVE',key)
  assert.equal(b.readUInt32LE(4)+8,b.length,key)
 }
+for(const key of ['arr32','arr33','arr34','arr35','next32','next33','next34','next35','route35','forestEnd']){
+ const wav=Buffer.from(samples[key],'base64')
+ assert.deepEqual([20,22,34].map(i=>wav.readUInt16LE(i)),[1,1,16])
+ assert.equal(wav.readUInt32LE(24),22050)
+ assert(wav.length>44100)
+}
+assert(samples.route31&&samples.eastEnd)
 const m=run('osmIndex'),features=new Map()
 for(const k of m.keys){
  const raw=fs.readFileSync('dist/osm/'+k+'.js','utf8')
@@ -26,4 +33,4 @@ const missing=[...roads].filter(name=>!onMap.has(name))
 assert.deepEqual(missing,[])
 assert.equal(run('KyivAtlas.centers.length'),18)
 assert(run('KyivAtlas.rails.every(direction=>direction.length===17)'))
-console.log('PASS',ids.length,'ids, 64 WAV,',m.keys.length,'chunks,',roads.size,'road names,',features.size,'features')
+console.log('PASS',ids.length,'ids, 72 WAV,',m.keys.length,'chunks,',roads.size,'road names,',features.size,'features')

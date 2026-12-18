@@ -111,7 +111,7 @@ resetGame(true,7);step();CityMap.open();CityMap.render();photo('M2-Maidan');$('c
 for(const e of Podil.exits){
  enter('street',...e.at);assert(!blocked(...e.at));if(e.outOnly){assert.match(interaction()[0],/Лише вихід/);continue}act(/Увійти/)
  assert.equal(station,e.station);moveTo(0,384);act(/Вийти/)
- assert.equal(zone,'street');const out=e.inOnly?Podil.exits.find(z=>z.outOnly&&z.station===e.station):e;assert.equal(player.x,out.at[0]);assert.equal(player.y,out.at[1])
+ assert.equal(zone,'street');const out=e.inOnly?Podil.exits.filter(z=>z.outOnly&&z.station===e.station).sort((a,b)=>dist(...e.at,...a.at)-dist(...e.at,...b.at))[0]:e;assert.equal(player.x,out.at[0]);assert.equal(player.y,out.at[1])
 }
 console.log('checked doors including one-way pair',Podil.exits.length)
 daySeconds=43200

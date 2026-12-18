@@ -16,7 +16,11 @@ const Journey=(()=>{
    const dir=heading(a,b),points=[stops[a]]
    for(let i=a;i!==b;i=along(i,dir)){
     const j=along(i,dir)
-    if(i===31||j===31){
+    if(i>=31&&j>=31){
+     const x=stops[i][0],y=stops[j][0]
+     const track=osmIndex.east.track.filter(p=>p[0]>Math.min(x,y)&&p[0]<Math.max(x,y))
+     points.push(...(dir>0?track.reverse():track))
+    }else if(i===31||j===31){
      const track=osmIndex.crossing.track.filter(p=>p[0]<4380)
      points.push(...(dir>0?track.reverse():track))
     }

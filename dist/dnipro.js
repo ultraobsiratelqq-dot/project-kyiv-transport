@@ -2,21 +2,22 @@
 const East=(()=>{
  const deck=osmIndex.crossing
  const levels={tunnel:-2,concourse:-1,land:0,water:0,road:1,viaduct:2}
- const open=s=>s===30||s===31
+ const open=s=>s>=30
  const ramp=(v,a,b)=>clamp((v-a)/(b-a),0,1)
  function field(t){
   if(!t)return zone==='platform'&&open(station)?1:0
   if(t.leg.kind!=='run')return +open(t.s)
-  if(t.s===30&&t.leg.to===31||t.s===31&&t.leg.to===30)return 1
+  if(open(t.s)&&open(t.leg.to))return 1
   if(t.s!==30&&t.leg.to!==30)return 0
   return 1-ramp(t.s===30?t.distance:t.leg.m-t.distance,65,155)
  }
  function chain(t){
   if(t.s<29)return 0
-  if(t.leg.kind!=='run')return t.s===31?1430+(t.distance||0):0
-  return t.s===31?1430-t.distance:t.s===30?-t.dir*t.distance:t.distance-t.leg.m
+  if(t.s>=31)return eastStops[t.s-31]-t.leg.dir*t.distance
+  if(t.leg.kind!=='run')return 0
+  return t.s===30?-t.dir*t.distance:t.distance-t.leg.m
  }
- const bridge=m=>ramp(m,60,205)*ramp(m,890,745)
+ const bridge=m=>m>1430?ramp(m,1790,1850)*ramp(m,2210,2150):ramp(m,60,205)*ramp(m,890,745)
  const night=()=>darkness()
  function river(l,r,top,bottom){
   const n=night(),g=c.createLinearGradient(0,top,0,bottom)
@@ -67,7 +68,7 @@ const East=(()=>{
  }
  function surface(){
   const [x,y]=KyivGeo.metres(cam.x,cam.y)
-  if(x<2640||x>4860||y<1670||y>3280)return
+  if(x<5250&&(x<2640||x>4860||y<1670||y>3280))return
   c.save()
   const origin=KyivGeo.world([0,0])
   c.translate(...origin);c.scale(16,16)
@@ -76,6 +77,7 @@ const East=(()=>{
    for(const p of path)c.lineTo(...p)
    c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash);c.stroke()
   }
+  if(x>=5250){localStreet(x,y,trace);c.restore();return}
   for(const path of deck.roads){
    trace(path,'#c7c6b7',9);trace(path,'#58616b',8);trace(path,ivoryRed,.17,[4,6])
   }
@@ -106,11 +108,185 @@ const East=(()=>{
   c.restore()
   c.restore()
  }
+ // Station chainage is shared by the two tracks. The channel bridge has
+ // twin road decks on one side, with a separate low railway beam alongside.
+ const eastStops=[1430]
+ for(let i=32;i<=35;i++)eastStops.push(eastStops.at(-1)+stations[i].meters)
+ function channel(t,m,origin,half,l,r,n){
+  const west=origin-1825*PX,east=origin-2178*PX
+  if(east<r&&west>l)river(l,r,-1650,1650)
+  if(east>l)grove(l,Math.min(east,r))
+  if(west<r)grove(Math.max(west,l),r)
+  const distance=Math.min(...eastStops.map(x=>Math.abs(x-m)))
+  const gauge=222+428*ramp(distance,260,55)
+  c.save();c.translate(0,t.dir*gauge/2)
+  const top=gauge/2+142
+  if(m<3020){
+   for(let x=east;x<=west+1;x+=353*PX/6){
+    if(x<l-260||x>r+160)continue
+    for(const [a,b] of [[-top,top*2],[top+58,862]]){
+     rr(x-47,a-18,199,b+115,35,'#193d4c82')
+     rr(x-89,a-32,171,b+64,32,'#acaa99','#76796d',7)
+     rect(x-71,a-28,36,b+56,'#dddac8')
+    }
+   }
+   for(let j=0;j<2;j++)road(l,r,top+268+j*422,j?-1:1,origin)
+   rect(l,top+473,r-l,12,'#dadace')
+  }
+  rect(l,-top,r-l,top*2,'#777464')
+  for(const d of [-1,1]){
+   rails(l,r,d*gauge/2)
+   rect(l,d*top-6,r-l,12,'#343c43')
+   rect(l,d*top-4,r-l,4,'#c1caca')
+   for(let x=origin+Math.floor((l-origin)/118)*118;x<r;x+=118)rect(x,d*top-9,6,18,'#879498')
+  }
+  for(let x=origin+Math.floor((l-origin)/1530)*1530;x<r+95;x+=1530){
+   rect(x,-top,9,92,'#93968d');rect(x-12,-top+77,35,16,ivoryRed)
+   if(n>.18&&settings44.light)glow(x,-top+80,162,'255,221,157')
+   if(m>3060){
+    rect(x,top,12,93,'#515a55');line(x,top+90,x+255,top+90,'#475648',8)
+   }
+  }
+  rect(l,-1500,r-l,3100,'rgba(6,19,49,'+n*.57+')')
+  if(distance>75)for(const other of t.line.fleet){
+   if(other.dir===t.dir||other.s<31||other.leg.kind!=='run')continue
+   const x0=origin-chain(other)*PX
+   for(const a of cars)if(Math.abs(x0+a-cam.x)<half+578){
+    c.save();c.translate(x0+a,t.dir*gauge/2);carriage(other,a);c.restore()
+   }
+  }
+  c.restore()
+ }
+ // Cross-beams, butterfly roof and glazing in cutaway, leaving the player visible.
+ function canopy(s,x,y,d){
+  c.save();c.translate(x,y);c.scale(1,d)
+  const lit=night()>.22?'#ffecb3':'#eaf6f3'
+  if(s.id===32){
+   rect(0,-16,360,32,'#64736e')
+   for(let j=0;j<360;j+=60){
+    line(j,-15,j+30,14,'#dcdfd2',6);line(j+30,14,j+60,-15,'#afbeb8',6)
+   }
+   rect(5,14,350,4,lit)
+  }else if(s.id===33){
+   for(let j=0;j<2;j++){
+    const u=j*180
+    line(u,-15,u+90,22,'#60483c',14);line(u+90,22,u+180,-15,'#917869',14)
+    line(u,-19,u+90,18,'#f1e0cc',9);line(u+90,18,u+180,-19,'#fff2dc',9)
+   }
+   rect(115,-9,130,6,lit)
+  }else if(s.id===34){
+   rect(0,-20,360,45,'#a8a99d')
+   for(let j=0;j<360;j+=45){
+    rect(j,-21,14,46,'#737b79');rect(j+3,-21,9,46,'#faf9eb')
+    rect(j+12,10,33,5,lit)
+   }
+  }else{
+   rect(0,-20,360,41,'#243d48')
+   for(let j=0;j<360;j+=30){
+    rect(j+1,-18,27,36,['#517d94','#35706e','#dda358','#719bad'][j/30%4])
+    line(j+3,17,j+26,-17,'#162e33',3)
+    ellipse(j+12,-2,7,8,j%90?'#abd4d6':'#ffe6ae')
+    if(j%90===0)rect(j,-22,8,46,'#eee8d8')
+   }
+  }
+  c.restore()
+ }
+ function concourse(s,w){
+  for(const d of [-1,1]){
+   c.save();c.scale(d,1)
+   if(s.id===32){
+    for(let i=0;i<8;i++){
+     rect(w-55,-360+90*i,55,89,'#749598')
+     rect(w-53,-358+90*i,50,68,'#b3d2cb')
+     line(w-53,-327+i*90,w-15,-356+i*90,'#e7f6ec',4)
+    }
+    for(let i=0;i<4;i++)rect(200,-320+8*i,w-220,3,'#ecf7fa')
+   }else if(s.id===33){
+    for(let i=0;i<8;i++){
+     const x=185+i*58,y=-334+Math.sin(i*.65)*32
+     line(x,y,x+56,-334+Math.sin((i+1)*.65)*32,'#6a352d',32)
+     line(x,y-10,x+56,-344+Math.sin((i+1)*.65)*32,'#f1e8db',12)
+    }
+    rect(w-37,-440,35,880,'#743627')
+    for(let j=-436;j<440;j+=30)rect(w-34,j,29,25,'#934b36')
+   }else if(s.id===34){
+    rect(w-82,-430,82,860,'#587582')
+    for(let y=-430;y<430;y+=38){
+     rect(w-80,y,78,10,'#eee9d9')
+     rect(w-77,y+12,68,4,'#a1cad7')
+    }
+    for(let x=208;x<w-86;x+=64)rect(x,-430,10,166,'#ffffe96e')
+   }else{
+    for(let j=-420;j<430;j+=90){
+     rect(w-69,j,66,88,'#173846')
+     for(let k=0;k<6;k++)line(w-62,j+8+13*k,w-13,j+19+11*k,k%2?'#679fad':'#3e7870',9)
+     ellipse(w-39,j+42,13,16,'#ebb548')
+     line(w-64,j+80,w-14,j+5,'#182c35',4)
+    }
+   }
+   c.restore()
+  }
+ }
+ function streetside(s,l,r){
+  if(s.id===35)return
+  for(const d of [-1,1]){
+   c.save();c.scale(1,d)
+   if(s.id===32){
+    rect(l,442,r-l,240,'#777e82')
+    rect(l,676,r-l,20,'#bbbdb8')
+    for(let x=Math.floor(l/180)*180;x<r;x+=180){
+     rect(x,554,87,5,'#e4e6d9');rect(x,440,14,24,ink)
+     rect(x,453,180,4,steel)
+    }
+   }else if(s.id===33){
+    rect(l,439,r-l,160,'#aeaaa0')
+    for(let x=Math.floor(l/190)*190;x<r;x+=190){
+     rect(x,460,180,96,'#684339');rect(x+3,467,174,64,'#829999')
+     for(let j=0;j<170;j+=24)rect(x+4+j,452,11,45,'#f0d7b6')
+    }
+   }else{
+    rect(l,435,r-l,217,'#adaca6')
+    for(let x=Math.floor(l/114)*114;x<r;x+=114){
+     rect(x,449,88,200,'#9b9992');rect(x+6,443,81,186,'#e6e3d6')
+     rect(x+10,447,9,180,'#faf9ef')
+    }
+   }
+   c.restore()
+  }
+ }
+ function localStreet(x,y,trace){
+  for(const path of osmIndex.east.rails){
+   if(!path.some(p=>Math.abs(p[0]-x)<1200&&Math.abs(p[1]-y)<650))continue
+   trace(path,'#555653',3.3);trace(path,'#282e33',2.8,[.2,.6]);trace(path,'#bec1b9',1.65);trace(path,'#575451',1.42)
+  }
+  c.setLineDash([])
+  for(let id=32;id<=35;id++){
+   // OSM platform ways 160674688, 99693127, 376990532, 1154274685.
+   const [u,v,half,angle]=[[5892.9,1553,65,-.416],[6926.6,1101.7,58.4,-.409],[8163,663.2,27.7,-.403],[9272.4,120.2,65.6,-.403]][id-32]
+   if(Math.hypot(u-x,v-y)>300)continue
+   const s=stations[id]
+   c.save();c.translate(u,v);c.rotate(angle);c.scale(half/53,1)
+   rect(-53,-3.9,106,7.8,'#928f81')
+   for(const d of [-1,1]){
+    rect(-52,d*3.65,104,.14,gold)
+    for(let i=-48;i<48;i+=8){
+     const h=id===33?3+Math.cos(i*.12)*.55:3
+     rect(i,0,8,d*h,s.stone);rect(i,0,.2,d*h,s.trim)
+     rect(i,h*d,8,.2,s.trim)
+     if(id===35)rect(i+.3,d*1.6,7.4,d*1.2,i%16?'#ce9e4f':'#5995ad')
+     if(id===34)for(let k=1;k<8;k++)rect(i+k,0,.12,d*h,'#afb6b3')
+    }
+   }
+   rect(-48,-.4,96,.8,s.trim)
+   c.restore()
+  }
+ }
  function span(t){
   const amount=field(t)
   if(!amount)return
   const m=chain(t),origin=m*PX-car,half=width/camera.zoom/2+380
   const l=cam.x-half,r=cam.x+half,n=night()
+  if(m>=1430)return channel(t,m,origin,half,l,r,n)
   c.save();c.globalAlpha=amount
   river(l,r,-1480,1480)
   // Shoreline stations use the same metre coordinate as the map and wheel motion.
@@ -176,19 +352,23 @@ const East=(()=>{
   const elevated=s.id===30,w=platformWidth,n=night()
   const l=Math.max(-w,viewX-width/camera.zoom/2-180),r=Math.min(w,viewX+width/camera.zoom/2+180)
   if(elevated)river(l,r,-1230,1230);else grove(l,r)
+  if(s.id>=32)streetside(s,l,r)
   for(const d of [-1,1]){
    const y=d*s.platformY,b=d*(elevated?360:107)
    rails(l,r,y)
-   rect(l,b-148,r-l,296,'#adaba0')
+   rect(l,b-148,r-l,296,s.id>=32?s.floor:'#adaba0')
    for(let x=Math.floor(l/60)*60;x<r;x+=60)rect(x,b-145,2,290,'#76777055')
    rect(l,d*(elevated?236:193)-5,r-l,10,gold)
    rect(l,d*(elevated?462:69)-32,r-l,65,'#30465542')
    for(let x=Math.floor(l/360)*360;x<r;x+=360){
     const v=d*(elevated?476:84)
+    if(s.id>=32)canopy(s,x,v,d)
+    else{
     rect(x,v-18,350,37,elevated?'#516e82':'#d7e5df')
     for(let i=0;i<350;i+=25)rect(x+i,v-18,3,37,'#edf6ec8a')
     rect(x,v-20,21,40,s.trim);rect(x+3,v-17,6,34,s.stone)
     rect(x+55,v-3,105,6,'#fffada')
+    }
     if(n>.1)glow(x+105,v,130,'255,230,177')
     if(x%720===0)plaque(x+210,v,144,s.name.toUpperCase(),s.trim)
    }
@@ -211,9 +391,10 @@ const East=(()=>{
     glow(x+96,d*(elevated?433:86),148,'255,236,163')
    }
    platformDisplay(clamp(viewX,-w+145,w-145),-d*(elevated?370:121),boardInfo(s.id,d))
+   if(s.id>=32)gallery.display('east/'+s.id+'/'+d,d>0?0:1,645,d*48,128,d<0)
    if(elevated)gallery.display('pier/'+d,d>0?0:1,398,d*426,132,d<0)
    crowd(s.id,d)
   }
  }
- return {field,chain,bridge,levels,rotunda,platform,span,surface}
+ return {concourse,field,chain,bridge,levels,rotunda,platform,span,surface}
 })()

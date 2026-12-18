@@ -64,12 +64,17 @@ const Podil=(()=>{
   exits.push({id,station:19,at:world([u,v]),pin:world([x,y])})
  const doors=new Map([[255368753,20],[1302493955,21],[1302493986,21],[7625853987,22],[7625853988,22],[3080215266,23],[3109221972,23],[1328523810,24],[1798189702,24],[1798189704,24],[2028869476,24]])
  for(const [id,x,y,u,v] of meta.redAccess){
-  exits.push({id,outOnly:[1302493955,7625853988,3109221972].includes(id),inOnly:[1302493986,7625853987,3080215266].includes(id),station:doors.get(id)??meta.redDoors[id],at:world([u,v]),pin:world([x,y])})
+  exits.push({id,outOnly:[1727103251,1727103255,1793734139,9872205231,9876721735,1302493955,7625853988,3109221972].includes(id),inOnly:[1011176934,1670473289,1152597360,9872205234,9876721734,1302493986,7625853987,3080215266].includes(id),station:doors.get(id)??meta.redDoors[id],at:world([u,v]),pin:world([x,y])})
  }
  for(let i=25;i<stations.length;i++){
   exits.filter(e=>e.station===i).sort((a,b)=>a.at[0]-b.at[0]||a.at[1]-b.at[1]).forEach((e,j)=>e.number=j+1)
  }
- const outbound=new Map(exits.filter(e=>e.outOnly).map(e=>[e.station,e.at]))
+ // One-way doors can be on opposite banks of the same interchange.
+ function exitFor(id){
+  const at=lastExit.station===id?lastExit.at:entrances[id]
+  const available=exits.filter(e=>e.station===id&&!e.inOnly)
+  return available.reduce((a,b)=>dist(...a.at,...at)<=dist(...b.at,...at)?a:b).at
+ }
  const main=exits.find(e=>e.id===1175709114)||exits[0],coffee=world(meta.cafe.slice(2))
  const firstExit=new Map()
  for(const e of exits)if(!e.outOnly&&!firstExit.has(e.station))firstExit.set(e.station,e)
@@ -325,7 +330,16 @@ const Podil=(()=>{
    if(e.station>=25){
     plaque(x,y+36,84,'Вихід '+e.number,ink,gold,12)
    }
-   if(e.station===31){
+   if(e.station>=32){
+    const s=stations[e.station]
+    rect(x-42,y-26,84,12,s.trim)
+    for(let j=-38;j<38;j+=13){
+     const h=e.station===33?Math.round(11*Math.cos(j*.08)):0
+     rect(x+j,y-22-h,12,11+h,s.stone)
+     rect(x+j,y-10,11,22,e.station===35&&j%2?'#e7ab50':'#76b0ba97')
+     rect(x+j,y-11,2,24,s.trim)
+    }
+   }else if(e.station===31){
     rr(x-42,y-22,84,12,3,'#628b83','#efe9cd',2)
     for(let j=-38;j<=38;j+=13)rect(x+j,y-20,4,10,'#cee5d7')
    }else if(e.station===30){
@@ -382,7 +396,7 @@ const Podil=(()=>{
  }
  $('devGeo').onchange=e=>debug=e.target.checked
  addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();$('devGeo').checked=debug=!debug}})
- return {lastId:()=>lastExit.id,restoreExit:id=>{lastExit=exits.find(e=>e.id===id)||main},currentStreet,nearest,shops,strip,exitFor:id=>outbound.get(id)||(lastExit.station===id?lastExit.at:entrances[id]),north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
+ return {lastId:()=>lastExit.id,restoreExit:id=>{lastExit=exits.find(e=>e.id===id)||main},currentStreet,nearest,shops,strip,exitFor,north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
  get active(){return active},get net(){return net},get list(){return visible},get exit(){return lastExit.at},get live(){return cache.size},get ready(){if(dirty)rebuild();return net&&[...current].every(k=>cache.has(k))}}
 })()
 

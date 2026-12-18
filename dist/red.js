@@ -160,6 +160,9 @@ function redWall(s,side,l,r){
 
 // Landmark roofs in local metres. The source polygon supplies both the mask and the collision hull.
 const redRoofs=new Map([
+ [35486454,[5909,1379,-.455,'КОМОД']],
+ [997873200,[5798,1682,-.606,'ТУРИСТ']],
+ [23650489,[7010,808,-.39,'ДИТЯЧИЙ СВІТ']],
  [44631098,[2082,2617,.05,'KYIV FOOD MARKET']],
  [32554448,[2152,2381,.12,'АРСЕНАЛЬНА']],
  [50805939,[2021,2612,.04,'АРСЕНАЛ']],
@@ -195,7 +198,7 @@ function redBuilding(o,q,night){
   ellipse(x,y,r*.16,r*.16,ivory)
  }
  rect(-125,-100,250,200,'#887c71');ribs(110,90,2,'#aea293')
- const accent={'АРСЕНАЛ':'#953e29','АРСЕНАЛЬНА':'#174d69','KYIV FOOD MARKET':'#823729','GENESIS':'#346b8b','МІНІМАРКЕТ':'#b32c32','ХІТ MALL':'#cd5823','БАУЛ':'#208263'}[type]
+ const accent={'КОМОД':'#ad4536','ТУРИСТ':'#256282','ДИТЯЧИЙ СВІТ':'#a47821','АРСЕНАЛ':'#953e29','АРСЕНАЛЬНА':'#174d69','KYIV FOOD MARKET':'#823729','GENESIS':'#346b8b','МІНІМАРКЕТ':'#b32c32','ХІТ MALL':'#cd5823','БАУЛ':'#208263'}[type]
  if(accent){
   rect(-60,-40,120,80,'#848987');ribs(60,40,2,'#b4b1a6')
   for(const d of [-1,1]){

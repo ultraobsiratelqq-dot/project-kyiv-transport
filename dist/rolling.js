@@ -89,14 +89,14 @@ function platformDisplay(x,y,info){
  rr(x-131,y-22,262,46,5,'#0b1c29','#627883',2)
  rr(x-125,y-16,32,33,4,lineOf(info.stationId).color)
  center(dir===1?'1':'2',x-109,y,18)
- txt(info.end?(info.stationId===31?'Тимч. кінцева':'Кінцева'):dest,x-84,y-8,14,'#ffda80',700)
+ txt(info.end?('Кінцева'):dest,x-84,y-8,14,'#ffda80',700)
  txt(at?text+'   ·   Далі '+timeText(eta):text,x-84,y+9,12,warn?'#ff9369':'#acbdc6')
  center(timeText(at?at.leg.duration-at.t:eta),x+92,y,18,warn?'#ff935e':'#87ffd4')
 }
 
 function lineMap(t){
  const end=terminal(t.s,t.dir),nextStop=end?t.s:along(t.s,t.dir)
- const target=t.leg.kind==='turn'?'Оборот поїзда':end?(t.s===31?'Тимчасова кінцева':'Кінцева станція'):'Наступна · '+names[nextStop]
+ const target=t.leg.kind==='turn'?'Оборот поїзда':end?('Кінцева станція'):'Наступна · '+names[nextStop]
  const paper=[2,4].includes(t.model.id)
  rr(-229,-203,458,90,10,paper?'#f0eada':'#102633','#638094',2)
  center(t.line.id+' · Тип №'+t.model.id+' · Вагон '+(cars.indexOf(car)+1)+'   •   '+target,0,-188,13,paper?'#123e64':'#ffdc8c')

@@ -73,7 +73,7 @@ if src.is_dir():
  prepare(area)
 stationNames=['Героїв Дніпра','Мінська','Оболонь','Почайна','Тараса Шевченка','Контрактова площа','Поштова площа','Майдан Незалежності','Площа Українських Героїв','Олімпійська','Палац Україна','Либідська','Деміївська','Голосіївська','Васильківська','Виставковий центр','Іподром','Теремки']
 transit=[]
-name=lambda t:t.get('name:uk',t.get('name',''))
+name=lambda t:t.get('name:uk',t.get('name','')).replace('плтаного паркінгу','платного паркінгу')
 def emit(k,id,geom,*args,clipped_once=False):
  if geom.is_empty or not area.intersects(geom):return
  if bands and k in ('park','residential','industrial','retail') and not clipped_once:
@@ -121,6 +121,16 @@ if 3803423898 in nodes:
  tracks=unary_union([linegeom(ways[k][0]).buffer(3.2) for k in pair]+[Polygon(linegeom(ways[160681139][0]).coords)])
  protected=tracks.difference(unary_union([linegeom(ways[k][0]).buffer(6) for k in tunnels]))
  poly('feature','m160681139',protected.intersection(area),{})
+ if 3803636265 in nodes:
+  eastRail=[];yard=[];protected=[];links=[]
+  for k,(ids,t) in ways.items():
+   if not ids or not (4500<nodes[ids[0]][0]<9700 and -400<nodes[ids[0]][1]<2350):continue
+   if t.get('railway')=='subway':
+    if t.get('service')=='yard':yard.append([nodes[n] for n in ids]);continue
+    eastRail.append([nodes[n] for n in ids])
+    if not t.get('bridge') and not t.get('tunnel'):protected.append(linegeom(ids).buffer(3.4))
+   if t.get('highway') and (t.get('bridge') or t.get('tunnel') or t.get('layer','0')!='0'):links.append(linegeom(ids).buffer(4))
+  poly('feature','m160674688',unary_union(protected).difference(unary_union(links)).intersection(area),{})
 for i,m,t in rels:
  if t.get('restriction'):
   refs={r:v for r,v,k in m}
@@ -282,7 +292,7 @@ if bands:
  def anchor(i):
   p=nodes[i]
   return [i,*p,*landing(p)]
- meta.update(bands=bands,outline=list(parts[0].exterior.coords),islands=[list(z.exterior.coords) for z in parts[1:]],districtAreas=districts,redAccess=[anchor(i) for i in [1302493955,1302493986,255368753,7625853987,7625853988,3080215266,3109221972,1328523810,1798189702,1798189704,2028869476,1291907347,1752257609,1752257612,1752257614,1752257621,1752257623,3077955119,1639203064,1639203096,1678902677,1678902688,1678902706,1678902723,1678902752,1678902753,1678902766,3767470666,3767470667,6520554562,6520554566,3130950720,3168330170,3168330171,3168330177,3168330179,3168330221,1727933858,1727933865,1727933898,3766794999,3881490422,3881585097,3924962610,3924962611,4134386725,500876931,1456227564,8935638795,1727184518,1727184531,1674619963,1727164864,1727164919] if i in nodes],redDoors={500876931: 29, 1456227564: 29, 8935638795: 29, 1727184518: 30, 1727184531: 30, 1674619963: 31, 1727164864: 31, 1727164919: 31, 1291907347: 25, 1752257609: 25, 1752257612: 25, 1752257614: 25, 1752257621: 25, 1752257623: 25, 3077955119: 26, 1639203064: 26, 1639203096: 26, 1678902677: 26, 1678902688: 26, 1678902706: 26, 1678902723: 26, 1678902752: 26, 1678902753: 26, 1678902766: 26, 3767470666: 26, 3767470667: 26, 6520554562: 26, 6520554566: 26, 3130950720: 27, 3168330170: 27, 3168330171: 27, 3168330177: 27, 3168330179: 27, 3168330221: 27, 1727933858: 28, 1727933865: 28, 1727933898: 28, 3766794999: 28, 3881490422: 28, 3881585097: 28, 3924962610: 28, 3924962611: 28, 4134386725: 28},area=area.area,previousArea=legacy.area,shops=shops,
+ meta.update(bands=bands,outline=list(parts[0].exterior.coords),islands=[list(z.exterior.coords) for z in parts[1:]],districtAreas=districts,redAccess=[anchor(i) for i in [1302493955,1302493986,255368753,7625853987,7625853988,3080215266,3109221972,1328523810,1798189702,1798189704,2028869476,1291907347,1752257609,1752257612,1752257614,1752257621,1752257623,3077955119,1639203064,1639203096,1678902677,1678902688,1678902706,1678902723,1678902752,1678902753,1678902766,3767470666,3767470667,6520554562,6520554566,3130950720,3168330170,3168330171,3168330177,3168330179,3168330221,1727933858,1727933865,1727933898,3766794999,3881490422,3881585097,3924962610,3924962611,4134386725,500876931,1456227564,8935638795,1727184518,1727184531,1674619963,1727164864,1727164919,1011176934,1670473289,1727103251,1727103255,256370846,278878704,278878705,278878707,1152597360,1793734139,9872205231,9872205234,9876721734,9876721735,1322052816,1322052835,1322052848,1484941554,2917053647] if i in nodes],redDoors={1011176934: 32, 1670473289: 32, 1727103251: 32, 1727103255: 32, 256370846: 33, 278878704: 33, 278878705: 33, 278878707: 33, 1152597360: 33, 1793734139: 33, 9872205231: 34, 9872205234: 34, 9876721734: 34, 9876721735: 34, 1322052816: 35, 1322052835: 35, 1322052848: 35, 1484941554: 35, 2917053647: 35, 500876931: 29, 1456227564: 29, 8935638795: 29, 1727184518: 30, 1727184531: 30, 1674619963: 31, 1727164864: 31, 1727164919: 31, 1291907347: 25, 1752257609: 25, 1752257612: 25, 1752257614: 25, 1752257621: 25, 1752257623: 25, 3077955119: 26, 1639203064: 26, 1639203096: 26, 1678902677: 26, 1678902688: 26, 1678902706: 26, 1678902723: 26, 1678902752: 26, 1678902753: 26, 1678902766: 26, 3767470666: 26, 3767470667: 26, 6520554562: 26, 6520554566: 26, 3130950720: 27, 3168330170: 27, 3168330171: 27, 3168330177: 27, 3168330179: 27, 3168330221: 27, 1727933858: 28, 1727933865: 28, 1727933898: 28, 3766794999: 28, 3881490422: 28, 3881585097: 28, 3924962610: 28, 3924962611: 28, 4134386725: 28},area=area.area,previousArea=legacy.area,shops=shops,
   closed=[anchor(i) for i in [4621837155,1485646305,3916013414,10312790277] if i in nodes],
   passages=[[anchor(i) for i in group if i in nodes] for group in [
    [13050105977,13063384075],
@@ -299,6 +309,12 @@ if bands:
    if bank[0][1]>bank[-1][1]:bank.reverse()
   water=make_valid(Polygon(banks[0]+banks[1][::-1])).intersection(box(2800,1910,4720,3190))
   meta['crossing']=dict(pair=[points([i]) for i in pair],tunnels=[points([i]) for i in tunnels],track=track,roads=[points([i]) for i in [23260778,37558185]],water=[list(g.exterior.coords) for g in getattr(water,'geoms',[water]) if g.area>1])
+  if 3803636265 in nodes:
+   route=[160681163,8742081,8742132,160674700,23240076,23240075,160674698,23386280,23386281,1475989912,1475989913,99693131,99693126,117430786,320848911]
+   shore=seq([114929827,120735933])
+   if shore[0][1]>shore[-1][1]:shore.reverse()
+   bay=make_valid(Polygon(shore+points([549011117])[::-1])).intersection(box(4550,1740,5350,2150))
+   meta['east']=dict(track=sorted(set(points(route))),rails=eastRail,yard=yard,roads=[points([i]) for i in [23278430,107288485]],water=[list(g.exterior.coords) for g in getattr(bay,'geoms',[bay]) if g.area>1])
  (out/'transit.json').write_text(compact(transit))
  # Tie navigation across overlapping strips to a shared accessible point.
  meta['gates']=[[landing((x,y-150)),landing((x,y+150))] for x,y in [(-1200,-6000),(-1200,-5000),(-1200,-4000),(-1200,-3000),(-1200,-2000),(-810,-1000),(857,1000),(505,2000),(90,3000),(180,4000),(397,5000),(650,6000),(110,7000),(-1680,8000),(-2440,9000),(-3350,10000),(-4360,11000)]]

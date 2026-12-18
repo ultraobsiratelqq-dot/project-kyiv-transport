@@ -24,8 +24,12 @@ const stations=[
 }))
 const lastStop=stations.length-1
 // Stable station IDs. First 18 remain compatible with the M2 checkpoints.
-const redScheme='Лісова|Чернігівська|Дарниця|Лівобережна|Гідропарк|Дніпро|Арсенальна|Хрещатик|Театральна|Університет|Вокзальна|Політехнічний інститут|Шулявська|Берестейська|Нивки|Святошин|Житомирська|Академмістечко'.split('|').map((name,i)=>({name,number:i+1,open:i>=4}))
+const redScheme='Лісова|Чернігівська|Дарниця|Лівобережна|Гідропарк|Дніпро|Арсенальна|Хрещатик|Театральна|Університет|Вокзальна|Політехнічний інститут|Шулявська|Берестейська|Нивки|Святошин|Житомирська|Академмістечко'.split('|').map((name,i)=>({name,number:i+1,open:true}))
 const redDetails=[
+ ['Лівобережна',1630,'trestle','#a9a7a1','#d8e6e1','#265464','215,243,255','вул. Євгена Сверстюка',320,[30.5981679,50.4518631]],
+ ['Дарниця',1150,'gull','#b29987','#b45337','#702c21','255,227,176','вул. Андрія Малишка',346,[30.6128423,50.4559397]],
+ ['Чернігівська',1320,'ribbed','#bdb2a4','#fffdec','#536271','247,255,242','вул. Кіото',304,[30.6303119,50.4598903]],
+ ['Лісова',1250,'vitrail','#bdb09b','#e2dfcb','#195164','255,235,184','вул. Кіото',375,[30.6459702,50.4647597]],
  ['Арсенальна',1820,'arsenal','#a08879','#f1e4ce','#784938','255,227,167','Арсенальна площа',306,[30.5454331,50.4444878]],
  ['Дніпро',1060,'viaduct','#8e969c','#6eb9c4','#174967','203,237,251','Набережне шосе',310,[30.5586885,50.4410407]],
  ['Гідропарк',1430,'island','#a49988','#55a69f','#205858','255,244,197','Броварський проспект',278,[30.5770339,50.445993]],
@@ -41,12 +45,12 @@ const redDetails=[
  ['Театральна',910,'curtain','#908a86','#793f37','#392521','255,195,162','вул. Богдана Хмельницького',340,[30.515876,50.44474]],
  ['Хрещатик',780,'ceramic','#b7aba1','#f4e3bf','#8b4321','255,245,206','вул. Хрещатик',352,[30.524961,50.447256]]
 ]
-for(const node of [...redScheme.slice(7),...redScheme.slice(4,7).reverse()]){
+for(const node of [...redScheme.slice(7),...redScheme.slice(0,7).reverse()]){
  const [name,meters,style,floor,stone,trim,light,street,pitch,ll]=redDetails.find(a=>a[0]===node.name)
  node.id=stations.length
- stations.push({id:node.id,number:node.number,name,meters,style,floor,stone,trim,light,street,pitch,ll,xy:[0,0],depth:node.id===29?105.5:0,load:[.73,.95,.8,1,.96,.53,.78][node.id-25]??.81,dwell:node.id===28?32:26,ambience:.56,tracks:[1,-1],platformY:node.id===30?111:325})
+ stations.push({id:node.id,number:node.number,name,meters,style,floor,stone,trim,light,street,pitch,ll,xy:[0,0],depth:node.id===29?105.5:0,load:[.73,.95,.8,1,.96,.53,.78,.91,.96,.88,1][node.id-25]??.81,dwell:node.id===28||node.id===35?32:26,ambience:.56,tracks:[1,-1],platformY:node.id===30?111:325})
 }
-const lines=[{id:'M2',first:0,last:lastStop,color:'#075eb8'},{id:'M1',first:31,last:28,color:'#c72b38'}]
+const lines=[{id:'M2',first:0,last:lastStop,color:'#075eb8'},{id:'M1',first:35,last:28,color:'#c72b38'}]
 const lineOf=i=>i>lastStop?lines[1]:lines[0]
 // Stable save IDs are independent of timetable order.
 lines[0].order=stations.slice(0,18).map(s=>s.id)
@@ -73,7 +77,7 @@ function platformLayout(id){
   return list
  }
  if(id!==29)add('stairs',-100,0,160,100)
- add(id===31?'stairs':'escalator',100,0,146,100)
+ add(id>=31?'stairs':'escalator',100,0,146,100)
  for(const side of [-1,1]){
   const spacing=s.pitch||360
   for(let x=300;x<3050;x+=spacing){
