@@ -1,0 +1,317 @@
+[
+ {
+  "station": 22,
+  "kind": "mall",
+  "name": "Smart Plaza Polytech",
+  "building": 579231083,
+  "poi": 579231083,
+  "door": 9917198022,
+  "floors": 3
+ },
+ {
+  "station": 22,
+  "kind": "library",
+  "name": "Бібліотека НТУУ «КПІ»",
+  "building": 23694675,
+  "poi": 23694675,
+  "door": 1492269708,
+  "floors": 1
+ },
+ {
+  "station": 22,
+  "kind": "market",
+  "name": "АТБ-Маркет",
+  "building": 27862671,
+  "poi": 1439495296,
+  "door": 9394531630,
+  "floors": 1
+ },
+ {
+  "station": 22,
+  "kind": "coffee",
+  "name": "Coffee nerds",
+  "building": 27862679,
+  "poi": 1440829743,
+  "door": 9917198019,
+  "floors": 1
+ },
+ {
+  "station": 22,
+  "kind": "pharmacy",
+  "name": "Аптека Доброго Дня",
+  "building": 27862671,
+  "poi": 1361035183,
+  "door": 9394531640,
+  "floors": 1
+ },
+ {
+  "station": 23,
+  "kind": "mall",
+  "name": "Точка",
+  "building": 146488012,
+  "poi": 146488012,
+  "door": 3323921257,
+  "floors": 3
+ },
+ {
+  "station": 23,
+  "kind": "books",
+  "name": "Книгарня Є",
+  "building": 150350614,
+  "poi": 4629546767,
+  "door": 3158765766,
+  "floors": 1
+ },
+ {
+  "station": 23,
+  "kind": "burger",
+  "name": "МакДональдз",
+  "building": 150350614,
+  "poi": 3461327054,
+  "door": 3158765764,
+  "floors": 1
+ },
+ {
+  "station": 23,
+  "kind": "market",
+  "name": "Траш!",
+  "building": 146488012,
+  "poi": 11067629352,
+  "door": 3110746799,
+  "floors": 1
+ },
+ {
+  "station": 23,
+  "kind": "home",
+  "name": "Під’їзд · Берестейський проспект 62/1",
+  "building": 150334948,
+  "poi": 150334948,
+  "door": 9718865290,
+  "floors": 2
+ },
+ {
+  "station": 24,
+  "kind": "library",
+  "name": "Центральна міська бібліотека імені Т. Г. Шевченка для дітей",
+  "building": 50488409,
+  "poi": 4679942703,
+  "door": 4679942374,
+  "floors": 1
+ },
+ {
+  "station": 24,
+  "kind": "market",
+  "name": "Фора",
+  "building": 128392918,
+  "poi": 1134562732,
+  "door": 7299450850,
+  "floors": 1
+ },
+ {
+  "station": 24,
+  "kind": "coffee",
+  "name": "Kivi",
+  "building": 374959040,
+  "poi": 6360901121,
+  "door": 3783423190,
+  "floors": 1
+ },
+ {
+  "station": 24,
+  "kind": "pharmacy",
+  "name": "Бажаємо здоров'я",
+  "building": 128392917,
+  "poi": 3488955307,
+  "door": 3488955313,
+  "floors": 1
+ },
+ {
+  "station": 24,
+  "kind": "home",
+  "name": "Під’їзд · Берестейський проспект 61/2",
+  "building": 100783064,
+  "poi": 100783064,
+  "door": 3084001803,
+  "floors": 2
+ },
+ {
+  "station": 25,
+  "kind": "market",
+  "name": "Сільпо",
+  "building": 50554593,
+  "poi": 50554593,
+  "door": 3077950192,
+  "floors": 1
+ },
+ {
+  "station": 25,
+  "kind": "burger",
+  "name": "Євразія",
+  "building": 370939225,
+  "poi": 370939225,
+  "door": 4081303807,
+  "floors": 1
+ },
+ {
+  "station": 25,
+  "kind": "shop",
+  "name": "Продукти на Нивках",
+  "building": 373941160,
+  "poi": 10930769631,
+  "door": 6617051756,
+  "floors": 1
+ },
+ {
+  "station": 25,
+  "kind": "pharmacy",
+  "name": "Жолдіфарм",
+  "building": 150492493,
+  "poi": 3783406653,
+  "door": 8659309041,
+  "floors": 1
+ },
+ {
+  "station": 25,
+  "kind": "home",
+  "name": "Під’їзд · вулиця Рене Декарта 6",
+  "building": 100224546,
+  "poi": 100224546,
+  "door": 11479159976,
+  "floors": 2
+ },
+ {
+  "station": 26,
+  "kind": "market",
+  "name": "АТБ-Маркет",
+  "building": 114794227,
+  "poi": 114794227,
+  "door": 4329022895,
+  "floors": 1
+ },
+ {
+  "station": 26,
+  "kind": "coffee",
+  "name": "ДеКава",
+  "building": 372939736,
+  "poi": 7036892658,
+  "door": 11134720506,
+  "floors": 1
+ },
+ {
+  "station": 26,
+  "kind": "tech",
+  "name": "Мікро-технік",
+  "building": 105072565,
+  "poi": 11455067969,
+  "door": 11455172413,
+  "floors": 1
+ },
+ {
+  "station": 26,
+  "kind": "home",
+  "name": "Під’їзд · провулок Анатолія Базилевича 2/13",
+  "building": 100224602,
+  "poi": 100224602,
+  "door": 11479159978,
+  "floors": 2
+ },
+ {
+  "station": 26,
+  "kind": "post",
+  "name": "Нова Пошта №416",
+  "building": 131395733,
+  "poi": 8841863438,
+  "door": 3077955106,
+  "floors": 1
+ },
+ {
+  "station": 27,
+  "kind": "mall",
+  "name": "ХІТ MALL",
+  "building": 151583167,
+  "poi": 151583167,
+  "door": 10292906175,
+  "floors": 3
+ },
+ {
+  "station": 27,
+  "kind": "market",
+  "name": "Новус Експрес",
+  "building": 385174900,
+  "poi": 385174900,
+  "door": 5032478003,
+  "floors": 1
+ },
+ {
+  "station": 27,
+  "kind": "coffee",
+  "name": "Insight Coffee",
+  "building": 86815122,
+  "poi": 4300061477,
+  "door": 4300061476,
+  "floors": 1
+ },
+ {
+  "station": 27,
+  "kind": "pharmacy",
+  "name": "Аптека №1",
+  "building": 160934613,
+  "poi": 4482041191,
+  "door": 8715349090,
+  "floors": 1
+ },
+ {
+  "station": 27,
+  "kind": "home",
+  "name": "Під’їзд · Біличанська вулиця 24-А",
+  "building": 100506893,
+  "poi": 100506893,
+  "door": 9714462262,
+  "floors": 2
+ },
+ {
+  "station": 28,
+  "kind": "market",
+  "name": "Novus",
+  "building": 173295636,
+  "poi": 13275199117,
+  "door": 12467115042,
+  "floors": 1
+ },
+ {
+  "station": 28,
+  "kind": "burger",
+  "name": "МакДональдз",
+  "building": 173295636,
+  "poi": 1723694841,
+  "door": 13275199109,
+  "floors": 1
+ },
+ {
+  "station": 28,
+  "kind": "shop",
+  "name": "Watsons",
+  "building": 59960429,
+  "poi": 3717592178,
+  "door": 3763660821,
+  "floors": 1
+ },
+ {
+  "station": 28,
+  "kind": "home",
+  "name": "Під’їзд · проспект Академіка Палладіна 25",
+  "building": 198419325,
+  "poi": 198419325,
+  "door": 2097158240,
+  "floors": 2
+ },
+ {
+  "station": 28,
+  "kind": "pharmacy",
+  "name": "Аптека24",
+  "building": 60004509,
+  "poi": 3892918738,
+  "door": 4208658125,
+  "floors": 1
+ }
+]

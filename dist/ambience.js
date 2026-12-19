@@ -40,17 +40,18 @@ function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
   level(room.gain,inside?1:0,.23);level(street.gain,outside?1:inside?.055:0,.24)
   const kind=inside?venue.kind:''
   const southern=outside&&Podil.active&&player.y>74700
+  const west=outside&&Podil.active&&player.x<KyivGeo.world([-2600,0])[0]
   if(outside&&Podil.active&&sourceList!==Podil.list){
    sourceList=Podil.list
    nature=sourceList.filter(o=>o.kind==='park'||o.kind==='tree')
    fountains=sourceList.filter(o=>o.kind==='fountain')
    arteries=sourceList.filter(o=>o.kind==='road'&&o.lanes>=3)
   }else if(!outside&&sourceList){sourceList=null;nature=[];fountains=[];arteries=[]}
-  const park=southern&&nature.some(o=>o.kind==='park'&&o.contains(player.x,player.y))
-  const avenue=southern&&!park&&arteries.some(o=>o.kind==='road'&&o.lanes>=3&&o.distance(player.x,player.y)<340)
+  const park=(west||southern)&&nature.some(o=>o.kind==='park'&&o.contains(player.x,player.y))
+  const avenue=(west||southern)&&!park&&arteries.some(o=>o.kind==='road'&&o.lanes>=3&&o.distance(player.x,player.y)<340)
   const hub=southern&&dist(player.x,player.y,...KyivGeo.world([330,6610]))<2200
   const crowd=hub?.085:park?.013:avenue?.063:southern?.026:.051
-  level(voices.gain,inside?({home:.008,terminal:.065,mall:.049,expo:.024}[kind]??.038):outside?Math.min(crowd,walkers.length*.004):0,.29)
+  level(voices.gain,inside?({home:.008,library:.012,post:.031,terminal:.065,mall:.049,expo:.024}[kind]??.038):outside?Math.min(crowd,walkers.length*.004):0,.29)
   if(park&&!paused&&darkness()<.58&&time>birdsAt){
    level(grove.pan,Math.sin(time*1.6)*.82)
    const f=1700+560*Math.random()
@@ -107,7 +108,7 @@ function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
    if(['market','mall','tech','pharmacy'].includes(kind))tone(970,.105,0,.028,970,direct)
    next=time+4+Math.random()*5
   }
-  if(kind==='coffee'&&time>=beat){
+  if((kind==='coffee'||kind==='burger'&&venue.building)&&time>=beat){
    const f=[293.66,349.23,440,523.25,392,329.63,261.63,329.63][note%8]*(venue.id===2?1.12:1)
    tone(f,.83,0,.041,f,direct);if(note%2===0)tone(f/2,1.3,0,.029,f/2,direct)
    note++;beat=time+.51

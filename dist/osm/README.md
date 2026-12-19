@@ -165,3 +165,26 @@ python importer.py region.geojson output_json "-662,-525,848,712.5"
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.652,50.459,30.667,50.470
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.636,50.460,30.655,50.472
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.604,50.459,30.624,50.466
+
+## 0.5.7 · Західний коридор М1
+
+© OpenStreetMap contributors · ODbL 1.0. Фрагменти з API доповнюють попередні локальні витяги. Файли з назвою west не замінюють геометрію районів. Запустіть importer.py для спільного каталогу з усіма файлами bbox.osm. У western.json порядок записів збережений для сумісності ключів інтер’єрів. Ідентифікатори building, door та poi посилаються на контури, входи й заклади OSM. Якщо poi дорівнює building, дані взято з контуру. Позиція на вулиці обирається на доступній стороні в межах 10 м. Плани поверхів і години роботи умовні.
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.341,50.454,30.357,50.464
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.341,50.464,30.358,50.474
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.358,50.461,30.375,50.474
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.349,50.447,30.366,50.455
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.366,50.447,30.382,50.454
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.373,50.454,30.387,50.466
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.382,50.448,30.402,50.454
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.386,50.462,30.407,50.468
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.402,50.448,30.421,50.454
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.407,50.462,30.426,50.468
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.421,50.447,30.437,50.456
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.426,50.456,30.442,50.467
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.437,50.444,30.452,50.451
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.441,50.460,30.460,50.465
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.452,50.442,30.466,50.450
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.457,50.455,30.475,50.462
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.466,50.442,30.480,50.452
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.474,50.452,30.480,50.460
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.378,50.464,30.385,50.470

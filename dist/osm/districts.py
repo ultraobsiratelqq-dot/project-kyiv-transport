@@ -82,7 +82,7 @@ def station_districts(base,ways,nodes,relations,available):
   if not t.get('building') or len(ids)<4 or ids[0]!=ids[-1]:continue
   if not all(i in nodes for i in ids):continue
   x,y=nodes[ids[0]]
-  if not ((1600<x<10000 and -600<y<3300) or (-2600<x<70 and 1700<y<3550) or (-12200<x<-2750 and -520<y<2250)):continue
+  if not ((1600<x<10000 and -600<y<3300) or (-2600<x<70 and 1700<y<3550) or (-12600<x<-2220 and -1050<y<2700)):continue
   geom=make_valid(Polygon([nodes[i] for i in ids]))
   if geom.area:roofs.append(geom)
   if osm_id==150632557:landmarks[3]=geom
@@ -110,6 +110,15 @@ def station_districts(base,ways,nodes,relations,available):
    p=max(getattr(zone,'geoms',[zone]),key=lambda v:v.area)
   assert available.covers(p),(p.bounds,p.difference(available).bounds)
   circles[i]=p
+ if len(circles)==16:
+  west=LineString([nodes[i] for i in (3806396836,3806407690,3806424761,3806440513,10726245823,3806462121,3806504759)])
+  zone=unary_union([*circles[2:9],west.buffer(715).intersection(available.buffer(-3))])
+  tree=STRtree(roofs)
+  for _ in range(60):
+   add=[roofs[j].buffer(1.5) for j in tree.query(zone.boundary,predicate='intersects') if not zone.covers(roofs[j]) and available.covers(roofs[j].buffer(1.5))]
+   if not add:break
+   zone=unary_union([zone,*add])
+  circles[2:9]=[Polygon(zone.exterior)]
  result=unary_union([base,*circles])
  parts=sorted(result.geoms,key=lambda z:-z.area)
  assert len(parts)==len(circles)

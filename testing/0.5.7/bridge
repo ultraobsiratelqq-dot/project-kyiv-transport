@@ -1,0 +1,8 @@
+PASS six routes, 053 save
+west 2343 length 23030
+29 30 1014.6 1
+30 31 1418.4 1
+31 30 1418.4 1
+30 29 1014.6 0
+PASS Lisova reversal with unloading and boarding
+PASS continuous positions and audio fields both ways

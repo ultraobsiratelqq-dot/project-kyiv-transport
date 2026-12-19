@@ -1,0 +1,8 @@
+served 2 3 4 5 6 7 8 9 10 11
+Obolon to Ocean Plaza, floor 2, checkpoint and rerouting OK
+served 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17
+served 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0
+round trip 4672.25 seated true
+model distribution { '2': 3400, '3': 3300, '4': 3300 }
+checked doors including one-way pair 192
+venues 80 PASS

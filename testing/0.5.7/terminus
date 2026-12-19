@@ -1,0 +1,8 @@
+PASS 0.5.2 ride, rolling stock, signs, surface components
+PASS 5 routes, 35 landings, unload and return 82
+Westbound seconds 2343 run [
+  106, 111, 100, 132, 118,
+   94, 144,  75,  84,  95,
+  151, 126, 148,  97,  92,
+  143, 111
+]

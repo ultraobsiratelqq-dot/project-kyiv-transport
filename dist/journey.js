@@ -219,7 +219,7 @@ const Journey=(()=>{
    const leg=passage(),d=leg?.group===venue?leg.outlet:nearest(venue.doors,a.target.point)
    return [d.x,-80]
   }
-  if(venue===store()&&floorNo!==floorTarget()||venue!==store()&&floorNo>1)return [0,-bounds[1]+126]
+  if(venue===store()&&floorNo!==floorTarget()||venue!==store()&&floorNo>1)return [venue.building&&venue.kind==='home'?(floorNo===1?188:-188):0,-bounds[1]+137]
   if(floorNo===1&&venue.link&&(passage()||accessDoor())?.inlet.osm===venue.link)return [0,280]
   return [0,bounds[1]-65]
  }
@@ -274,10 +274,10 @@ const Journey=(()=>{
    a.arrived=false
    if(venue===store()){
     if(floorNo===floorTarget()){a.arrived=true;return 'Ви прибули до місця призначення'}
-    return '↑ Ліфт або сходи · '+floorTarget()+' поверх'
+    return (venue.building&&venue.kind==='home'?'↑ Сходи · ':'↑ Ліфт або сходи · ')+floorTarget()+' поверх'
    }
    if(venue.link&&(leg||accessDoor())?.inlet.osm===venue.link&&floorNo===1)return '↑ Увійдіть у підземний перехід'
-   return floorNo>1?'↑ Ліфт · 1 поверх':'↓ Вийдіть на вулицю'
+   return floorNo>1?(venue.building&&venue.kind==='home'?'↑ Сходи · 1 поверх':'↑ Ліфт · 1 поверх'):'↓ Вийдіть на вулицю'
   }
   if(zone==='link')return a.to>=18?'Ідіть праворуч до М1 · Хрещатик →':'← Ідіть ліворуч до М2 · Майдан Незалежності'
   if(ride){

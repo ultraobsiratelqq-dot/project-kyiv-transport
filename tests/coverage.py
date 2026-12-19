@@ -32,7 +32,7 @@ if len(sys.argv)>2:
  print('entrances',len(m['exits']),'moved',len([e for e in m['exits'] if e not in prev['exits']]))
  print('new at stations',*[round(Point(p).buffer(950).intersection(area.difference(legacy)).area/1e6,3) for p in atlas['centers']])
  assert all(any(e[0]==t[0] for e in m['exits']) for t in prev['exits'])
- assert [s[0] for s in prev['shops']]==[s[0] for s in m['shops']]
+ assert [s[0] for s in prev['shops']]==[s[0] for s in m['shops'][:len(prev['shops'])]]
 roofs={i:make_valid(Polygon(a[2][0],a[2][1:])) for (k,i),a in rows.items() if k=='house'}
 cuts=[(i,round(g.area),round(g.difference(area).area)) for i,g in roofs.items() if not area.covers(g) and g.difference(area).area>.01]
 print('cut roofs',len(cuts),cuts[:14])

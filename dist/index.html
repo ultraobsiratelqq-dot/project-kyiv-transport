@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101920"><title>KYIV TRANSPORT SIMULATOR 2D — 0.5.6 Pre-Alpha: M1 Full Line Testing</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="map.css"><link rel="stylesheet" href="release.css"></head>
+<html lang="uk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101920"><title>KYIV TRANSPORT SIMULATOR 2D — 0.5.7 Pre-Alpha: Western Urban Expansion &amp; Interiors</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="map.css"><link rel="stylesheet" href="release.css"></head>
 <body>
 <main id="game">
 <canvas id="world" aria-label="Ігровий світ метро"></canvas>
@@ -10,7 +10,7 @@
  <div class="cityHead"><span class="lineTag">М2</span><strong id="layerTitle">Київ · М1 + М2</strong><button id="cityClose" aria-label="Закрити карту">×</button></div>
  <div class="cityBody">
   <canvas id="citySheet" aria-label="Панорамування перетягуванням, масштабування колесом або двома пальцями"></canvas>
-  <div class="find"><div class="findRow"><input type="search" id="citySearch" aria-label="Пошук місць" placeholder="Вулиця, станція, парк…" autocomplete="off"><button id="fav" aria-label="Обрані місця" title="Обрані місця">★</button><button id="recent" title="Історія маршрутів" aria-label="Історія маршрутів">↶</button></div><div id="results" hidden></div></div>
+  <div class="find"><div class="findRow"><input type="search" id="citySearch" aria-label="Пошук місць" placeholder="Вулиця, метро, кафе, заклади…" autocomplete="off"><button id="localPlaces" title="Доступні заклади поруч" aria-label="Доступні заклади поруч">↳</button><button id="fav" aria-label="Обрані місця" title="Обрані місця">★</button><button id="recent" title="Історія маршрутів" aria-label="Історія маршрутів">↶</button></div><div id="results" hidden></div></div>
   <div class="cityTools"><button id="layers">Місто</button><button id="locate" title="Моє місце" aria-label="Моє місце">◎</button><button id="fit" title="Уся лінія">М2</button><button id="plus" aria-label="Збільшити">+</button><button id="minus" aria-label="Зменшити">−</button></div>
   <aside id="pick" hidden>
    <div><div><small id="pickKind"></small><strong id="pickTitle"></strong></div><button id="pinFav" title="Зберегти місце">☆</button><button id="pickClose" aria-label="Зняти вибір">×</button></div>
@@ -30,16 +30,16 @@
 <div class="message" id="toast" role="status"></div>
 <div class="interaction" id="interaction"><kbd>E</kbd><span>Підійди до дверей вагона</span></div>
 <div class="controls"><div class="desktop-hints"><div><kbd>W</kbd><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div></div><span>Ходити</span><div class="control-divider"></div><kbd>E</kbd><span>Дія</span><div class="control-divider"></div><kbd>SHIFT</kbd><span>Біг</span></div><button id="sprint" aria-pressed="false">Біг</button><div class="dpad" aria-label="Сенсорне керування"><button data-move="up" aria-label="Вгору">▲</button><button data-move="left" aria-label="Ліворуч">◀</button><button data-move="down" aria-label="Вниз">▼</button><button data-move="right" aria-label="Праворуч">▶</button></div><button id="action" class="action"><b>E</b><span id="actionLabel">Дія</span></button></div>
-<div class="game-foot"><span>М1 + М2 <b>0.5.6</b></span><span id="task">Вільна поїздка</span><button id="reset">Почати знову</button></div>
+<div class="game-foot"><span>М1 + М2 <b>0.5.7</b></span><span id="task">Вільна поїздка</span><button id="reset">Почати знову</button></div>
 <div id="welcome" hidden>
  <section class="launch">
   <div class="studio">YAROSLIVKA STUDIOS</div>
   <div class="routeBadge"><span>М2</span><span class="redBadge">М1</span> Через Дніпро</div>
   <h1>KYIV TRANSPORT<br>SIMULATOR <em>2D</em></h1>
-  <p>0.5.6 Pre-Alpha: M1 Full Line Testing</p>
+  <p>0.5.7 Pre-Alpha: Western Urban Expansion &amp; Interiors</p>
   <div class="trackArt" aria-hidden="true"></div>
   <div class="branch"><b>М1</b> Лісова ↔ Академмістечко · 18 станцій</div>
-  <ul><li>36 станцій метро</li><li>Інтерактивна карта Києва</li><li>Перехід на Хрещатик</li><li>43,03 км² міста</li></ul>
+  <ul><li>36 станцій метро</li><li>Інтерактивна карта Києва</li><li>Перехід на Хрещатик</li><li>53,82 км² міста · 80 інтер’єрів</li></ul>
   <button id="continueGame">Почати гру</button>
   <div class="launchRow"><button id="redTrip">Нова гра · М1</button><button id="newTrip">Нова гра · М2</button><button id="setOptions">Налаштування</button></div>
   <details><summary>Історія розробки</summary>
@@ -58,11 +58,13 @@
    <p>0.5.3 · Нивки, Святошин, Житомирська та Академмістечко. 19 поїздів на М1.</p>
    <p>0.5.4 · Арсенальна, Дніпро та Гідропарк. Міст Метро й перші відкриті платформи. 25 поїздів на М1.</p>
    <p>0.5.5 · Лівобережна, Дарниця, Чернігівська та Лісова. Русанівський метроміст і 32 поїзди на М1.</p>
+   <p>0.5.7 · Від Академмістечка до КПІ пішки. 35 нових інтер’єрів. Щоб знайти відчинені двері, введіть «заклади» на карті й перевірте години роботи.</p>
    <p>0.5.6 · Обкатка М1 та М2. Відновлення на ескалаторах, виправлення виходів і навігації, оптимізація набережної.</p>
   </details>
  </section>
 </div>
 <div class="modal" id="modal" hidden><div class="dialog"><div class="dialog-icon">М</div><h2>Kyiv Transport Simulator</h2><p>М2. Колія 1 — до Теремків, колія 2 — до Героїв Дніпра. М1. Колія 1 — до Академмістечка, колія 2 — до Лісової. На кінцевих вийдіть із вагона до обороту. Між окремими районами подорожуйте метро.</p><p>На Арсенальній пройдіть через проміжний зал до другого ескалатора. На Дніпрі двері відчиняються з боку бічної платформи. Для зміни колії скористайтеся сходами через вестибюль.</p><p>Для пересадки йдіть праворуч від центру платформи на Майдані Незалежності або Хрещатику. Біля знака переходу натисніть E, пройдіть коридор до іншого кінця і натисніть E ще раз. Новий квиток не потрібен. Натисни на схему метро вгорі, щоб вибрати станцію та побачити напрямок. Стоянка триває 26 секунд.</p>
+<p>Зелена позначка ↳ веде до дверей. Шукайте «заклади», «аптеки», «кафе», «супермаркети» або «ТРЦ». Години роботи і планування приміщень ігрові.</p>
 <p>Клавіша M або кнопка «Карта» відкриває Київ. Виберіть місце на карті або через пошук і натисніть «Прокласти маршрут». У метро перемикайтеся між містом та схемою. Пунктир позначає межу доступної території.</p><label><input id="miniToggle" type="checkbox" checked> Мінікарта</label><p>Щоб знайти заклад, відкрийте схему метро → «Будівлі та години роботи». Оберіть назву й рухайтеся за стрілками.</p><p>Від Героїв Дніпра до Теремків · Оберіть станцію на схемі або вийдіть із метро. Блакитні точки показують шлях до цілі. Для прогулянки від станції відкрийте «Орієнтири півдня» на схемі М2. Щоб оглянути стадіон, виберіть масштаб 16%. На Майдані спустіться в перехід через Globus. На площі Українських Героїв шукайте сходи праворуч у вестибюлі М2.</p><label><input id="devGeo" type="checkbox"> Діагностика карти · F3</label><p><a style="color:#75d7ff" href="osm/data.zip" download>Дані Києва · ODbL 1.0</a></p><fieldset id="urbanOptions"><legend>Місто</legend></fieldset><div class="help-row"><kbd>W A S D / ↑ ↓ ← →</kbd><span>Ходити</span></div><div class="help-row"><kbd>E</kbd><span>Дія біля дверей або сидіння</span></div><div class="help-row"><kbd>SHIFT</kbd><span>Біг</span></div>
 <p class="small">На телефоні використовуй стрілки, кнопку дії та перемикач бігу. Вихід у місто — у центрі платформи. Для входу придбай квиток за 8 ₴. Натисни на афішу в метро або в місті, щоб роздивитися її.</p><label><input id="audioAds" type="checkbox" checked> Звукова реклама в метро</label><fieldset id="volumes"><legend>Звук</legend><label>Загальна гучність<output></output><input type="range" min="0" max="100" id="vol0"></label><label>Оточення<output></output><input type="range" min="0" max="100" id="vol1"></label><label>Голос диктора<output></output><input type="range" min="0" max="100" id="vol2"></label><label>Поїзди<output></output><input type="range" min="0" max="100" id="vol3"></label><label>Станції<output></output><input type="range" min="0" max="100" id="vol4"></label><label>Місто<output></output><input type="range" min="0" max="100" id="vol5"></label></fieldset>
 <button class="primary" id="southStart">Виставковий центр · Південь</button><button class="primary" id="heartStart">Майдан Незалежності · Центр</button><button class="primary" id="podilStart">Почати на Подолі · М2</button><button id="streetStart" class="primary">Героїв Дніпра · Оболонь</button><button id="closeHelp" class="primary">Продовжити гру</button></div></div>

@@ -113,7 +113,7 @@ const Podil=(()=>{
  }
  // Align the boundary with Math.floor(y / 250), including exact negative multiples.
  const strip=y=>y>=1000?-Math.floor(y/1000):clamp(Math.ceil(-y/1000)-1,0,Math.max(6,Math.ceil(-T/1000)-1))
- const shops=(meta.shops||[]).map(([osm,id,kind,name,a,b,x,y],key)=>{
+ const shops=(meta.shops||[]).map(([osm,id,kind,name,a,b,x,y,building,levels],key)=>{
   const at=world([x,y]),pin=world([a,b])
   const color=kind==='mall'?(name.endsWith('Berry')?'#963769':'#985d16'):({market:'#265783',home:'#48665b',coffee:'#774432',pharmacy:'#14705d'})[kind]
   const v={osm,id,name,kind,at,pin,x:at[0],y:at[1],door:at[1]-42,color,key:key<7?key:key>=13&&key<17?key-5:key>=26&&key<30?key-14:places.length,open:['pharmacy','home'].includes(kind)?0:kind==='mall'?10:7,close:['pharmacy','home'].includes(kind)?24:22,floors:['mall','home'].includes(kind)?3:1}
@@ -131,6 +131,11 @@ const Podil=(()=>{
    if(kind==='mall')v.color=name.startsWith('Globus')?'#126478':'#794937'
    if(name.startsWith('Globus'))v.link=osm
    if(key<17)byRow.delete(places[v.key].row)
+  }
+  if(building){
+   const variant=osm%3
+   const paints={mall:['#9c3842','#276171','#273955'],market:['#276540','#255b97','#a44720'],coffee:['#7c422f','#296454','#4b3648'],shop:['#266381','#907034','#534575']}
+   Object.assign(v,{building,variant,floors:levels,color:paints[kind]?.[variant]||({burger:'#962c27',books:'#694260',library:'#525074',post:'#ad3030',tech:'#315579'})[kind]||v.color})
   }
   places[v.key]=v
   return v
@@ -219,7 +224,8 @@ const Podil=(()=>{
    const [label,fn]=travel('Увійти · '+names[e.station],'hall',0,345,.32,e.station)
    return [label,()=>{lastExit=e;fn()}]
   }
-  for(const shop of shops)if(dist(player.x,player.y,...shop.at)<64){
+  const shop=shops.reduce((near,v)=>dist(player.x,player.y,...v.at)<(near?dist(player.x,player.y,...near.at):64)?v:near,null)
+  if(shop){
    if(shop.link&&!isOpen(shop))return Arcade.down(shop.link)
    if(!isOpen(shop))return ['Зачинено · '+hours(shop),()=>showToast(statusOf(shop))]
    return doorTravel('Увійти · '+shop.name,'inside',0,venueSize(shop)[1]-74,shop.id,shop)

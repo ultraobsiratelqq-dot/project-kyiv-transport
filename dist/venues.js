@@ -44,6 +44,7 @@ for(const [key,label,values] of [
   }
  }
 }
+const venueTypes={market:'Супермаркет',mall:'Торговий центр',coffee:'Кафе',burger:'Ресторан',tech:'Магазин техніки',books:'Книгарня',shop:'Магазин',home:'Під’їзд',pharmacy:'Аптека',library:'Бібліотека',post:'Пошта',expo:'Павільйон',terminal:'Автовокзал'}
 function listPlaces(){
  const sights=$('sights');sights.replaceChildren()
  for(const v of Southern.sights){
@@ -55,7 +56,7 @@ function listPlaces(){
  const list=$('places');list.replaceChildren()
  for(const v of places){
   const btn=document.createElement('button')
-  btn.innerHTML='<span>'+v.name+'<small>'+names[v.id]+' · '+statusOf(v)+'</small></span><b>→</b>'
+  btn.innerHTML='<span>'+v.name+'<small>'+venueTypes[v.kind]+' · '+names[v.id]+' · '+statusOf(v)+'</small></span><b>→</b>'
   btn.onclick=()=>{Journey.build(CityMap.catalog.find(t=>v.way?t.name===v.name:t.key===v.key),zone==='street'?'walk':'metro');hudAt=-1;mapPanel.close();showToast(v.name+' · '+statusOf(v))}
   list.append(btn)
  }
@@ -98,6 +99,15 @@ $('liftPanel').onclick=e=>{
  if(b.dataset.floor)changeFloor(+b.dataset.floor,0,'Ліфт')[1]()
 }
 function venueSize(v){
+ if(v.building){
+  const n=v.variant
+  if(v.kind==='mall')return [820+n*28,586+n*12]
+  if(v.kind==='home')return [350+n*18,325]
+  if(v.kind==='market')return [n===0?468:610+n*24,410+n*34]
+  if(v.kind==='coffee')return [395+n*36,315+n*22]
+  if(v.kind==='burger')return [530+n*30,390]
+  return [438+n*24,355+n*18]
+ }
  return ({mall:[820,586],home:[350,304],coffee:[395,315],market:[620,433],burger:[525,390]})[v.kind]||[450,355]
 }
 function interiorLayout(add){
@@ -109,13 +119,25 @@ function interiorLayout(add){
   for(const d of [-1,1])add('chair',x,y+53*d,34,32,{face:-d})
  }
  if(venue.floors>1){
-  add('lift',0,-h+55,130,94)
-  for(const sign of [-1,1])if(floorNo+sign>=1&&floorNo+sign<=3)add('flight',sign*188,-h+66,136,116,{to:floorNo+sign})
+  if(!venue.building||k!=='home')add('lift',0,-h+55,130,94)
+  for(const sign of [-1,1])if(floorNo+sign>=1&&floorNo+sign<=venue.floors)add('flight',sign*188,-h+66,136,116,{to:floorNo+sign})
  }
  if(k==='home'){
+  if(venue.building&&floorNo===1)for(const d of [-1,1])add('glass',d*106,h-65,12,126)
   add('mail',-w+40,128,66,134)
   for(const side of [-1,1])add('flat',side*(w-33),-40,60,109)
   add('bench',171,164,112,36);add('plant',-151,208,42,42)
+ }else if(k==='post'||k==='library'){
+  add('desk',0,-h+115,368,68)
+  for(const d of [-1,1]){
+   if(k==='library'){
+    table(d*168,63)
+    add('rack',d*(w-72),0,76,398,{style:'books'})
+   }else{
+    add('mail',d*(w-60),0,75,295)
+    add('bench',d*204,122,158,43)
+   }
+  }
  }else if(k==='terminal'||k==='expo'){
   for(const d of [-1,1]){
    add('desk',d*156,-h+75,210,58)
@@ -124,7 +146,7 @@ function interiorLayout(add){
   }
  }else if(k==='mall'){
   for(const side of [-1,1]){
-   if([7,11,17].includes(venue.id)&&floorNo+side>=1&&floorNo+side<=3)add('flight',side*340,-h+62,98,104,{stairs:true,to:floorNo+side})
+   if((venue.building||[7,11,17].includes(venue.id))&&floorNo+side>=1&&floorNo+side<=venue.floors)add('flight',side*340,-h+62,98,104,{stairs:true,to:floorNo+side})
    const x=side*563
    add('glass',x,-387,473,16)
    add('glass',x,349,473,16)
@@ -144,16 +166,17 @@ function interiorLayout(add){
  }else if(k==='coffee'||k==='burger'){
   add('desk',0,-h+99,k==='coffee'?368:526,77)
   for(const side of [-1,1]){
-   table(side*(w-134),40)
+   table(side*(w-134),40+side*(venue.variant||0)*22)
    if(k==='burger'){add('terminal',side*143,-93,54,57);table(side*171,176)}
    else {add('plant',side*(w-54),h-56,48,48);add('bench',side*176,208,112,36)}
   }
-  if(k==='coffee')table(0,40)
+  if(k==='coffee')table(venue.building?143:0,40)
  }else{
   const market=k==='market'
-  for(let x=-w+115;x<w-72;x+=160)add('cold',x,-h+57,143,76,{style:k})
+  if(venue.building&&['books','tech'].includes(k))add('bench',0,-h+85,185,40)
+  else for(let x=-w+115;x<w-72;x+=160)add('cold',x,-h+57,143,76,{style:k})
   for(const side of [-1,1]){
-   for(let j=0;j<(market?3:2);j++)add('rack',side*(147+j*165),-43,78,market?345:216,{style:k})
+   for(let j=0;j<(market&&w>525?3:2);j++)add('rack',side*(147+j*165),-43+side*(venue.variant||0)*22,78,market?345:216,{style:k})
    add('desk',side*234,h-128,192,60)
   }
  }
@@ -215,7 +238,7 @@ function interiorFixture(o){
    person(u,b-17,v.color,0,0,false,1)
    rr(u-26,-19,52,30,4,ink);rect(u-20,-14,40,16,'#7bc6c2');rect(u-8,13,16,7,ink)
   }
-  plaque(0,b-54,Math.min(w,190),k==='expo'?'ІНФОРМАЦІЯ':k==='coffee'?'БАР':k==='burger'||k==='mall'&&floorNo===3?'ЗАМОВЛЕННЯ':'КАСА',v.color)
+  plaque(0,b-54,Math.min(w,190),k==='library'?'ВИДАЧА КНИГ':k==='post'?'ПОСИЛКИ':k==='expo'?'ІНФОРМАЦІЯ':k==='coffee'?'БАР':k==='burger'||k==='mall'&&floorNo===3?'ЗАМОВЛЕННЯ':'КАСА',v.color)
   break
  case 'terminal':rr(a,b,w,h,6,'#fff3da',ink,3);rect(-20,-23,40,38,v.color);center('M',0,-5,24,gold);break
  case 'lift':case 'flat':case 'flight':{
@@ -301,7 +324,7 @@ function drawInterior(){
   }
   if(v.link&&floorNo===1)plaque(0,285,270,'↓ Підземний перехід',v.color)
   center(v.osm?v.name.toUpperCase():v.id===17?'R E S P U B L I K A    P A R K':'O C E A N    P L A Z A',0,388,20,'#285474')
-  plaque(0,-242,316,[7,11,17].includes(v.id)?'↑ Ліфт · Ескалатори · Сходи':'↑  Ліфт   ·   Ескалатори',v.color)
+  plaque(0,-242,316,v.building||[7,11,17].includes(v.id)?'↑ Ліфт · Ескалатори · Сходи':'↑  Ліфт   ·   Ескалатори',v.color)
   plaque(0,235,287,floorNo===1?'↓  Вихід  ·  '+names[v.id]:'Вихід на 1 поверсі',v.color)
  }else if(k==='coffee'||k==='burger'){
   rect(-w,-h,w*2,36,v.color)
@@ -309,6 +332,10 @@ function drawInterior(){
   gallery.display('venue/'+v.id+'/'+v.name+'/'+floorNo,2,-w+81,-h+92,119,true)
   gallery.display('venue/'+v.id+'/'+v.name+'/'+floorNo,1,w-81,-h+92,119)
  }else if(k==='home')plaque(0,-56,185,'Поверх '+floorNo,v.color)
+ if(v.building&&k!=='mall'&&k!=='home'){
+  const title=k==='coffee'?'Еспресо   ·   Лате   ·   Чай':k==='burger'?'Меню    /    Замовлення    /    Видача':v.name
+  plaque(0,-h+19,Math.min(w*1.6,Math.max(238,12*title.length)),title,v.color)
+ }
  if(settings44.light)for(let d of [-1,1])for(let f of [-1,1])glow(d*w*.55,f*h*.55,Math.min(280,h*.7),wood?'255,202,115':'255,255,225')
  for(const o of objects)if(Math.abs(o.x-cam.x)<width/camera.zoom/2+o.w/2+90)interiorFixture(o)
  if(floorNo===1){
@@ -328,7 +355,7 @@ function indoorPeople(){
   if(mall){
    person(side*223,travel*241,colors[n],0,state.clock*10,false,Math.sign(Math.cos(state.clock*.44+n)))
    person(side*564,travel*122,colors[n+1],0,state.clock*9,false,1)
-  }else if(cafe)person(side*78,travel*91,colors[n],0,state.clock*9,false,1)
+  }else if(cafe)person(side*(venue.building?55:78),travel*91,colors[n],0,state.clock*9,false,1)
   else person(side*60,travel*190,colors[n],0,state.clock*9,false,1)
  }
 }

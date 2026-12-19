@@ -28,7 +28,7 @@ for(let i=21;i<=28;i++){
  const region=KyivGeo.component(Journey.stops[i])
  assert(region)
  for(const e of all)assert.equal(KyivGeo.component(Journey.at(e)),region)
- for(let j=18;j<i;j++)assert.notEqual(KyivGeo.component(Journey.stops[j]),region)
+ for(let j=18;j<i;j++)assert.equal(KyivGeo.component(Journey.stops[j])===region,j>=22&&i>=22)
 }
 console.log('PASS 0.5.1 ride, rolling stock, signs, surface components')
 `)

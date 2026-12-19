@@ -75,7 +75,7 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
   if kind not in codes:continue
   name=a[3]
   if kind in ('path','road'):
-   if a[6]<0 and kind=='path':continue
+   if a[6]<0 and kind=='path' and a[2][0][0]>-2600:continue
    g=LineString(a[2]);attr=a[4] if kind=='road' else 0
    if name:
     v=ways[int(key)][1]
@@ -88,6 +88,8 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
  h,w=arr.shape
  road=Image.new('L',(w,h));rd=ImageDraw.Draw(road)
  closed=Image.new('L',(w,h));cd=ImageDraw.Draw(closed)
+ rails=Image.new('L',(w,h));tracks=ImageDraw.Draw(rails)
+ crossings=Image.new('L',(w,h));passes=ImageDraw.Draw(crossings)
  walk=Image.new('L',(w,h));wd=ImageDraw.Draw(walk)
  # Keep restricted parcels separate from linear barriers. A mapped public crossing
  # may traverse a motorway at a different level, but never opens a private yard.
@@ -97,6 +99,8 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
   typ=v.get('highway','')
   forbidden=v.get('foot',v.get('access')) in ('private','no','permit')
   wall=v.get('barrier') in ['wall','fence','retaining_wall','city_wall']
+  if v.get('railway') in ('rail','tram','subway') and nodes[ids[0]][0]<-2700 and v.get('layer','0')=='0' and v.get('tunnel')!='yes':
+   tracks.line([grid(nodes[n]) for n in ids],1,2)
   if not (typ or forbidden or wall):continue
   if v.get('indoor')=='yes' or v.get('access')=='customers':continue
   pts=[grid(nodes[n]) for n in ids]
@@ -108,8 +112,11 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
    lanes=rows['road',str(i)][4]
    rd.line(pts,25 if lanes>2 else 13,max(2,round(lanes*1.65)))
   if not forbidden and typ in ('path','footway','pedestrian','steps','living_street') and v.get('access')!='private':
+   if 'tunnel' in v or 'bridge' in v or v.get('layer','0')!='0':passes.line(pts,1,3)
    wd.line(pts,2 if v.get('footway')=='crossing' else 1,3)
  for i,v in nt.items():
+  if v.get('railway') in ('crossing','level_crossing'):
+   x,y=grid(nodes[i]);passes.rectangle((x-2,y-2,x+2,y+2),1)
   if v.get('barrier') in ('gate','entrance','lift_gate') and v.get('access') not in ('no','private'):
    x,y=grid(nodes[i]);cd.rectangle((x-1,y-1,x+1,y+1),0)
  cost=arr.copy();asphalt=np.asarray(road);trails=np.asarray(walk)
@@ -118,6 +125,7 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
  cost[trails>0]=trails[trails>0]
  cost[np.asarray(closed)>0]=0
  cost[np.asarray(restricted)>0]=0
+ cost[(np.asarray(rails)>0)&(np.asarray(crossings)==0)]=0
  cost[arr==0]=0
  left,top,right,bottom=meta['bounds']
  # Raster rounding at the east/south edge must not create holes in world collision.
@@ -139,6 +147,15 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
   access=snap(*e[1:3])
   assert access and math.dist(access,e[1:3])<60,e
   e[3:]=access
+ # Keep legacy keys in place. Resolve a mapped doorway to its reachable outdoor landing.
+ if 3806504759 in nodes:
+  for place in json.loads(Path(__file__).with_name('western.json').read_text()):
+   building=place['building'];door=place['door'];station=place['station']
+   assert ('house',str(building)+'/0') in rows and door in ways[building][0] and nt[door].get('entrance'),place
+   point=nodes[door];landing=snap(*point)
+   assert landing and math.dist(landing,point)<10,place
+   meta['shops'].append([door,station,place['kind'],place['name'],*point,*landing,building,place['floors']])
+ meta['infrastructure']=[[a[0],a[2]] for a in rows.values() if a[0] in ('rail','stop') and (a[2][0][0] if a[0]=='rail' else a[2][0])<-2600]
  search=[]
  for title,(_,kind,x,y) in candidates.items():
   at=snap(x,y)

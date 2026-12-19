@@ -7,7 +7,7 @@ const CityMap=(()=>{
  const terms=['героев днепра','минская','оболонь','почайна петровка','тараса шевченко','контрактовая площадь','почтовая площадь','майдан независимости площадь независимости','площадь украинских героев льва толстого','олимпийская','дворец украина','лыбедская','демеевская','голосеевская','васильковская','выставочный центр вднх','ипподром','теремки']
  const aliases={'Павла Полуботка':'Попудренка Попудренко','Гостинний':'гостиный двор гостиний двір','філармонія':'филармония','Києво-Могилянська':'киево могилянская академия могилянка','Головпоштамт':'главпочтамт','Монумент':'монумент независимости','Київський фунікулер':'киевский фуникулер','Річковий':'речной вокзал','річковий вокзал':'речной вокзал','Готель':'гостиница отель','адміністрація':'кмда кгга мэрия','Межигірська':'межигорская','Костянтинівська':'константиновская','Велика Васильківська':'большая васильковская красноармейская','Пасаж':'пассаж','Голосіївський парк':'голосеевский парк','Хрещатик':'крещатик','Голосіїв':'голосеев','Васильківська':'васильковская','Глушкова':'глушкова','Лукʼяненка':'лукьяненко маршала малиновского','Бандери':'бандеры','Героїв Дніпра':'героев днепра','Контрактова':'контрактовая','Бессараб':'бессарабский рынок бессарабская площадь','Європейська':'европейская площадь','Володимирський узвіз':'владимирский спуск','Олімпійський':'олимпийский','Україна':'украина','Заболотного':'заболотного','Оболонський':'оболонский','Антоновича':'антоновича горького','Кільцева':'кольцевая дорога','Сагайдачного':'сагайдачного','Respublika':'республика парк республіка','Ocean Plaza':'океан плаза оушен плаза','Globus':'глобус','Dream':'дрим дрім','Іподром':'ипподром','ВДНГ':'вднх','експоцентр':'выставочный центр','Сільпо':'сильпо','Гастроном':'гастроном'}
  const normalize=s=>s.toLowerCase().replace(/ё/g,'е').replace(/і/g,'и').replace(/ї/g,'и').replace(/є/g,'е').replace(/ы/g,'и').replace(/[ʼ’'ьъ«»".-]/g,'').trim()
- const venues=places.map(v=>marker(v.name,'Заклад',KyivGeo.metres(v.x,v.door+42),{key:v.key,station:v.id,floors:v.floors}))
+ const venues=places.map(v=>marker(v.name,'Заклад',KyivGeo.metres(v.x,v.door+42),{key:v.key,station:v.id,floors:v.floors,category:venueTypes[v.kind],aliases:names[v.id]}))
  const stationsList=names.map((name,i)=>marker(name,i>=18?'М1':'М2',surfaceOpen(i)?KyivGeo.metres(...entrances[i]):centers[i],{station:i,aliases:terms[i]||['крещатик','театральная','университет','вокзальная','политехнический институт кпи кпі','шулявская','берестейская','нивки','святошин святошино','житомирская','академгородок академместечко','арсенальная','днепр','гидропарк','левобережная','дарница','черниговская','лесная'][i-18]}))
  const pins=[...stationsList,...venues,...KyivAtlas.sights.map(([name,x,y])=>marker(name,'Орієнтир',[x,y])),...Southern.sights.map(v=>marker(v.name,'Орієнтир',Journey.at(v),{station:v.id})),
   ...Arcade.groups.flatMap(g=>g.doors.map(d=>marker(g.name+' · '+d.label,'Перехід',Journey.at(d),{door:d.osm,station:g.id}))),
@@ -20,7 +20,7 @@ const CityMap=(()=>{
   known.add(k);catalog.push(marker(name,({road:'Вулиця',park:'Парк',house:'Будівля',plaza:'Площа'})[type],[x,y],{aliases:alias}))
  }
  for(const v of catalog){
-  v.tokens=normalize([v.name,v.aliases||'',...Object.entries(aliases).filter(([a])=>v.name.includes(a)).map(t=>t[1])].join(' '))
+  v.tokens=normalize([v.name,v.category||'',v.aliases||'',...Object.entries(aliases).filter(([a])=>v.name.includes(a)).map(t=>t[1])].join(' '))
  }
  // An edge street may have no connected public sidewalk in this extract.
  // Keep it searchable at its actual position without inventing a walkable destination.
@@ -31,7 +31,7 @@ const CityMap=(()=>{
   known.add(normalize(name))
  }
  const load=k=>{try{return JSON.parse(localStorage.getItem('m2.'+k)||'[]').filter(v=>v&&Array.isArray(v.point)&&v.point.every(Number.isFinite)&&typeof v.name==='string').slice(0,40)}catch{return []}}
- const restorePlaces=k=>load(k).map(t=>t.station>=18?(pins.find(p=>t.exit?p.exit===t.exit:p.kind===t.kind&&p.name===t.name)||t):t)
+ const restorePlaces=k=>load(k).map(t=>t.station>=18?(pins.find(p=>t.exit?p.exit===t.exit:t.key!=null?p.key===t.key:p.kind===t.kind&&p.name===t.name)||t):t)
  let fav=restorePlaces('fav'),recent=restorePlaces('recent')
  function remember(k,a){try{localStorage.setItem('m2.'+k,JSON.stringify(a))}catch{}}
  const same=(a,b)=>a.name===b.name&&a.point[0]===b.point[0]&&a.point[1]===b.point[1]
@@ -152,6 +152,13 @@ const CityMap=(()=>{
     if(k==='house'&&s>.8){g.lineWidth=.55/s;g.strokeStyle='#9fafb8';g.stroke(path)}
    }
   }
+  if(l<-2600&&s>.22)for(const [kind,path] of osmIndex.infrastructure||[]){
+   if(kind==='rail'){
+    if(path.some(([x,y])=>x>=l-120&&x<=r+120&&y>=u-120&&y<=b+120))line(g,path,'#776c71',1.8)
+   }else if(s>.5&&path[0]>l&&path[0]<r&&path[1]>u&&path[1]<b){
+    g.fillStyle='#387887';g.fillRect(path[0]-2.5/s,path[1]-2.5/s,5/s,5/s)
+   }
+  }
   if(edge)g.restore() // Only the surface layer is limited by the OSM polygon.
   if(r>4530&&l<5400){
    for(const ring of osmIndex.east.water){
@@ -182,14 +189,14 @@ const CityMap=(()=>{
   }
   for(const t of pins){
    const m=(t.kind==='М2'||t.kind==='М1')
-   if(!m&&s<.26||small&&!m&&!t.exit&&!t.door||t.exit&&s<.55&&!small)continue
+   if(!m&&s<.26||small&&!m&&!t.exit&&!t.door&&!t.category||t.exit&&s<.55&&!small)continue
    const [X,Y]=xy(m?centers[t.station]:t.point)
    if(X<-15||X>w+15||Y<-12||Y>h+12)continue
-   const color=t.station>=18?'#c72b38':m||t.exit?'#075eb8':t.door?'#7154aa':t.kind==='Орієнтир'?'#95632e':'#167267'
+   const color=t.category?'#12685c':t.station>=18?'#c72b38':m||t.exit?'#075eb8':t.door?'#7154aa':t.kind==='Орієнтир'?'#95632e':'#167267'
    dot(g,X,Y,m?small?5:8:small?3.5:6,color)
    if(!small){
     visiblePins.push({t,X,Y})
-    if(m||t.door||t.exit)text(g,m?'М':t.exit?'↗':'↓',X,Y,9,'white',color)
+    if(m||t.door||t.exit||t.category)text(g,t.category?'↳':m?'М':t.exit?'↗':'↓',X,Y,9,'white',color)
     if(m&&overview){
      const n=t.station,side=n%2?-1:1,fs=w<520?11:13
      const width=t.name.length*fs*.31,anchor=clamp(X+side*(width+12),width+4,w-width-4)
@@ -267,6 +274,10 @@ const CityMap=(()=>{
   dirty=true
  }
  function matches(q){
+  const term=normalize(q)
+  if(['станції метро','метро','станции метро'].map(normalize).includes(term))return stationsList
+  const groups={'доступні інтер’єри':null,'інтер’єри':null,'заклади':null,'аптеки':['pharmacy'],'кафе':['coffee'],'ресторани':['burger'],'рестораны':['burger'],'супермаркети':['market'],'супермаркеты':['market'],'торгові центри':['mall'],'торговые центры':['mall'],'тц':['mall'],'трц':['mall'],'магазини':['shop','tech','books'],'під’їзди':['home']}
+  for(const [label,kinds] of Object.entries(groups))if(normalize(label)===term)return venues.filter(t=>!kinds||kinds.includes(places[t.key].kind))
   const words=normalize(q).split(/\s+/).filter(w=>!['ул','вул','улица','вулиця','ст','метро','м1','м2','трц','тц','просп','проспект'].includes(w))
   const key=words.join(' ')
   const road=/^(ул|вул|улица|вулиця)\s/.test(normalize(q))
@@ -278,10 +289,15 @@ const CityMap=(()=>{
   const box=$('results'),q=normalize(search.value||'')
   box.replaceChildren()
   const data=q?matches(q):tab==='fav'?fav:tab==='recent'?recent:[]
-  for(const item of data.slice(0,40)){
+  if(q==='заклади'){
+   const [x,y]=Journey.location()
+   const distance=t=>Math.hypot(t.point[0]-x,t.point[1]-y)
+   data.sort((a,b)=>distance(a)-distance(b))
+  }
+  for(const item of data.slice(0,Math.max(40,venues.length))){
    const btn=document.createElement('button')
    btn.type='button';btn.textContent=item.name
-   const info=document.createElement('small');info.textContent=item.kind
+   const info=document.createElement('small');info.textContent=item.category?[item.category,names[item.station],statusOf(places[item.key])].join(' · '):item.kind
    btn.append(info);btn.onclick=()=>choose(item);box.append(btn)
   }
   if(!data.length&&(q||tab!=='all'))box.textContent=q?'Нічого не знайдено':'Тут поки немає місць'
@@ -297,8 +313,9 @@ const CityMap=(()=>{
   picked=t;level=false;tab='all';search.value='';search.blur?.();list()
   const [x,y]=t.kind==='М1'?centers[t.station]:t.point
   Object.assign(view,{x,y,s:t.kind==='Вулиця'?.68:Math.max(view.s,1.15)})
-  $('pick').hidden=false;$('pickTitle').textContent=t.name;$('pickKind').textContent=t.kind+(t.viewOnly?' · лише перегляд':isolated?' · лише через метро':'')
+  $('pick').hidden=false;$('pickTitle').textContent=t.name;$('pickKind').textContent=(t.category?t.category+' · '+statusOf(places[t.key]):t.kind)+(t.viewOnly?' · лише перегляд':isolated?' · лише через метро':'')
   $('pinFav').textContent=fav.some(v=>same(v,t))?'★':'☆'
+  for(const option of $('toFloor').options||[])option.hidden=+option.value>t.floors
   $('toFloor').hidden=!(t.floors>1);$('toFloor').value=String(t.floor||1)
   dirty=true
  }
@@ -349,6 +366,10 @@ const CityMap=(()=>{
   choose(marker('Точка на карті','Пішохідна точка',[x,y]))
  })
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-240,240)*.003),...local(e))},{passive:false})
+ $('localPlaces').onclick=()=>{
+  tab='all';search.value=normalize(search.value||'')==='заклади'?'':'Заклади'
+  list()
+ }
  search.oninput=()=>{tab='all';list()}
  search.onkeydown=e=>{if(e.key==='Enter')$('results').firstElementChild?.click()}
  for(const k of ['fav','recent'])$(k).onclick=()=>{tab=tab===k?'all':k;search.value='';list()}

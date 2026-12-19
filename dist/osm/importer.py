@@ -158,7 +158,7 @@ for i,(ids,t) in ways.items():
  if bands and i in (315589075,315589104):k='canopy'
  if bands and i==436160459:k='park'
  if bands and i==102154922:k='campus'
- if bands and t.get('leisure')=='playground':k='play'
+ if bands and (t.get('leisure')=='playground' or (t.get('leisure')=='pitch' and g.centroid.x<-2700)):k='play'
  if bands and i==1228847812:
   # Kyiv branch of the Dnipro, relation 66398. Close on the east edge of the extract only.
   poly('water',i,river.intersection(parts[0].buffer(8)),{'name:uk':'Дніпро'})
@@ -175,9 +175,11 @@ for i,(ids,t) in ways.items():
  if k and ids[0]==ids[-1] and len(ids)>3:
   if i not in used:poly(k,i,make_valid(Polygon(g.coords)),t)
   continue
- h=t.get('highway','');rail=t.get('railway')=='tram'
+ west=bands and -12600<g.centroid.x<-2650 and -1050<g.centroid.y<2700
+ h=t.get('highway','');rail=t.get('railway')=='tram' or (west and t.get('railway') in ('rail','light_rail'))
+ under=west and h in ('steps','footway','pedestrian','path')
  if not rail and h not in 'trunk trunk_link primary primary_link secondary secondary_link tertiary tertiary_link residential unclassified living_street service pedestrian footway path steps cycleway track'.split():continue
- if t.get('indoor')=='yes' or t.get('location')=='underground':continue
+ if t.get('indoor')=='yes' or (not under and t.get('location')=='underground'):continue
  road=h not in ['','footway','pedestrian','path','steps','cycleway']
  oneway=t.get('oneway','yes' if t.get('junction')=='roundabout' else 'no')
  d=-1 if oneway=='-1' else 1 if oneway in ['yes','1','true'] else 0
@@ -195,7 +197,7 @@ for i,(ids,t) in ways.items():
   if rail:tram.append([a,b,i,d,level])
   elif road:
    if t.get('access') not in ['private','no'] and t.get('motor_vehicle') not in ['no','private'] and h not in ['track'] and (level>=0 or (h in ('primary','secondary','trunk') and t.get('tunnel')=='yes')):segments.append([a,b,i,d,level,lanes,h=='service'])
-  elif level>=0 and t.get('access') not in ['no','private']:walk.append([a,b,i,0,level,crossing])
+  elif (level>=0 or under) and t.get('access') not in ['no','private']:walk.append([a,b,i,0,level,crossing])
 for i,t in nt.items():
  p=Point(nodes[i])
  if not area.covers(p):continue
