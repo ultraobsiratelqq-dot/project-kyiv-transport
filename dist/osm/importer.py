@@ -66,7 +66,7 @@ if src.is_dir():
  districts=[]
  if 1302493986 in nodes:
   from districts import station_districts
-  area,districts=station_districts(area,ways,nodes,rels,unary_union(extracts))
+  area,districts=station_districts(area,ways,nodes,rels,unary_union(extracts),xy)
  parts=sorted(getattr(area,'geoms',[area]),key=lambda p:-p.area)
  B,bands=network_extents(area)
  print('coverage',legacy.area,area.area,B,len(parts),flush=True)
@@ -177,20 +177,23 @@ for i,(ids,t) in ways.items():
   continue
  west=bands and -12600<g.centroid.x<-2650 and -1050<g.centroid.y<2700
  h=t.get('highway','');rail=t.get('railway')=='tram' or (west and t.get('railway') in ('rail','light_rail'))
- under=west and h in ('steps','footway','pedestrian','path')
+ central=bands and -3150<g.centroid.x<2680 and 1250<g.centroid.y<3600
+ if central and t.get("railway")=="rail":rail=True
+ under=(west or central) and h in ('steps','footway','pedestrian','path')
  if not rail and h not in 'trunk trunk_link primary primary_link secondary secondary_link tertiary tertiary_link residential unclassified living_street service pedestrian footway path steps cycleway track'.split():continue
  if t.get('indoor')=='yes' or (not under and t.get('location')=='underground'):continue
  road=h not in ['','footway','pedestrian','path','steps','cycleway']
  oneway=t.get('oneway','yes' if t.get('junction')=='roundabout' else 'no')
  d=-1 if oneway=='-1' else 1 if oneway in ['yes','1','true'] else 0
- level=int(t.get('layer',1 if 'bridge' in t else -1 if 'tunnel' in t else 0))
+ level=float(str(t.get('layer',1 if 'bridge' in t else -1 if 'tunnel' in t else 0)).replace(',','.'))
+ if level.is_integer():level=int(level)
  try:lanes=max(1,int(t.get('lanes',1 if d or h=='service' else 2)))
  except:lanes=2
  kind='rail' if rail else 'road' if road else 'path'
  crossing=t.get('footway')=='crossing'
  # A service driveway's destination note is not a street name.
  street='' if h=='service' and (name(t).startswith('до ') or name(t)=='C2') else name(t)
- emit(kind,i,g,street,lanes,d,level,h,crossing)
+ emit(kind,i,g,street,lanes,d,level,'rail' if rail and t.get('railway')=='rail' else h,crossing)
  for a,b in zip(ids,ids[1:]):
   p,q=nodes[a],nodes[b]
   if p==q or not area.covers(Point(p)) or not area.covers(Point(q)):continue
@@ -276,7 +279,7 @@ if bands:
   (2440252975,16,'market',''),(1752584326,17,'home','Під’їзд · Теремки'),(8556175872,17,'books',''),
   ]:
   if i not in nodes:continue
-  p=nodes[i];q=landing(p)
+  p=nodes[i];q=(596,1778) if i==5046268323 else landing(p)
   assert free(q),(i,p)
   shops.append([i,st,kind,title or name(nt[i]),*p,*q])
  for e in exits:assert free(e[3:5]),e

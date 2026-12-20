@@ -134,6 +134,11 @@ const Podil=(()=>{
   }
   if(building){
    const variant=osm%3
+   if(key>=79){
+    v.central=true
+    v.color=({food:'#975322',theatre:'#8c2839',museum:'#3f6563',railHall:'#684931',southHall:'#20657a'})[kind]||v.color
+    if(kind==='southHall'||kind==='railHall'){v.open=0;v.close=24}
+   }
    const paints={mall:['#9c3842','#276171','#273955'],market:['#276540','#255b97','#a44720'],coffee:['#7c422f','#296454','#4b3648'],shop:['#266381','#907034','#534575']}
    Object.assign(v,{building,variant,floors:levels,color:paints[kind]?.[variant]||({burger:'#962c27',books:'#694260',library:'#525074',post:'#ad3030',tech:'#315579'})[kind]||v.color})
   }
@@ -212,6 +217,13 @@ const Podil=(()=>{
   const p=metres(x,y)
   if(!KyivGeo.contains(...p))return true
   if(!cache.has(key(...p)))return true
+  // Stop at ground-level railway tracks. Keep mapped raised crossings and tunnels open.
+  if(p[0]>-2950&&p[0]<-1190&&p[1]>2240&&p[1]<3450){
+   const nearby=o=>x>=o.l-70&&x<=o.r+70&&y>=o.u-70&&y<=o.b+70
+   if(visible.some(o=>o.kind==='rail'&&o.h==='rail'&&!o.level&&nearby(o)&&o.distance(x,y)<19)&&
+     !visible.some(o=>o.kind==='path'&&o.level&&nearby(o)&&o.distance(x,y)<68)&&
+     !meta.stationCrossings.some(([u,v])=>Math.hypot(u-p[0],v-p[1])<5.5))return true
+  }
   for(const o of buildings.get(Math.floor(x/512)+"/"+Math.floor(y/512))||[]){
    if(!o.solid||x<o.l-10||x>o.r+10||y<o.u-10||y>o.b+10)continue
    if(o.hit(x,y))return true

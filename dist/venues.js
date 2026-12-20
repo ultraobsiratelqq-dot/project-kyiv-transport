@@ -44,7 +44,9 @@ for(const [key,label,values] of [
   }
  }
 }
-const venueTypes={market:'Супермаркет',mall:'Торговий центр',coffee:'Кафе',burger:'Ресторан',tech:'Магазин техніки',books:'Книгарня',shop:'Магазин',home:'Під’їзд',pharmacy:'Аптека',library:'Бібліотека',post:'Пошта',expo:'Павільйон',terminal:'Автовокзал'}
+const railwayRoom=v=>v?.kind==='railHall'||v?.kind==='southHall'
+const oppositeHall=v=>places.find(t=>railwayRoom(t)&&v!==t)
+const venueTypes={railHall:'Вокзал',southHall:'Вокзал',theatre:'Театр',museum:'Музей',food:'Фуд-хол',market:'Супермаркет',mall:'Торговий центр',coffee:'Кафе',burger:'Ресторан',tech:'Магазин техніки',books:'Книгарня',shop:'Магазин',home:'Під’їзд',pharmacy:'Аптека',library:'Бібліотека',post:'Пошта',expo:'Павільйон',terminal:'Автовокзал'}
 function listPlaces(){
  const sights=$('sights');sights.replaceChildren()
  for(const v of Southern.sights){
@@ -80,12 +82,16 @@ function buildingAction(){
  if(!insideCity())return
  const v=venue
  if(v.kind==='passage')return Arcade.action(v)
+ if(railwayRoom(v)&&Math.abs(x)<85&&y<-bounds[1]+100){
+  const next=oppositeHall(v)
+  return doorTravel('Вийти · '+next.name,'street',next.x,next.door+42,next.id,null)
+ }
  if(floorNo===1&&v.link&&Math.abs(x)<115&&y>200&&y<324)return Arcade.down(v.link)
  if(floorNo===1&&Math.abs(x)<82&&y>bounds[1]-100)return doorTravel('Вийти на вулицю','street',v.x,v.door+42,v.id,null)
- const nearest=objects.filter(o=>['chair','lift','flight','flat','shopdoor'].includes(o.type)).sort((a,b)=>dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y))[0]
+ const nearest=objects.filter(o=>['chair','bench','lift','flight','flat','shopdoor'].includes(o.type)).sort((a,b)=>dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y))[0]
  if(!nearest||Math.abs(x-nearest.x)>nearest.w/2+48||Math.abs(y-nearest.y)>nearest.h/2+55)return
  const o=nearest
- if(o.type==='chair')return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y};p.side=o.face||1}]
+ if(o.type==='chair'||o.type==='bench')return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y};p.side=o.face||1}]
  if(o.type==='flat')return ['Квартира · Зачинено',()=>showToast('Приватне помешкання · Зачинено')]
  if(o.type==='lift')return ['Ліфт · Обрати поверх',()=>{keys.clear();touch.clear();$('liftPanel').showModal();for(const b of $('liftPanel').querySelectorAll('[data-floor]'))b.disabled=+b.dataset.floor===floorNo}]
  if(o.type==='flight')return changeFloor(o.to,o.stairs?Math.sign(o.x)*275:o.x,v.kind==='mall'&&!o.stairs?'Ескалатор':'Сходи')
@@ -101,6 +107,9 @@ $('liftPanel').onclick=e=>{
 function venueSize(v){
  if(v.building){
   const n=v.variant
+  if(railwayRoom(v))return [780,1280]
+  if(v.kind==='food')return [655,512]
+  if(v.kind==='theatre'||v.kind==='museum')return [535+30*n,450]
   if(v.kind==='mall')return [820+n*28,586+n*12]
   if(v.kind==='home')return [350+n*18,325]
   if(v.kind==='market')return [n===0?468:610+n*24,410+n*34]
@@ -122,7 +131,36 @@ function interiorLayout(add){
   if(!venue.building||k!=='home')add('lift',0,-h+55,130,94)
   for(const sign of [-1,1])if(floorNo+sign>=1&&floorNo+sign<=venue.floors)add('flight',sign*188,-h+66,136,116,{to:floorNo+sign})
  }
- if(k==='home'){
+ if(railwayRoom(venue)){
+  for(const d of [-1,1]){
+   // Fenced waiting areas along two track beds. The central spine stays open.
+   for(const y of [-264,264])add('trackBed',d*480,y,600,286)
+   for(const y of [-970,970]){
+    add('desk',d*498,y,316,68)
+    add('plant',d*698,y,60,60)
+    for(const dy of [-134,134])add('bench',d*300,y+dy,172,40)
+    table(d*566,y+Math.sign(y)*166)
+   }
+   for(const y of [-580,580])add('column',d*210,y,64,64)
+   add('bench',d*498,0,180,44)
+  }
+ }else if(k==='museum'||k==='theatre'){
+  for(const d of [-1,1]){
+   add('desk',d*250,-h+108,220,68)
+   for(let j=0;j<3;j++){
+    const y=-146+j*184
+    add(k==='theatre'?'column':'exhibit',d*(w-87),y,86,92)
+    if(j!==1)add('bench',d*196,y,140,41)
+   }
+   add('plant',d*354,h-56,60,58)
+  }
+ }else if(k==='food'){
+  for(const d of [-1,1]){
+   for(const x of [165,475])add('desk',d*x,-h+126,277,72)
+   for(const y of [-158,58,277])for(const x of [170,425])table(d*x,y)
+   for(const y of [-252,0,258])add('column',d*583,y,47,47)
+  }
+ }else if(k==='home'){
   if(venue.building&&floorNo===1)for(const d of [-1,1])add('glass',d*106,h-65,12,126)
   add('mail',-w+40,128,66,134)
   for(const side of [-1,1])add('flat',side*(w-33),-40,60,109)
@@ -187,6 +225,21 @@ function interiorFixture(o){
  c.save();c.translate(x,y)
  if(settings44.light)rr(a+5,b+8,w,h,7,'#10223245')
  switch(type){
+ case 'column':
+  ellipse(3,5,w*.54,w*.54,'#544641')
+  ellipse(0,0,w*.51,w*.51,'#efdfb9')
+  ellipse(0,0,w*.38,w*.38,v.color)
+  ellipse(-5,-6,w*.21,w*.21,'#c5ad84')
+  break
+ case 'trackBed':
+  rect(a,b,w,h,'#4e5053')
+  for(let i=0;i<w;i+=21)rect(a+i,b,11,h,'#48382e')
+  for(const off of [-108,-53,53,108]){
+   rect(a,off,w,10,'#252629');rect(a,off,w,5,'#c1c2bd')
+  }
+  for(const edge of [a,a+w-8])rect(edge,b,8,h,gold)
+  for(const edge of [b,b+h-7])rect(a,edge,w,7,gold)
+  break
  case 'exhibit':{
   rr(a,b,w,h,4,'#405254',gold,3)
   for(let i=-2;i<=2;i++){
@@ -238,7 +291,7 @@ function interiorFixture(o){
    person(u,b-17,v.color,0,0,false,1)
    rr(u-26,-19,52,30,4,ink);rect(u-20,-14,40,16,'#7bc6c2');rect(u-8,13,16,7,ink)
   }
-  plaque(0,b-54,Math.min(w,190),k==='library'?'ВИДАЧА КНИГ':k==='post'?'ПОСИЛКИ':k==='expo'?'ІНФОРМАЦІЯ':k==='coffee'?'БАР':k==='burger'||k==='mall'&&floorNo===3?'ЗАМОВЛЕННЯ':'КАСА',v.color)
+  plaque(0,b-54,Math.min(w,190),k==='food'?['КАВА','ВИПІЧКА','ГРИЛЬ','ДЕСЕРТИ'][x<0?(x<-300?0:1):(x<300?2:3)]:railwayRoom(v)&&x>0?'КАФЕ':k==='library'?'ВИДАЧА КНИГ':k==='post'?'ПОСИЛКИ':k==='expo'?'ІНФОРМАЦІЯ':k==='coffee'?'БАР':k==='burger'||k==='mall'&&floorNo===3?'ЗАМОВЛЕННЯ':'КАСА',v.color)
   break
  case 'terminal':rr(a,b,w,h,6,'#fff3da',ink,3);rect(-20,-23,40,38,v.color);center('M',0,-5,24,gold);break
  case 'lift':case 'flat':case 'flight':{
@@ -271,7 +324,31 @@ function drawInterior(){
  for(let y=-h;y<h;y+=tile)for(let x=-w;x<w;x+=wood?128:tile){
   rect(x,y,Math.min(w-x,wood?126:tile-1),Math.min(h-y,tile-1),Math.cos(x*y)>0?'#ffffff30':'#142d3712')
  }
- if(k==='terminal'||k==='expo'){
+ if(railwayRoom(v)){
+  for(const d of [-1,1]){
+   const main=(d===1)===(v.kind==='railHall')
+   const shade=main?'#694124':'#1f5567'
+   rect(-w,d*900-380,2*w,760,main?'#b98c4a31':'#558aa840')
+   for(let i=-6;i<=6;i++){
+    rect(i*112-45,d*668,90,25,shade)
+    rect(i*112-42,d*668+3,84,17,main?'#fff0c1':'#a7dce5')
+   }
+   plaque(0,d*1205,324,(d>0?'↓ ':'↑ ')+(main?'Центральний вокзал':'Південний вокзал'),shade)
+   plaque(0,d*830,303,'Каси ←  Зала очікування  → Кафе',shade)
+   rr(-177,d*1017-45,354,90,5,'#112425')
+   center('КИЇВ-ПАСАЖИРСЬКИЙ',0,d*1017-25,17,'#ffd56d')
+   center('Рух поїздів не запущено',0,d*1017+1,15,'#96edb6')
+   center('Конкорс  •  Вихід  '+(d===1?'↓':'↑'),0,d*1017+25,14,'white')
+   plaque(0,d*450,245,d===1?'↑ Перехід · Платформи':'↓ Перехід · Платформи',shade)
+   rect(d*370-185,-91,370,9,gold);rect(d*370-185,82,370,9,gold)
+   plaque(d*281,0,155,'Платформа',shade)
+  }
+ }else if(k==='theatre'||k==='museum'||k==='food'){
+  rect(-80,-h,160,2*h,k==='theatre'?'#942b38':'#a5876238')
+  for(const d of [-1,1])rect(81*d,-h,4,2*h,gold)
+  plaque(0,-h+31,Math.min(w*1.6,v.name.length*12+82),v.name,v.color)
+  plaque(0,k==='food'?-244:-221,245,k==='food'?'KYIV FOOD MARKET':k==='theatre'?'Фоє  ·  Квитки':'Експозиція  ·  Квитки',v.color)
+ }else if(k==='terminal'||k==='expo'){
   const bus=k==='terminal'
   rect(-w,-h,2*w,28,v.color)
   plaque(0,-h+25,350,bus?'КИЇВ   •   ЦЕНТРАЛЬНИЙ АВТОВОКЗАЛ':v.name,v.color)
@@ -332,7 +409,7 @@ function drawInterior(){
   gallery.display('venue/'+v.id+'/'+v.name+'/'+floorNo,2,-w+81,-h+92,119,true)
   gallery.display('venue/'+v.id+'/'+v.name+'/'+floorNo,1,w-81,-h+92,119)
  }else if(k==='home')plaque(0,-56,185,'Поверх '+floorNo,v.color)
- if(v.building&&k!=='mall'&&k!=='home'){
+ if(v.building&&!railwayRoom(v)&&!['mall','home','food','museum','theatre'].includes(k)){
   const title=k==='coffee'?'Еспресо   ·   Лате   ·   Чай':k==='burger'?'Меню    /    Замовлення    /    Видача':v.name
   plaque(0,-h+19,Math.min(w*1.6,Math.max(238,12*title.length)),title,v.color)
  }
@@ -348,7 +425,20 @@ function drawInterior(){
  if(fade){c.save();c.globalAlpha=fade;rect(-w,-h,2*w,2*h,'#445765');for(let i=-w;i<w;i+=28)rect(i,-h,4,2*h,'#667b83');c.restore()}
 }
 function indoorPeople(){
- if(!settings44.people||venue.kind==='home')return
+ if(!settings44.people)return
+ if(railwayRoom(venue)){
+  for(let j=0;j<14;j++){
+   const t=state.clock*.17+j*1.46,x=(j%2?1:-1)*(57+j%4*24),y=Math.sin(t)*1120
+   person(x,y,colors[j%4],0,state.clock*9,false,Math.sign(Math.cos(t)))
+   rr(x+14,y+3,14,18,3,j%2?'#8f4327':'#243b4e',ink,2)
+   rect(x+18,y-2,7,5,ink)
+  }
+  return
+ }
+ if(venue.kind==='home'){
+  if(venue.central)person(95,Math.sin(state.clock*.3)*88,colors[2],0,state.clock*7,false,1)
+  return
+ }
  const mall=venue.kind==='mall',cafe=['coffee','burger'].includes(venue.kind)
  for(const side of [-1,1]){
   const n=side+2,travel=Math.sin(state.clock*.44+n)

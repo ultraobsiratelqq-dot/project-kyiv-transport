@@ -75,7 +75,7 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
   if kind not in codes:continue
   name=a[3]
   if kind in ('path','road'):
-   if a[6]<0 and kind=='path' and a[2][0][0]>-2600:continue
+   if a[6]<0 and kind=='path' and a[2][0][0]>2700:continue
    g=LineString(a[2]);attr=a[4] if kind=='road' else 0
    if name:
     v=ways[int(key)][1]
@@ -99,7 +99,7 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
   typ=v.get('highway','')
   forbidden=v.get('foot',v.get('access')) in ('private','no','permit')
   wall=v.get('barrier') in ['wall','fence','retaining_wall','city_wall']
-  if v.get('railway') in ('rail','tram','subway') and nodes[ids[0]][0]<-2700 and v.get('layer','0')=='0' and v.get('tunnel')!='yes':
+  if v.get('railway') in ('rail','tram','subway') and (nodes[ids[0]][0]<-2700 or (-3100<nodes[ids[0]][0]<-560 and 1940<nodes[ids[0]][1]<3700)) and v.get('layer','0')=='0' and v.get('tunnel')!='yes':
    tracks.line([grid(nodes[n]) for n in ids],1,2)
   if not (typ or forbidden or wall):continue
   if v.get('indoor')=='yes' or v.get('access')=='customers':continue
@@ -119,6 +119,7 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
    x,y=grid(nodes[i]);passes.rectangle((x-2,y-2,x+2,y+2),1)
   if v.get('barrier') in ('gate','entrance','lift_gate') and v.get('access') not in ('no','private'):
    x,y=grid(nodes[i]);cd.rectangle((x-1,y-1,x+1,y+1),0)
+ meta['stationCrossings']=[nodes[i] for i,v in nt.items() if v.get('railway') in ('crossing','level_crossing') and -2950<nodes[i][0]<-1190 and 2240<nodes[i][1]<3450]
  cost=arr.copy();asphalt=np.asarray(road);trails=np.asarray(walk)
  cost[asphalt>0]=asphalt[asphalt>0]
  cost[asphalt==31]=0
@@ -149,13 +150,14 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
   e[3:]=access
  # Keep legacy keys in place. Resolve a mapped doorway to its reachable outdoor landing.
  if 3806504759 in nodes:
-  for place in json.loads(Path(__file__).with_name('western.json').read_text()):
+  for place in [v for file in ('western.json','central.json') for v in json.loads(Path(__file__).with_name(file).read_text())]:
    building=place['building'];door=place['door'];station=place['station']
-   assert ('house',str(building)+'/0') in rows and door in ways[building][0] and nt[door].get('entrance'),place
+   assert ('house',str(building)+'/0') in rows and ((door in ways[building][0] and nt[door].get('entrance')) or (place.get('approximate') and door in ways[579466886][0])),place
    point=nodes[door];landing=snap(*point)
    assert landing and math.dist(landing,point)<10,place
    meta['shops'].append([door,station,place['kind'],place['name'],*point,*landing,building,place['floors']])
- meta['infrastructure']=[[a[0],a[2]] for a in rows.values() if a[0] in ('rail','stop') and (a[2][0][0] if a[0]=='rail' else a[2][0])<-2600]
+ meta['infrastructure']=[[a[0],a[2]] for a in rows.values() if a[0] in ('rail','stop') and (a[2][0][0] if a[0]=='rail' else a[2][0])<2670]
+
  search=[]
  for title,(_,kind,x,y) in candidates.items():
   at=snap(x,y)

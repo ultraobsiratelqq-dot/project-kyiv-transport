@@ -73,7 +73,7 @@ def network_extents(area):
   bands.append(area.intersection(box(x-1,t,r+1,t+100)).bounds)
  return limits,bands
 
-def station_districts(base,ways,nodes,relations,available):
+def station_districts(base,ways,nodes,relations,available,xy):
  # Entrance-centred catchments. Complete roofs touching either boundary, including relation members.
  from shapely.geometry import MultiPolygon
  circles=[Point(nodes[i]).buffer(r,quad_segs=24) for i,r in [(1302493986,315),(255368753,310),(3806396836,388),(3806407690,355),(3806424761,358),(3806440513,355),(10726245823,375),(3806462121,345),(3806504759,365),(3804612585,338),(3804139642,345),(3803423898,365),(3803383803,340),(3803601761,355),(3803615569,300),(3803636265,330)] if i in nodes]
@@ -82,7 +82,7 @@ def station_districts(base,ways,nodes,relations,available):
   if not t.get('building') or len(ids)<4 or ids[0]!=ids[-1]:continue
   if not all(i in nodes for i in ids):continue
   x,y=nodes[ids[0]]
-  if not ((1600<x<10000 and -600<y<3300) or (-2600<x<70 and 1700<y<3550) or (-12600<x<-2220 and -1050<y<2700)):continue
+  if not ((1600<x<10000 and -600<y<3300) or (-3700<x<2950 and 900<y<3900) or (-12600<x<-2220 and -1050<y<2700)):continue
   geom=make_valid(Polygon([nodes[i] for i in ids]))
   if geom.area:roofs.append(geom)
   if osm_id==150632557:landmarks[3]=geom
@@ -119,6 +119,22 @@ def station_districts(base,ways,nodes,relations,available):
    if not add:break
    zone=unary_union([zone,*add])
   circles[2:9]=[Polygon(zone.exterior)]
+ # Join only the western and central catchments. Keep a gap before Dnipro.
+ if len(circles)==10:
+  central_axis=[xy(a,b) for a,b in [(30.466127,50.4507932),(30.489635,50.441217),(30.503871,50.442834),(30.515876,50.44474),(30.524961,50.447256),(30.5454331,50.4444878)]]
+  spine=LineString(central_axis)
+  limit=available.buffer(-1).intersection(box(-3840,900,2670,3920))
+  central=spine.buffer(715).union(box(414,2530,1190,3070)).intersection(limit)
+  surface=unary_union([base,*circles[:4],central])
+  assert surface.geom_type=='Polygon'
+  tree=STRtree(roofs)
+  for _ in range(60):
+   add=[roofs[j].buffer(1.3,quad_segs=3) for j in tree.query(surface.boundary,predicate='intersects') if -3650<roofs[j].centroid.x<2740 and 950<roofs[j].centroid.y<3800 and not surface.covers(roofs[j]) and roofs[j].bounds[2]<2740 and available.covers(roofs[j].buffer(1.3))]
+   if not add:break
+   surface=unary_union([surface,*add])
+  surface=Polygon(surface.exterior)
+  assert available.buffer(.01).covers(surface)
+  return MultiPolygon([surface,*sorted(circles[4:],key=lambda p:-p.area)]),[surface.area,*[z.area for z in circles[4:]]]
  result=unary_union([base,*circles])
  parts=sorted(result.geoms,key=lambda z:-z.area)
  assert len(parts)==len(circles)

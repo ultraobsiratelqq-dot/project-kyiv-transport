@@ -177,6 +177,7 @@ const redRoofs=new Map([
  [27881626,[-3480,1675,.244,'institute']],
  [38453427,[-4933,1201,.243,'canopy']],
  [150632557,[-4595,1144,.247,'cinema']],
+ [165774319,[-1991,2995,.855,'southernStation']],
  [182584465,[-1816,2826,.852,'terminal']],
  [115192077,[-1912,2678,.852,'rotunda']],
  [133789065,[-649,2410,.27,'garden']],
@@ -280,6 +281,19 @@ function redBuilding(o,q,night){
    rect(x,-48,21,96,'#684744');rect(x+1,-47,19,94,'#b27b61')
    for(let y=-43;y<=40;y+=9){rect(x+3,y,15,6,'#42393c');rect(x+4,y+1,13,4,light)}
   }
+ }else if(type==='southernStation'){
+  rect(-62,-45,124,90,'#464f5a')
+  for(let i=-54;i<55;i+=5){
+   rect(i,-34,4.7,66,night>.32?'#e7cd94':'#59859b')
+   rect(i,-34,.44,66,'#ddd8c9')
+  }
+  for(const d of [-1,1]){
+   rect(-59,d*25-2,118,4,ivory)
+   for(let j=-50;j<56;j+=10)rect(j,d*21,2.4,11,'#e1ddc6')
+  }
+  dome(0,0,20,'#284854','#a8e1ea')
+  rect(-26,12,52,7,'#213143')
+  center('ПІВДЕННИЙ ВОКЗАЛ',0,15,2.5,ivory)
  }else if(type==='terminal'){
   // Long side wings, axial train hall, high glazed arch facing the station square.
   for(const d of [-1,1]){

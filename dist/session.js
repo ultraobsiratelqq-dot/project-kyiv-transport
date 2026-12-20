@@ -27,7 +27,7 @@ const Session=(()=>{
  }
  function snapshot(){
   const target=Journey.active?.target
-  return {version:1,incline:incline(),order:1,line:lineOf(station).id,direction:ride?.dir,station,zone,at:seat||player,angle:Journey.facing,clock:state.clock,daySeconds,trips:state.trips,money,tickets,
+  return {version:1,sitting:zone==='inside'&&seat?[player.x,player.y]:null,incline:incline(),order:1,line:lineOf(station).id,direction:ride?.dir,station,zone,at:seat||player,angle:Journey.facing,clock:state.clock,daySeconds,trips:state.trips,money,tickets,
    ride:ride?.id,car:ride?car:0,venue:venue?.key,passage:venue?.k,floorNo,exit:Podil.lastId(),
    trains:trains.map(t=>[t.index,t.t,t.model.id]),selected,target,mode:Journey.active?.mode}
  }
@@ -55,6 +55,10 @@ const Session=(()=>{
     const e=Journey.exit(Podil.nearest(player.y),Journey.location())
     station=e.station;enter('street',...e.at)
    }else safe(station)
+  }
+  if(zone==='inside'&&Array.isArray(point.sitting)){
+   const chair=objects.find(o=>['chair','bench'].includes(o.type)&&o.x===point.sitting[0]&&o.y===point.sitting[1])
+   if(chair&&dist(player.x,player.y,chair.x,chair.y)<180){seat=player;player={x:chair.x,y:chair.y}}
   }
   if(point.target)Journey.build(point.target,point.mode==='metro'?'metro':'walk')
  }

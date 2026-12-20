@@ -1,0 +1,13 @@
+[
+  '28arrive',  '28alight',
+  '28close',   '28reverse',
+  '28away',    '28return',
+  '28prepare', '28board',
+  '30-31',     '31-32',
+  '35arrive',  '35alight',
+  '35close',   '35reverse',
+  '35away',    '35return',
+  '35prepare', '35board',
+  '32-31',     '31-30'
+]
+PASS phase restore, no competing turn

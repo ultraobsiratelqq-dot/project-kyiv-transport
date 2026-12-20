@@ -1,0 +1,408 @@
+[
+ {
+  "station": 21,
+  "kind": "railHall",
+  "name": "Київ-Пасажирський · Центральний вокзал",
+  "building": 182584465,
+  "poi": 182584465,
+  "door": 1302493989,
+  "floors": 1
+ },
+ {
+  "station": 21,
+  "kind": "southHall",
+  "name": "Південний вокзал",
+  "building": 165774319,
+  "poi": 165774319,
+  "door": 2601723702,
+  "floors": 1
+ },
+ {
+  "station": 29,
+  "kind": "food",
+  "name": "Kyiv Food Market",
+  "building": 44631098,
+  "poi": 44631098,
+  "door": 11139381402,
+  "floors": 1,
+  "approximate": true
+ },
+ {
+  "station": 21,
+  "kind": "coffee",
+  "name": "Арома Кава",
+  "building": 165952431,
+  "poi": 10284909982,
+  "door": 4458641671,
+  "floors": 1
+ },
+ {
+  "station": 21,
+  "kind": "burger",
+  "name": "МакДональдз",
+  "building": 32949862,
+  "poi": 32949862,
+  "door": 4458631240,
+  "floors": 1
+ },
+ {
+  "station": 21,
+  "kind": "mall",
+  "name": "Україна",
+  "building": 23649129,
+  "poi": 23649129,
+  "door": 3600026993,
+  "floors": 3
+ },
+ {
+  "station": 21,
+  "kind": "mall",
+  "name": "Ультрамарин",
+  "building": 28792798,
+  "poi": 28792798,
+  "door": 5335604737,
+  "floors": 3
+ },
+ {
+  "station": 21,
+  "kind": "pharmacy",
+  "name": "Здорова Родина",
+  "building": 30950427,
+  "poi": 3371451931,
+  "door": 1420932480,
+  "floors": 1
+ },
+ {
+  "station": 21,
+  "kind": "market",
+  "name": "ЕКО-Маркет",
+  "building": 164734772,
+  "poi": 164734772,
+  "door": 4458631242,
+  "floors": 1
+ },
+ {
+  "station": 21,
+  "kind": "market",
+  "name": "Novus",
+  "building": 449176123,
+  "poi": 449176123,
+  "door": 4777435371,
+  "floors": 1
+ },
+ {
+  "station": 21,
+  "kind": "home",
+  "name": "Під’їзд · Стадіонна вулиця 6",
+  "building": 154151653,
+  "poi": 154151653,
+  "door": 10956791829,
+  "floors": 2
+ },
+ {
+  "station": 20,
+  "kind": "books",
+  "name": "Наш Формат",
+  "building": 127003173,
+  "poi": 3764942762,
+  "door": 3764942762,
+  "floors": 1
+ },
+ {
+  "station": 20,
+  "kind": "coffee",
+  "name": "Пирогова Тут",
+  "building": 79062477,
+  "poi": 3218401727,
+  "door": 11456069264,
+  "floors": 1
+ },
+ {
+  "station": 20,
+  "kind": "coffee",
+  "name": "Blasercafé",
+  "building": 130175678,
+  "poi": 4728476219,
+  "door": 7613391252,
+  "floors": 1
+ },
+ {
+  "station": 20,
+  "kind": "shop",
+  "name": "Мікс Март",
+  "building": 33729650,
+  "poi": 3308453445,
+  "door": 3394447594,
+  "floors": 1
+ },
+ {
+  "station": 20,
+  "kind": "burger",
+  "name": "Burger Farm",
+  "building": 428987552,
+  "poi": 3642708311,
+  "door": 7883531844,
+  "floors": 1
+ },
+ {
+  "station": 20,
+  "kind": "home",
+  "name": "Під’їзд · вулиця Пирогова 8",
+  "building": 100430031,
+  "poi": 100430031,
+  "door": 10951514015,
+  "floors": 2
+ },
+ {
+  "station": 20,
+  "kind": "museum",
+  "name": "Історико-меморіальний музей Михайла Грушевського",
+  "building": 33729656,
+  "poi": 33729656,
+  "door": 8026569905,
+  "floors": 1
+ },
+ {
+  "station": 20,
+  "kind": "pharmacy",
+  "name": "Аптека доброго дня",
+  "building": 130175679,
+  "poi": 4077073589,
+  "door": 7613391254,
+  "floors": 1
+ },
+ {
+  "station": 20,
+  "kind": "burger",
+  "name": "Піцерія Маріо",
+  "building": 140007623,
+  "poi": 2505825802,
+  "door": 4399127189,
+  "floors": 1
+ },
+ {
+  "station": 19,
+  "kind": "books",
+  "name": "Book.ua",
+  "building": 116636490,
+  "poi": 12204763958,
+  "door": 12486815587,
+  "floors": 1
+ },
+ {
+  "station": 19,
+  "kind": "coffee",
+  "name": "Moka Tapas y Vino",
+  "building": 143286318,
+  "poi": 10715970084,
+  "door": 12405048763,
+  "floors": 1
+ },
+ {
+  "station": 19,
+  "kind": "coffee",
+  "name": "Качоровська кафе",
+  "building": 398375719,
+  "poi": 4182769758,
+  "door": 4077778448,
+  "floors": 1
+ },
+ {
+  "station": 19,
+  "kind": "books",
+  "name": "Видавництво «Старого Лева»",
+  "building": 36867269,
+  "poi": 5801721953,
+  "door": 7246226279,
+  "floors": 1
+ },
+ {
+  "station": 19,
+  "kind": "theatre",
+  "name": "Національна опера України ім. Тараса Шевченка",
+  "building": 27830097,
+  "poi": 27830097,
+  "door": 12033373702,
+  "floors": 1
+ },
+ {
+  "station": 19,
+  "kind": "theatre",
+  "name": "Національний академічний драматичний театр імені Лесі Українки",
+  "building": 30601076,
+  "poi": 30601076,
+  "door": 5927775394,
+  "floors": 1
+ },
+ {
+  "station": 19,
+  "kind": "burger",
+  "name": "Thaizon",
+  "building": 199182201,
+  "poi": 10695097726,
+  "door": 5348695756,
+  "floors": 1
+ },
+ {
+  "station": 19,
+  "kind": "theatre",
+  "name": "Будинок актора",
+  "building": 143286283,
+  "poi": 3298095285,
+  "door": 12404873580,
+  "floors": 1
+ },
+ {
+  "station": 18,
+  "kind": "mall",
+  "name": "Гулівер",
+  "building": 272607734,
+  "poi": 272607734,
+  "door": 1664172608,
+  "floors": 3
+ },
+ {
+  "station": 18,
+  "kind": "pharmacy",
+  "name": "Аптека Доброго Дня",
+  "building": 48522454,
+  "poi": 10963324331,
+  "door": 4011393096,
+  "floors": 1
+ },
+ {
+  "station": 18,
+  "kind": "books",
+  "name": "Арка CD",
+  "building": 36864987,
+  "poi": 5041389422,
+  "door": 7159480111,
+  "floors": 1
+ },
+ {
+  "station": 18,
+  "kind": "museum",
+  "name": "Національний художній музей України",
+  "building": 62805191,
+  "poi": 62805191,
+  "door": 2121575615,
+  "floors": 1
+ },
+ {
+  "station": 18,
+  "kind": "post",
+  "name": "Укрпошта 01001. Головпоштамт",
+  "building": 173607149,
+  "poi": 1843900566,
+  "door": 9260892599,
+  "floors": 1
+ },
+ {
+  "station": 19,
+  "kind": "shop",
+  "name": "Мікс Март",
+  "building": 300361282,
+  "poi": 5330785720,
+  "door": 4678014918,
+  "floors": 1
+ },
+ {
+  "station": 18,
+  "kind": "shop",
+  "name": "top MARKET",
+  "building": 45782792,
+  "poi": 4874747130,
+  "door": 7963073094,
+  "floors": 1
+ },
+ {
+  "station": 18,
+  "kind": "home",
+  "name": "Під’їзд · Басейна вулиця 23/52",
+  "building": 45782792,
+  "poi": 45782792,
+  "door": 13000660481,
+  "floors": 2
+ },
+ {
+  "station": 18,
+  "kind": "post",
+  "name": "Нова Пошта №126",
+  "building": 43101635,
+  "poi": 13361907692,
+  "door": 7142534403,
+  "floors": 1
+ },
+ {
+  "station": 29,
+  "kind": "coffee",
+  "name": "Міус",
+  "building": 47233782,
+  "poi": 13531500008,
+  "door": 11847044008,
+  "floors": 1
+ },
+ {
+  "station": 29,
+  "kind": "coffee",
+  "name": "Арома Кава",
+  "building": 47233857,
+  "poi": 566961575,
+  "door": 9365367699,
+  "floors": 1
+ },
+ {
+  "station": 29,
+  "kind": "coffee",
+  "name": "Avocado",
+  "building": 32554600,
+  "poi": 5762069864,
+  "door": 3534376715,
+  "floors": 1
+ },
+ {
+  "station": 29,
+  "kind": "shop",
+  "name": "Кріпосний",
+  "building": 47194777,
+  "poi": 4191917279,
+  "door": 7985283498,
+  "floors": 1
+ },
+ {
+  "station": 29,
+  "kind": "home",
+  "name": "Під’їзд · вулиця Івана Мазепи 11-А",
+  "building": 305120386,
+  "poi": 305120386,
+  "door": 9077370608,
+  "floors": 2
+ },
+ {
+  "station": 29,
+  "kind": "museum",
+  "name": "Музей Іграшок",
+  "building": 23678093,
+  "poi": 23678093,
+  "door": 3531727435,
+  "floors": 1
+ },
+ {
+  "station": 29,
+  "kind": "pharmacy",
+  "name": "Фарм союз",
+  "building": 44631099,
+  "poi": 566565425,
+  "door": 3419866594,
+  "floors": 1
+ },
+ {
+  "station": 29,
+  "kind": "theatre",
+  "name": "Золоті Ворота",
+  "building": 33728598,
+  "poi": 6549311210,
+  "door": 10692708653,
+  "floors": 1
+ }
+]

@@ -188,3 +188,15 @@ python importer.py region.geojson output_json "-662,-525,848,712.5"
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.466,50.442,30.480,50.452
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.474,50.452,30.480,50.460
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.378,50.464,30.385,50.470
+
+## 0.5.8 · центральна ділянка
+© OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright
+База data.zip містить також central.json з прив’язками до будівель і входів. Для Kyiv Food Market використано найближчу пішохідну точку на шляху 579466886. Схеми інтер’єрів умовні. Додаткові запити до API разом з попередніми фрагментами карти
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.466,50.434,30.482,50.442
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.480,50.442,30.482,50.454
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.482,50.433,30.498,50.436
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.482,50.447,30.496,50.455
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.496,50.447,30.508,50.454
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.498,50.434,30.503,50.438
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.541,50.450,30.555,50.453
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.542,50.435,30.554,50.438

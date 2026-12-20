@@ -5,11 +5,13 @@ const CityMap=(()=>{
  const [leftEdge,north,east,south]=osmIndex.bounds,west=Math.min(leftEdge,centers[lines[1].last][0]-125)
  const marker=(name,kind,point,more={})=>({name,kind,point,...more})
  const terms=['героев днепра','минская','оболонь','почайна петровка','тараса шевченко','контрактовая площадь','почтовая площадь','майдан независимости площадь независимости','площадь украинских героев льва толстого','олимпийская','дворец украина','лыбедская','демеевская','голосеевская','васильковская','выставочный центр вднх','ипподром','теремки']
- const aliases={'Павла Полуботка':'Попудренка Попудренко','Гостинний':'гостиный двор гостиний двір','філармонія':'филармония','Києво-Могилянська':'киево могилянская академия могилянка','Головпоштамт':'главпочтамт','Монумент':'монумент независимости','Київський фунікулер':'киевский фуникулер','Річковий':'речной вокзал','річковий вокзал':'речной вокзал','Готель':'гостиница отель','адміністрація':'кмда кгга мэрия','Межигірська':'межигорская','Костянтинівська':'константиновская','Велика Васильківська':'большая васильковская красноармейская','Пасаж':'пассаж','Голосіївський парк':'голосеевский парк','Хрещатик':'крещатик','Голосіїв':'голосеев','Васильківська':'васильковская','Глушкова':'глушкова','Лукʼяненка':'лукьяненко маршала малиновского','Бандери':'бандеры','Героїв Дніпра':'героев днепра','Контрактова':'контрактовая','Бессараб':'бессарабский рынок бессарабская площадь','Європейська':'европейская площадь','Володимирський узвіз':'владимирский спуск','Олімпійський':'олимпийский','Україна':'украина','Заболотного':'заболотного','Оболонський':'оболонский','Антоновича':'антоновича горького','Кільцева':'кольцевая дорога','Сагайдачного':'сагайдачного','Respublika':'республика парк республіка','Ocean Plaza':'океан плаза оушен плаза','Globus':'глобус','Dream':'дрим дрім','Іподром':'ипподром','ВДНГ':'вднх','експоцентр':'выставочный центр','Сільпо':'сильпо','Гастроном':'гастроном'}
+ const aliases={'ХІТ MALL':'hit mall','Південний вокзал':'київ пасажирський','Київ-Пасажирський':'центральний залізничний вокзал','Kyiv Food Market':'київський маркет їжі київ фуд маркет','Князів Острозьких':'московська','Павла Полуботка':'Попудренка Попудренко','Гостинний':'гостиный двор гостиний двір','філармонія':'филармония','Києво-Могилянська':'киево могилянская академия могилянка','Головпоштамт':'главпочтамт','Монумент':'монумент независимости','Київський фунікулер':'киевский фуникулер','Річковий':'речной вокзал','річковий вокзал':'речной вокзал','Готель':'гостиница отель','адміністрація':'кмда кгга мэрия','Межигірська':'межигорская','Костянтинівська':'константиновская','Велика Васильківська':'большая васильковская красноармейская','Пасаж':'пассаж','Голосіївський парк':'голосеевский парк','Хрещатик':'крещатик','Голосіїв':'голосеев','Васильківська':'васильковская','Глушкова':'глушкова','Лукʼяненка':'лукьяненко маршала малиновского','Бандери':'бандеры','Героїв Дніпра':'героев днепра','Контрактова':'контрактовая','Бессараб':'бессарабский рынок бессарабская площадь','Європейська':'европейская площадь','Володимирський узвіз':'владимирский спуск','Олімпійський':'олимпийский','Україна':'украина','Заболотного':'заболотного','Оболонський':'оболонский','Антоновича':'антоновича горького','Кільцева':'кольцевая дорога','Сагайдачного':'сагайдачного','Respublika':'республика парк республіка','Ocean Plaza':'океан плаза оушен плаза','Globus':'глобус','Dream':'дрим дрім','Іподром':'ипподром','ВДНГ':'вднх','експоцентр':'выставочный центр','Сільпо':'сильпо','Гастроном':'гастроном'}
  const normalize=s=>s.toLowerCase().replace(/ё/g,'е').replace(/і/g,'и').replace(/ї/g,'и').replace(/є/g,'е').replace(/ы/g,'и').replace(/[ʼ’'ьъ«»".-]/g,'').trim()
  const venues=places.map(v=>marker(v.name,'Заклад',KyivGeo.metres(v.x,v.door+42),{key:v.key,station:v.id,floors:v.floors,category:venueTypes[v.kind],aliases:names[v.id]}))
  const stationsList=names.map((name,i)=>marker(name,i>=18?'М1':'М2',surfaceOpen(i)?KyivGeo.metres(...entrances[i]):centers[i],{station:i,aliases:terms[i]||['крещатик','театральная','университет','вокзальная','политехнический институт кпи кпі','шулявская','берестейская','нивки','святошин святошино','житомирская','академгородок академместечко','арсенальная','днепр','гидропарк','левобережная','дарница','черниговская','лесная'][i-18]}))
- const pins=[...stationsList,...venues,...KyivAtlas.sights.map(([name,x,y])=>marker(name,'Орієнтир',[x,y])),...Southern.sights.map(v=>marker(v.name,'Орієнтир',Journey.at(v),{station:v.id})),
+ const pins=[...stationsList,...venues,
+  marker('А-БА-БА-ГА-ЛА-МА-ГА · Басейна, 1/2','Орієнтир',[562,2653],{viewOnly:true,aliases:'видавництво самовивіз абабагаламага'}),
+  ...KyivAtlas.sights.map(([name,x,y])=>marker(name,'Орієнтир',[x,y])),...Southern.sights.map(v=>marker(v.name,'Орієнтир',Journey.at(v),{station:v.id})),
   ...Arcade.groups.flatMap(g=>g.doors.map(d=>marker(g.name+' · '+d.label,'Перехід',Journey.at(d),{door:d.osm,station:g.id}))),
   ...Podil.exits.map(e=>marker((e.number?'Вхід '+e.number+' · ':e.outOnly?'Вихід · ':'Вхід · ')+names[e.station],e.outOnly?'Вихід М1':e.station>=18?'Вхід М1':'Вхід М2',Journey.at(e),{station:e.station,exit:e.id}))]
  const catalog=pins.filter(t=>!t.exit)
@@ -152,7 +154,7 @@ const CityMap=(()=>{
     if(k==='house'&&s>.8){g.lineWidth=.55/s;g.strokeStyle='#9fafb8';g.stroke(path)}
    }
   }
-  if(l<-2600&&s>.22)for(const [kind,path] of osmIndex.infrastructure||[]){
+  if(l<2670&&s>.22)for(const [kind,path] of osmIndex.infrastructure||[]){
    if(kind==='rail'){
     if(path.some(([x,y])=>x>=l-120&&x<=r+120&&y>=u-120&&y<=b+120))line(g,path,'#776c71',1.8)
    }else if(s>.5&&path[0]>l&&path[0]<r&&path[1]>u&&path[1]<b){
@@ -276,13 +278,13 @@ const CityMap=(()=>{
  function matches(q){
   const term=normalize(q)
   if(['станції метро','метро','станции метро'].map(normalize).includes(term))return stationsList
-  const groups={'доступні інтер’єри':null,'інтер’єри':null,'заклади':null,'аптеки':['pharmacy'],'кафе':['coffee'],'ресторани':['burger'],'рестораны':['burger'],'супермаркети':['market'],'супермаркеты':['market'],'торгові центри':['mall'],'торговые центры':['mall'],'тц':['mall'],'трц':['mall'],'магазини':['shop','tech','books'],'під’їзди':['home']}
-  for(const [label,kinds] of Object.entries(groups))if(normalize(label)===term)return venues.filter(t=>!kinds||kinds.includes(places[t.key].kind))
+  const groups={'театри':['theatre'],'музеї':['museum'],'вокзали':['railHall','southHall'],'парки':['park'],'доступні інтер’єри':null,'інтер’єри':null,'заклади':null,'аптеки':['pharmacy'],'кафе':['coffee'],'ресторани':['burger','food'],'рестораны':['burger'],'супермаркети':['market'],'супермаркеты':['market'],'торгові центри':['mall'],'торговые центры':['mall'],'тц':['mall'],'трц':['mall'],'магазини':['shop','tech','books'],'під’їзди':['home']}
+  for(const [label,kinds] of Object.entries(groups))if(normalize(label)===term)return label==='парки'?catalog.filter(t=>t.kind==='Парк'):venues.filter(t=>!kinds||kinds.includes(places[t.key].kind))
   const words=normalize(q).split(/\s+/).filter(w=>!['ул','вул','улица','вулиця','ст','метро','м1','м2','трц','тц','просп','проспект'].includes(w))
   const key=words.join(' ')
   const road=/^(ул|вул|улица|вулиця)\s/.test(normalize(q))
   const exact=normalize(q)
-  const score=t=>normalize(t.name)===exact?5:road&&t.kind==='Вулиця'?4:normalize(t.name)===key?3:normalize(t.name).startsWith(key)?2:(t.kind==='М2'||t.kind==='М1')?1.5:t.kind==='Вулиця'?1:0
+  const score=t=>normalize(t.name)===exact?(t.category?6:5):road&&t.kind==='Вулиця'?4:normalize(t.name)===key?3:normalize(t.name).startsWith(key)?2:(t.kind==='М2'||t.kind==='М1')?1.5:t.kind==='Вулиця'?1:0
   return catalog.filter(t=>words.every(word=>t.tokens.includes(word))).sort((a,b)=>score(b)-score(a))
  }
  function list(){
@@ -309,7 +311,7 @@ const CityMap=(()=>{
   $('startRoute').disabled=!!t.viewOnly
   $('startRoute').textContent=t.viewOnly?'Немає доступного підходу':'Прокласти маршрут'
   $('mode').disabled=isolated||!!t.viewOnly||!surfaceOpen(t.station)||zone==='link'||!surfaceOpen(station)
-  if($('mode').disabled||t.kind==='М1')$('mode').value='metro'
+  if($('mode').disabled)$('mode').value='metro'
   picked=t;level=false;tab='all';search.value='';search.blur?.();list()
   const [x,y]=t.kind==='М1'?centers[t.station]:t.point
   Object.assign(view,{x,y,s:t.kind==='Вулиця'?.68:Math.max(view.s,1.15)})
