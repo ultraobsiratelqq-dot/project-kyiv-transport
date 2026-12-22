@@ -1,0 +1,320 @@
+[
+ {
+  "station": 30,
+  "kind": "burger",
+  "name": "Queen Kyiv",
+  "building": 160684707,
+  "poi": 160684707,
+  "door": 1727188773,
+  "floors": 1,
+  "approximate": true,
+  "approach": 1414014931
+ },
+ {
+  "station": 31,
+  "kind": "coffee",
+  "name": "Сова",
+  "building": 163731917,
+  "poi": 163731917,
+  "door": 4275497958,
+  "floors": 1,
+  "approximate": true,
+  "approach": 864286389
+ },
+ {
+  "station": 31,
+  "kind": "burger",
+  "name": "Колиба",
+  "building": 477567392,
+  "poi": 477567392,
+  "door": 8381511842,
+  "floors": 1,
+  "approximate": true,
+  "approach": 902369320
+ },
+ {
+  "station": 31,
+  "kind": "coffee",
+  "name": "Київський Рай",
+  "building": 432918864,
+  "poi": 432918864,
+  "door": 1754133310,
+  "floors": 1,
+  "approximate": true,
+  "approach": 1388105630
+ },
+ {
+  "station": 32,
+  "kind": "hotel",
+  "name": "Готель «Турист» · лобі",
+  "building": 997873200,
+  "poi": 997873200,
+  "door": 659909506,
+  "floors": 1,
+  "approximate": true,
+  "approach": 51695673
+ },
+ {
+  "station": 33,
+  "kind": "mall",
+  "name": "ТЦ «Дитячий світ»",
+  "building": 23650489,
+  "poi": 23650489,
+  "door": 7051503911,
+  "floors": 3,
+  "approximate": true,
+  "approach": 754855118
+ },
+ {
+  "station": 34,
+  "kind": "mall",
+  "name": "ТРЦ «Проспект»",
+  "building": 298139211,
+  "poi": 298139211,
+  "door": 7320199507,
+  "floors": 2
+ },
+ {
+  "station": 32,
+  "kind": "burger",
+  "name": "МакДональдз",
+  "building": 150173216,
+  "poi": 150173216,
+  "door": 3577738099,
+  "floors": 1
+ },
+ {
+  "station": 32,
+  "kind": "home",
+  "name": "Під’їзд · Микільсько-Слобідська вулиця 1-А",
+  "building": 149732784,
+  "poi": 149732784,
+  "door": 1626882285,
+  "floors": 2
+ },
+ {
+  "station": 32,
+  "kind": "mall",
+  "name": "ТРЦ Комод",
+  "building": 35486454,
+  "poi": 35486454,
+  "door": 4391263096,
+  "floors": 3
+ },
+ {
+  "station": 32,
+  "kind": "market",
+  "name": "Новус",
+  "building": 112092109,
+  "poi": 112092109,
+  "door": 3807314360,
+  "floors": 1
+ },
+ {
+  "station": 33,
+  "kind": "coffee",
+  "name": "На Підвіконні",
+  "building": 28868073,
+  "poi": 10125042610,
+  "door": 13449208823,
+  "floors": 1
+ },
+ {
+  "station": 33,
+  "kind": "shop",
+  "name": "MLT",
+  "building": 27904591,
+  "poi": 4874630307,
+  "door": 13374636091,
+  "floors": 1
+ },
+ {
+  "station": 33,
+  "kind": "shop",
+  "name": "Humana",
+  "building": 23151586,
+  "poi": 992934512,
+  "door": 13408514851,
+  "floors": 1
+ },
+ {
+  "station": 33,
+  "kind": "shop",
+  "name": "Бадьорий",
+  "building": 28868070,
+  "poi": 12728144864,
+  "door": 13374703283,
+  "floors": 1
+ },
+ {
+  "station": 33,
+  "kind": "home",
+  "name": "Під’їзд · вулиця Будівельників 41",
+  "building": 108514502,
+  "poi": 108514502,
+  "door": 13301944149,
+  "floors": 2
+ },
+ {
+  "station": 33,
+  "kind": "home",
+  "name": "Під’їзд · бульвар Ярослава Гашека 4",
+  "building": 23151566,
+  "poi": 23151566,
+  "door": 13408445281,
+  "floors": 2
+ },
+ {
+  "station": 33,
+  "kind": "library",
+  "name": "Бібліотека ім. В.Сосюри",
+  "building": 23634017,
+  "poi": 4524972961,
+  "door": 13374852868,
+  "floors": 1
+ },
+ {
+  "station": 33,
+  "kind": "pharmacy",
+  "name": "АНЦ",
+  "building": 25584681,
+  "poi": 1437754264,
+  "door": 13374561994,
+  "floors": 1
+ },
+ {
+  "station": 33,
+  "kind": "pharmacy",
+  "name": "Бажаємо здоров'я",
+  "building": 23634985,
+  "poi": 986679981,
+  "door": 13374852865,
+  "floors": 1
+ },
+ {
+  "station": 33,
+  "kind": "burger",
+  "name": "Тісто та Хміль",
+  "building": 28868072,
+  "poi": 12140155474,
+  "door": 13374760610,
+  "floors": 1
+ },
+ {
+  "station": 33,
+  "kind": "market",
+  "name": "Фора",
+  "building": 23634985,
+  "poi": 4872606234,
+  "door": 986679978,
+  "floors": 1
+ },
+ {
+  "station": 34,
+  "kind": "books",
+  "name": "Атласи та карти",
+  "building": 37974820,
+  "poi": 3157671862,
+  "door": 3167862456,
+  "floors": 1
+ },
+ {
+  "station": 34,
+  "kind": "coffee",
+  "name": "Kavavar",
+  "building": 186547266,
+  "poi": 10939042965,
+  "door": 13149312001,
+  "floors": 1
+ },
+ {
+  "station": 34,
+  "kind": "shop",
+  "name": "Andi",
+  "building": 450540770,
+  "poi": 12160866490,
+  "door": 12429924296,
+  "floors": 1
+ },
+ {
+  "station": 34,
+  "kind": "shop",
+  "name": "Коло",
+  "building": 610485539,
+  "poi": 10939049162,
+  "door": 13141192078,
+  "floors": 1
+ },
+ {
+  "station": 34,
+  "kind": "burger",
+  "name": "Don Pomodoro",
+  "building": 33737715,
+  "poi": 10930748308,
+  "door": 13153080081,
+  "floors": 1
+ },
+ {
+  "station": 34,
+  "kind": "home",
+  "name": "Під’їзд · вулиця Гната Хоткевича 6",
+  "building": 110682535,
+  "poi": 110682535,
+  "door": 13149312041,
+  "floors": 2
+ },
+ {
+  "station": 34,
+  "kind": "pharmacy",
+  "name": "Подорожник",
+  "building": 369120520,
+  "poi": 14497055574,
+  "door": 7670749125,
+  "floors": 1
+ },
+ {
+  "station": 34,
+  "kind": "market",
+  "name": "Novus",
+  "building": 231945289,
+  "poi": 231945289,
+  "door": 3196297451,
+  "floors": 1
+ },
+ {
+  "station": 35,
+  "kind": "burger",
+  "name": "Kebab and Shawarma",
+  "building": 327386729,
+  "poi": 13032211849,
+  "door": 5588635062,
+  "floors": 1
+ },
+ {
+  "station": 35,
+  "kind": "mall",
+  "name": "Маяк",
+  "building": 108520526,
+  "poi": 108520526,
+  "door": 4309854846,
+  "floors": 3
+ },
+ {
+  "station": 35,
+  "kind": "bazaar",
+  "name": "Базар на Лісовій",
+  "building": 327386729,
+  "poi": 327386729,
+  "door": 12630051907,
+  "floors": 1
+ },
+ {
+  "station": 35,
+  "kind": "mall",
+  "name": "ТЦ «Даринок»",
+  "building": 107096702,
+  "poi": 107096702,
+  "door": 11006010165,
+  "floors": 2
+ }
+]

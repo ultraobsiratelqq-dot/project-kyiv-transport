@@ -56,7 +56,8 @@ function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
    detailAt=time+5+Math.random()*9
   }
   const southern=outside&&Podil.active&&player.y>74700
-  const west=outside&&Podil.active&&(x<-2600||x<2670&&y>1100&&y<3600)
+  const coast=outside&&x>2600&&x<5030
+  const west=outside&&Podil.active&&(x<-2600||x<2670&&y>1100&&y<3600||x>=2670)
   if(outside&&Podil.active&&sourceList!==Podil.list){
    sourceList=Podil.list
    nature=sourceList.filter(o=>o.kind==='park'||o.kind==='tree')
@@ -65,10 +66,10 @@ function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
   }else if(!outside&&sourceList){sourceList=null;nature=[];fountains=[];arteries=[]}
   const park=(west||southern)&&nature.some(o=>o.kind==='park'&&o.contains(player.x,player.y))
   const avenue=(west||southern)&&!park&&arteries.some(o=>o.kind==='road'&&o.lanes>=3&&o.distance(player.x,player.y)<340)
-  const hub=southern&&dist(player.x,player.y,...KyivGeo.world([330,6610]))<2200
-  const crowd=hub?.085:park?.013:avenue?.063:southern?.026:.051
-  level(voices.gain,inside?({railHall:.076,southHall:.072,food:.057,museum:.014,theatre:.029,home:.008,library:.012,post:.031,terminal:.065,mall:.049,expo:.024}[kind]??.038):outside?Math.min(crowd,walkers.length*.004):0,.29)
-  if(park&&!paused&&darkness()<.58&&time>birdsAt){
+  const hub=outside&&x>9050&&Math.abs(y-150)<320||southern&&dist(player.x,player.y,...KyivGeo.world([330,6610]))<2200
+  const crowd=coast&&x>3600?.032:hub?.085:park?.013:avenue?.063:southern?.026:.051
+  level(voices.gain,inside?({railHall:.076,southHall:.072,hotel:.026,bazaar:.071,food:.057,museum:.014,theatre:.029,home:.008,library:.012,post:.031,terminal:.065,mall:.049,expo:.024}[kind]??.038):outside?Math.min(crowd,walkers.length*.004):0,.29)
+  if((park||coast&&x>3650)&&!paused&&darkness()<.58&&time>birdsAt){
    level(grove.pan,Math.sin(time*1.6)*.82)
    const f=1700+560*Math.random()
    tone(f,.14,0,.044,f*1.52,grove);tone(f*1.34,.19,.16,.031,f*.91,grove)

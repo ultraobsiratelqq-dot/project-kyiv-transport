@@ -52,3 +52,18 @@ for reverse in (False,True):
  gaps={st:min(math.dist(pts[n],(x,y)) for n in seen for i,x,y in portals if meta['redDoors'][str(i)]==st) for st in range(22,29)}
  print('Road reach',len(seen),[round(x) for x in gaps.values()])
  assert max(gaps.values())<200
+
+# Compare the eastern, directed road component around all four mainland hubs.
+from shapely.geometry import LineString,Point
+for reverse in (False,True):
+ root=min(graph,key=lambda n:math.dist(pts[n],(9260,135) if reverse else (5860,1540)))
+ seen={root};q=[root]
+ for n in q:
+  for v in graph.get(n,()):
+   if v not in seen:seen.add(v);q.append(v)
+ gaps=[min(math.dist(pts[n],(x,y)) for n in seen) for x,y in [(5887,1555),(6927,1101),(8165,662),(9275,120),(8006,3316)]]
+ print('East road reach',len(seen),[round(x) for x in gaps])
+ assert max(gaps)<200
+assert any(id==32488744 and level>0 for a,b,id,d,level,*_ in edges['roads'])
+assert any(k=='road' and 'Солов' in a[3] for (k,i),a in rows.items())
+assert all(i in rows for i in [('park','163735324/0'),('house','45041666/0')])

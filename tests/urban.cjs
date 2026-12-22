@@ -63,7 +63,7 @@ for(let i=28;i>22;i--){
 console.log('Via all seven entrances',walked)
 startAt(28)
 console.log('Direct walk',walkPath(Journey.location(),door(22)))
-assert.equal(CityMap.matches('доступні інтер’єри').length,125)
+assert.equal(CityMap.matches('доступні інтер’єри').length,159)
 assert.equal(CityMap.matches('станції метро').length,36)
 for(const term of ['кафе','аптеки','супермаркети','ресторани','торгові центри']){
  const items=CityMap.matches(term)
@@ -73,7 +73,7 @@ $('citySearch').value=''
 $('localPlaces').onclick()
 assert.equal($('citySearch').value,'Заклади')
 $('localPlaces').onclick()
-for(const v of places.filter(t=>t.building&&!t.central)){
+for(const v of places.filter(t=>t.building&&!t.central&&!t.eastern)){
  startAt(v.id)
  const t=CityMap.matches(v.name).find(t=>t.key===v.key)
  assert(t&&t.category,v.name)

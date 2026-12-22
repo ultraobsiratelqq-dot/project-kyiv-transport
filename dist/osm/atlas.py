@@ -62,7 +62,7 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
    if g.is_empty or g.geom_type not in ['LineString','Polygon']:continue
    g=g.simplify(.65)
    if g.is_empty:continue
-   if title and (kind in ('road','park','plaza') or kind=='house' and len(title)<64):
+   if title and (kind in ('road','park','plaza','sand','bazaar','residential') or kind=='house' and len(title)<64):
     size=g.area if kind!='road' else g.length
     if size>candidates.get(title,(0,))[0]:
      p=g.representative_point() if g.geom_type=='Polygon' else g.interpolate(.5,normalized=True)
@@ -70,16 +70,15 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
    paths=[g.exterior,*g.interiors] if g.geom_type=='Polygon' else [g]
    data=[[round(n,1) for p in r.coords for n in p] for r in paths]
    vector.append([kind,title,attr,*[round(x,1) for x in g.bounds],data])
- codes={'park','water','house','path','road','plaza','parking','play','campus','bazaar','residential','industrial','retail'}
+ codes={'sand','park','water','house','path','road','plaza','parking','play','campus','bazaar','residential','industrial','retail'}
  for (kind,key),a in rows.items():
   if kind not in codes:continue
   name=a[3]
   if kind in ('path','road'):
-   if a[6]<0 and kind=='path' and a[2][0][0]>2700:continue
    g=LineString(a[2]);attr=a[4] if kind=='road' else 0
    if name:
     v=ways[int(key)][1]
-    if v.get('name:ru'):aliases[name]=v['name:ru']
+    if v.get('name:ru') or v.get('old_name'):aliases[name]=(' '.join([v.get('name:ru',''),v.get('old_name','')])).strip()
   else:
    g=make_valid(Polygon(a[2][0],a[2][1:]));attr=0
   record(kind,g,name,attr)
@@ -150,13 +149,13 @@ def compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,metro,
   e[3:]=access
  # Keep legacy keys in place. Resolve a mapped doorway to its reachable outdoor landing.
  if 3806504759 in nodes:
-  for place in [v for file in ('western.json','central.json') for v in json.loads(Path(__file__).with_name(file).read_text())]:
+  for place in [v for file in ('western.json','central.json','eastern.json') for v in json.loads(Path(__file__).with_name(file).read_text())]:
    building=place['building'];door=place['door'];station=place['station']
-   assert ('house',str(building)+'/0') in rows and ((door in ways[building][0] and nt[door].get('entrance')) or (place.get('approximate') and door in ways[579466886][0])),place
+   assert ('house',str(building)+'/0') in rows and ((door in ways[building][0] and nt[door].get('entrance')) or (place.get('approximate') and door in ways[place.get('approach',579466886)][0])),place
    point=nodes[door];landing=snap(*point)
    assert landing and math.dist(landing,point)<10,place
    meta['shops'].append([door,station,place['kind'],place['name'],*point,*landing,building,place['floors']])
- meta['infrastructure']=[[a[0],a[2]] for a in rows.values() if a[0] in ('rail','stop') and (a[2][0][0] if a[0]=='rail' else a[2][0])<2670]
+ meta['infrastructure']=[[a[0],a[2]] for a in rows.values() if a[0] in ('rail','stop')]
 
  search=[]
  for title,(_,kind,x,y) in candidates.items():

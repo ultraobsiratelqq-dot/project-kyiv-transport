@@ -1,5 +1,6 @@
 const {ctx,run,nodes}=require('./harness.cjs')
 const fs=require('fs')
+ctx.eastTest=!!process.env.EAST
 const routes=ctx.routes=[]
 ctx.frame=name=>{if(process.env.SHOTS)fs.writeFileSync(process.env.SHOTS+'/'+name+'.jpg',nodes.world.toBuffer('image/jpeg',92))}
 run(fs.readFileSync('dist/osm/walk.js','utf8'))
@@ -67,10 +68,11 @@ function startAt(i){
  resetGame(true,i);daySeconds=43200;enter('street',...KyivGeo.world(door(i)));step()
 }
 
-const legs=[[22,21],[21,20],[20,19],[19,18],[18,29],[18,7],[28,18],[28,29],[28,-1],[28,17]]
+const legs=eastTest?[[30,31],[31,32],[29,30],[31,-2],[31,-3],[31,-4],[32,33],[33,34],[34,35],[32,35],[33,-5]]:[[22,21],[21,20],[20,19],[19,18],[18,29],[18,7],[28,18],[28,29],[28,-1],[28,17]]
+if(eastTest){assert.equal(KyivGeo.component(door(30)),KyivGeo.component(door(31)));assert.equal(KyivGeo.component(door(31)),KyivGeo.component(door(32)))}
 for(const [i,j] of legs){
  startAt(i)
- const target=j===-1?CityMap.matches('Басейна вулиця').find(t=>t.kind==='Вулиця'):{station:j,name:names[j],point:door(j)}
+ const target=j<-1?CityMap.matches(['Дитячий','Венеція пляж','Молодіжний','Гашека'][-j-2]).find(t=>t.kind===(j===-5?'Вулиця':'Пляж')):j===-1?CityMap.matches('Басейна вулиця').find(t=>t.kind==='Вулиця'):{station:j,name:names[j],point:door(j)}
  assert(target)
  Journey.build(target,'walk')
  assert(!Journey.active.rail);assert.equal(Journey.active.status,'ok')
@@ -78,7 +80,7 @@ for(const [i,j] of legs){
  assert(dist(...Journey.location(),...target.point)<3)
  console.log('WALK',i,j,length)
 }
-assert.equal(CityMap.matches('доступні інтер’єри').length,125)
+assert.equal(CityMap.matches('доступні інтер’єри').length,159)
 assert.equal(CityMap.matches('станції метро').length,36)
 for(const term of ['вокзали','театри','музеї','кафе','аптеки','супермаркети','ресторани','торгові центри']){
  const items=CityMap.matches(term)
@@ -88,12 +90,12 @@ $('citySearch').value=''
 $('localPlaces').onclick()
 assert.equal($('citySearch').value,'Заклади')
 $('localPlaces').onclick()
-for(const v of places.filter(t=>t.central)){
+for(const v of places.filter(t=>eastTest?t.eastern:t.central)){
  startAt(v.id)
  const t=CityMap.matches(v.name).find(t=>t.key===v.key)
  assert(t&&t.category,v.name)
  Journey.build(t,'walk');assert(!Journey.active.rail)
- const length=walkPath(Journey.location(),t.point)
+ console.log("CHECK",v.key,v.name);const length=walkPath(Journey.location(),t.point)
  act(/Увійти/);assert.equal(venue,v)
  for(let level=1;level<=v.floors;level++){
   assert.equal(floorNo,level)

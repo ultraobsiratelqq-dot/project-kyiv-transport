@@ -151,6 +151,14 @@ const Session=(()=>{
  $('continueGame').onclick=()=>{launch.hidden=true;setHelp(false);last=performance.now()}
  $('redTrip').onclick=()=>{pending=null;resetGame(false,18);save()}
  $('newTrip').onclick=()=>{pending=null;resetGame(false);save()}
+ $('coverage').textContent=(osmIndex.area/1e6).toFixed(2).replace('.',',')+' км² міста'
+ $('eastBuild').textContent='Карта '+osmIndex.keys.length+' секторів · '+osmIndex.counts.house+' будівель · '+(osmIndex.build||'оновіть сторінку')
+ $('eastTrip').onclick=()=>{
+  const id=Number($('eastStop').value)
+  if(!Number.isInteger(id)||id<30||id>35)return
+  if(saved&&!confirm('Почати нову гру замість поточного збереження?'))return
+  pending=null;resetGame(true,id);save();showToast(names[id]+' · М1')
+ }
  $('setOptions').onclick=()=>{launch.hidden=true;setHelp(true)}
  addEventListener('pagehide',save)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})

@@ -8,8 +8,8 @@ for(const s of Journey.stops){
 }
 for(const [x,y] of [[3500,2590],[4900,1970]])assert(!KyivGeo.contains(x,y))
 assert.equal(new Set(Podil.exits.map(e=>e.id)).size,192)
-assert.equal(new Set(osmIndex.keys).size,1536)
-assert.equal(places.length,125)
+assert.equal(new Set(osmIndex.keys).size,1747)
+assert.equal(places.length,159)
 `)
 const dir='dist/osm/'
 const graph=new Map(),vertices=new Map()

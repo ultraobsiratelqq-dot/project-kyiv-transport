@@ -16,7 +16,7 @@ railTree=STRtree([LineString(a[2]) for a in rails])
 paths=[a for a in items.values() if a[0]=='path']
 pathTree=STRtree([LineString(a[2]) for a in paths])
 routes=json.load(open(sys.argv[1]))
-assert len(routes)==55
+assert len(routes)==(45 if '--east' in sys.argv else 55)
 crossings=STRtree([Point(x) for x in m['stationCrossings']])
 for i,points in enumerate(routes):
  route=MultiLineString([(a[:2],b[:2]) for a,b in zip(points,points[1:]) if not b[2] and a[:2]!=b[:2]])
@@ -29,3 +29,12 @@ for i,points in enumerate(routes):
    assert r[6]!=0 or len(crossings.query(pt,predicate='dwithin',distance=5.5)) or any(paths[k][6]!=0 and LineString(paths[k][2]).distance(pt)<5 for k in near),(i,r[1],pt)
   print(i,'rail',r[1],r[6],p.wkt[:90],[(paths[k][1],paths[k][6]) for k in near][:8])
 print('Checked',len(routes),'routes against',len(obstacles),'buildings and water polygons')
+if '--east' in sys.argv:
+ from shapely.ops import unary_union
+ for points,layer,w in zip(routes,['crossing','east'],[418131087,43202195]):
+  deck=items['path',str(w)]
+  assert deck[6]==1
+  river=unary_union([Polygon(p) for p in m[layer]['water']])
+  over=LineString([p[:2] for p in points]).intersection(river)
+  assert over.length>150 and LineString(deck[2]).buffer(3.2).covers(over),w
+  print('Elevated sidewalk',w,'within deck',round(over.length,1))

@@ -43,7 +43,7 @@ const geoTraffic=(()=>{
   return ped?t>=24&&t<30:Math.abs(Math.cos(angle))>.707?t<10:t>=12&&t<22
  }
  // Ground pedestrians pass beneath the Shuliavka and Metro bridge decks. Use way IDs, not screen coordinates.
- const deck=new Set([32534220,32551722,310875937,114003355,1495842000,23260778,37558185,99872134])
+ const deck=new Set([32534220,32551722,310875937,114003355,1495842000,23260778,37558185,99872134,23278430,107288485,6163754,23386315,23386321,27759124,27759129,23154503,28458494,28458495,117430761,117430792,28549405,32488744])
  function route(edge,car){
   const g=car?roads:paths,points=[],lane=Math.random()
   let total=0,prev=null
@@ -101,11 +101,24 @@ const geoTraffic=(()=>{
   const id=Math.floor(Math.random()*100),kind=car&&Podil.nearest(player.y)===21&&id%3===0?2:id%6
   const o=Object.assign(free.pop()||{},{path,s:0,id,kind,geo:true,paint:kind===2?'#ffbf2c':paints[id%7],blocked:0,length:[70,76,73,91,105,90][kind],speed:0,max:car?116+id%62:41+id%29})
   Object.assign(o,at(o,0))
+  o.activity='walk';o.rest=0
+  if(!car&&o.x>82000){
+   const [u,v]=KyivGeo.metres(o.x,o.y)
+   if(u<4900){
+    o.activity=id%4?'stroll':'run';o.max=id%4?39:93
+   }else if(u>8950&&v<620&&id%3===0){
+    o.activity='shop';o.max=35
+   }
+   if(id%4===1&&Podil.list.some(t=>t.kind==='stop'&&dist(o.x,o.y,...t.pts[0])<125)){
+    o.activity='wait';o.rest=4+id%10
+   }
+  }
   if(pool.some(a=>dist(a.x,a.y,o.x,o.y)<(car?159:27))||obstructed(o,car&&o.length))return recycle(o)
   if(car?walkers.some(w=>nearBody(o,w.x,w.y)):motors.some(a=>nearBody(a,o.x,o.y)))return recycle(o)
   pool.push(o)
  }
  function step(o,dt,car){
+  if(!car&&o.rest>0){o.rest-=dt;return true}
   let limit=Infinity
   o.blink=false
   for(let j=o.i;j<o.path.length;j++){
@@ -183,7 +196,8 @@ const geoTraffic=(()=>{
     rr(w.x+11,w.y+3,10,13,2,w.id%2?'#a34c29':'#334462',ink,1)
     rect(w.x+12,w.y+8,8,1,gold)
    }
-   person(w.x,w.y,colors[w.id%colors.length],0,w.speed?state.clock*9:0,false,Math.sign(Math.sin(w.angle))||1)
+   if(w.activity==='shop')rr(w.x+6,w.y,10,12,2,'#bc7f38',ink,1)
+   person(w.x,w.y,w.activity==='run'?'#f87047':colors[w.id%colors.length],0,w.speed?state.clock*9:0,false,Math.sign(Math.sin(w.angle))||1)
   }
   if(debug&&nodes)for(const g of [roads,paths,rails])for(const [id,edges] of g){
    const [x,y]=nodes.get(id)

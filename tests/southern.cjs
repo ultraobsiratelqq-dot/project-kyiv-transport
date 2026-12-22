@@ -9,8 +9,8 @@ ctx.assert=require('node:assert/strict')
 vm.runInContext(`
 size();$('southStart').onclick();daySeconds=43200
 listPlaces();assert.equal(station,15)
-assert.equal(entrances.length,18)
-assert.equal(Podil.exits.filter(e=>e.station>=9).length,47)
+assert.equal(entrances.length,36)
+assert.equal(Podil.exits.filter(e=>e.station>=9&&e.station<18).length,47)
 for(const name of ['Ocean Plaza','Respublika Park'])assert.equal(places.filter(v=>v.name===name).length,1)
 for(let i=9;i<18;i++){
  enter('street',...entrances[i]);Podil.update()

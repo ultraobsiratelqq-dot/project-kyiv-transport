@@ -112,7 +112,7 @@ def poly(k,id,g,t):
   if label and (k=='campus' or 'Гостин' in label or 'Контрактова площа'==label):
    pt=a.representative_point();labels.append([label,pt.x,pt.y,a.area])
   if k in ['house','water','feature','fountain']:houses.append(a)
-  detail=[t.get('building:material',''),t.get('start_date',''),t.get('shop','')] if k=='house' and (a.centroid.y<-525 or a.centroid.y>3150) else []
+  detail=[t.get('building:material',''),t.get('start_date',''),t.get('shop','')] if k=='house' and (a.centroid.y<-525 or a.centroid.y>3150 or a.centroid.x>4900) else []
   emit(k,str(id)+'/'+str(j),a,label,t.get('building',''),t.get('building:levels',''),*detail)
 # Ground-level railway reserve, with two grade-separated passenger walkways.
 if 3803423898 in nodes:
@@ -140,6 +140,7 @@ for i,m,t in rels:
  if not k:continue
  def rings(role):return unary_union(list(polygonize([linegeom(ways[v][0]) for r,v,_ in m if r==role and v in ways])))
  g=rings('outer').difference(rings('inner'))
+ if i==1601508:g=g.difference(linegeom(ways[32488744][0]).buffer(7))
  if g.is_empty:continue
  poly(k,'r'+str(i),g,t)
  used.update(v for r,v,_ in m if v in ways and typ(ways[v][1])==k)
@@ -156,12 +157,18 @@ for i,(ids,t) in ways.items():
  if bands and t.get('natural')=='beach':k='sand'
  if bands and i==1391271169:k='fountain'
  if bands and i in (315589075,315589104):k='canopy'
- if bands and i==436160459:k='park'
+ if bands and i in (436160459,163735324):k='park'
  if bands and i==102154922:k='campus'
- if bands and (t.get('leisure')=='playground' or (t.get('leisure')=='pitch' and g.centroid.x<-2700)):k='play'
+ if bands and (t.get('leisure')=='playground' or (t.get('leisure')=='pitch' and (g.centroid.x<-2700 or g.centroid.x>2600))):k='play'
+ if bands and t.get('amenity')=='marketplace' and not t.get('building'):k='bazaar'
  if bands and i==1228847812:
   # Kyiv branch of the Dnipro, relation 66398. Close on the east edge of the extract only.
-  poly('water',i,river.intersection(parts[0].buffer(8)),{'name:uk':'Дніпро'})
+  # Limit river collision to the right bank. The actual river under
+  # elevated paths is painted from crossing.water below the bridge.
+  shore=river.intersection(parts[0].buffer(8)).intersection(box(-6000,-9000,4000,2700))
+  if 418131087 in ways and len(parts)==1:
+   shore=shore.intersection(box(-6000,-9000,3160,2700))
+  poly('water',i,shore,{'name:uk':'Дніпро'})
  if bands and g.centroid.y>570:
   if i==101164909:k='feature'
   if t.get('amenity')=='fountain':k='fountain'
@@ -172,14 +179,16 @@ for i,(ids,t) in ways.items():
   if t.get('amenity')=='marketplace' or i==47905316:k='bazaar'
   if t.get('leisure')=='playground':k='play'
  if bands and i==130279870:emit('incline',i,g,name(t));continue
+ if i==163735324:k='park'
  if k and ids[0]==ids[-1] and len(ids)>3:
   if i not in used:poly(k,i,make_valid(Polygon(g.coords)),t)
   continue
  west=bands and -12600<g.centroid.x<-2650 and -1050<g.centroid.y<2700
  h=t.get('highway','');rail=t.get('railway')=='tram' or (west and t.get('railway') in ('rail','light_rail'))
  central=bands and -3150<g.centroid.x<2680 and 1250<g.centroid.y<3600
- if central and t.get("railway")=="rail":rail=True
- under=(west or central) and h in ('steps','footway','pedestrian','path')
+ east=bands and g.centroid.x>2640
+ if (central or east) and t.get("railway")=="rail":rail=True
+ under=(west or central or east) and h in ('steps','footway','pedestrian','path')
  if not rail and h not in 'trunk trunk_link primary primary_link secondary secondary_link tertiary tertiary_link residential unclassified living_street service pedestrian footway path steps cycleway track'.split():continue
  if t.get('indoor')=='yes' or (not under and t.get('location')=='underground'):continue
  road=h not in ['','footway','pedestrian','path','steps','cycleway']
@@ -313,7 +322,8 @@ if bands:
   for bank in banks:
    if bank[0][1]>bank[-1][1]:bank.reverse()
   water=make_valid(Polygon(banks[0]+banks[1][::-1])).intersection(box(2800,1910,4720,3190))
-  meta['crossing']=dict(pair=[points([i]) for i in pair],tunnels=[points([i]) for i in tunnels],track=track,roads=[points([i]) for i in [23260778,37558185]],water=[list(g.exterior.coords) for g in getattr(water,'geoms',[water]) if g.area>1])
+  bankLine=linemerge([linegeom(ways[k][0]) for k in (120735924,120735950)]).intersection(box(2320,2110,3720,3490))
+  meta['crossing']=dict(bank=[list(bankLine.interpolate(m).coords[0]) for m in range(0,int(bankLine.length),6)],pair=[points([i]) for i in pair],tunnels=[points([i]) for i in tunnels],track=track,roads=[points([i]) for i in [23260778,37558185]],water=[list(g.exterior.coords) for g in getattr(water,'geoms',[water]) if g.area>1])
   if 3803636265 in nodes:
    route=[160681163,8742081,8742132,160674700,23240076,23240075,160674698,23386280,23386281,1475989912,1475989913,99693131,99693126,117430786,320848911]
    shore=seq([114929827,120735933])
@@ -344,6 +354,12 @@ if bands:
  from atlas import compile_city
  compile_city(out,meta,chunks,ways,nodes,nt,area,arr,grid,stationNames,sorted(metro),keep_components)
 for (x,y),features in chunks.items():(out/f'{x}_{y}.js').write_text('Podil.receive('+compact(str(x)+'_'+str(y))+','+compact(features)+')',encoding='utf8')
+if 418131087 in ways and 3803636265 in nodes and len(parts)==1:
+ import hashlib
+ from districts import island_water,approach_landscape
+ meta['channelWater']=island_water(nodes,ways)
+ meta["approachLandscape"]=approach_landscape(nodes,ways)
+ meta['build']='E59-'+hashlib.sha256(compact(meta).encode()).hexdigest()[:10]
 (out/'index.js').write_text('const osmIndex='+compact(meta),encoding='utf8')
 if not bands:(out/'network.js').write_text('Podil.receive("network",'+compact(net)+')',encoding='utf8')
 print(counts, len(chunks),len(tram),len(ban),meta['cafe'],meta['labels'][:6],exits)

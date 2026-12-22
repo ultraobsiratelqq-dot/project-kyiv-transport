@@ -68,9 +68,58 @@ const East=(()=>{
  }
  const paths=new WeakMap()
  const pier=deck.track.filter(p=>p[0]<=4003)
+ // An open island platform under a shallow, rounded, cantilevered roof.
+ function hydropark(x,y){
+  c.save();c.translate(4389,2209);c.rotate(-.425)
+  rr(-63,-5.7,126,11.4,4,'#1a362e66')
+  rr(-64,-5,128,10,4.8,'#565d54','#e8ddbb',.3)
+  rr(-60,-4.55,120,9.1,4.2,'#ede7d3')
+  for(let j=-57;j<=57;j+=3){
+   rect(j,-4.4,.15,8.8,'#c7c0aa')
+   if(!(j%9))rect(j,-3.9,.75,7.8,'#fffaf0')
+  }
+  rect(-54,-.54,108,1.08,'#8e9b91')
+  for(const d of [-1,1])for(let j=-54;j<=54;j+=9){
+   rect(j,d*4.6-.42,.62,.84,'#207673')
+   rect(j+1,d*4.8,5,.16,night()>.3?'#fff5b0':'#bcbdb0')
+  }
+  c.restore()
+  for(const [a,b,d] of [[4301.28,2212.61,1],[4320.05,2254.79,-1],[4430.95,2113.17,1]]){
+   c.save();c.translate(a,b);c.rotate(-.425);c.scale(1,d)
+   rect(-5,-1,10,7,'#394745')
+   for(let i=0;i<11;i++)rect(-4.4,i*.51,8.8,.24,'#c6bda8')
+   for(const side of [-1,1]){
+    rect(side*4.9-.5,-1,1,7.1,'#be9d7c')
+    rect(side*4.9-.4,-1,.27,7.1,'#fff5dc')
+   }
+   rect(-6,-2,12,2.4,'#af886b');rect(-6,-2,12,.44,'#fff9e4')
+   rect(-3,-.55,6,.45,'#ffecac')
+   for(const side of [-1,1]){
+    rect(side*4.55-.42,.3,.84,4.7,'#ba9b7a')
+    rect(side*4.55-.24,.3,.48,4.7,'#f3d9b6')
+   }
+   c.scale(1,d)
+   rect(-3.85,-1.34*d-.47,7.7,.98,'#175653')
+   center('Г І Д Р О П А Р К',0,-1.34*d,.63,'#fffada')
+   c.restore()
+  }
+  // Miniature skyline inside the mapped exhibition grounds.
+  if(Math.abs(x-4640)<170&&Math.abs(y-1900)<150){
+   for(const o of Podil.list)if(o.kind==='park'&&o.seed===163735324){
+    c.save()
+    for(let i=0;i<36;i++){
+     const a=4590+i%9*20,b=1872+Math.floor(i/9)*16
+     if(!o.contains(...KyivGeo.world([a,b])))continue
+     rect(a-3,b-2,7,5,'#c0aa94');rect(a-3,b-2,7,2,i%3?'#a44737':'#4a9370')
+     if(i%3===0)ellipse(a,b,1.8,1.8,'#efca5a')
+    }
+    c.restore()
+   }
+  }
+ }
  function surface(){
   const [x,y]=KyivGeo.metres(cam.x,cam.y)
-  if(x<5250&&(x<2640||x>4860||y<1670||y>3280))return
+  if(x<5250&&(x<2640||x>5250||y<1670||y>3280))return
   c.save()
   const origin=KyivGeo.world([0,0])
   c.translate(...origin);c.scale(16,16)
@@ -88,6 +137,16 @@ const East=(()=>{
    c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash);c.stroke(shape.geometry)
   }
   if(x>=5250){localStreet(x,y,trace);c.restore();return}
+  // The Rusanivska crossing has a separate northern path and two road decks.
+  if(x>4520&&y<2250){
+   for(const path of osmIndex.east.roads){
+    trace(path,'#e1ddc6',10);trace(path,'#4e5864',9);trace(path,'#efede0',.18,[4,6])
+   }
+   for(const path of osmIndex.east.rails){
+    trace(path,'#726f68',4.2);trace(path,'#383c40',2.8,[.26,.46])
+    trace(path,'#b3b6b9',1.8);trace(path,'#534f4a',1.4)
+   }
+  }
   for(const path of deck.roads){
    trace(path,'#c7c6b7',9);trace(path,'#58616b',8);trace(path,ivoryRed,.17,[4,6])
   }
@@ -106,6 +165,16 @@ const East=(()=>{
    trace(path,'#112a39',5);trace(path,'#e6c893',.55,[1.5,1.5])
   }
   c.setLineDash([])
+  if(x>4030&&x<4900)hydropark(x,y)
+  if(x<3520){
+   const shine=night()>.25
+   for(const [a,b] of deck.bank){
+    if(Math.abs(a-x)>105||Math.abs(b-y)>90)continue
+    ellipse(a,b,.32,.32,'#d7e2db')
+    if(shine)for(let k=1;k<7;k++)rect(a+k*1.25,b-k*.8+Math.sin(k+state.clock)*.49,1.6,.24,'#ffdd8e88')
+   }
+   trace(deck.bank,'#495f63',.22)
+  }
   c.save();c.translate(3097,2753);c.rotate(-.408)
   const under=Math.hypot(x-3097,y-2753)<48
   c.globalAlpha=under?.42:1
@@ -203,7 +272,24 @@ const East=(()=>{
  function concourse(s,w){
   for(const d of [-1,1]){
    c.save();c.scale(d,1)
-   if(s.id===32){
+   if(s.id===31){
+    // Cream stone courses, bronze seams and ceramic gulls above the stairs.
+    for(let j=-410;j<410;j+=32){
+     rect(w-102,j,102,31,'#ebd6b7');rect(w-102,j,102,4,'#896349')
+     rect(w-102,j+4,102,2,'#f8e9d8')
+    }
+    rect(130,-342,w-234,94,'#187571')
+    for(let i=137;i<w-105;i+=9)rect(i,-342,1,94,'#b1e6d642')
+    for(let i=0;i<3;i++){
+     const x=172+i*80,y=-290+14*Math.sin(i*2)
+     line(x-19,y-7,x,y+7,'#f9eed1',4);line(x,y+7,x+23,y-13,'#fff9dc',5)
+    }
+   }else if(s.id===30){
+    rect(w-55,-418,56,836,'#4d888e')
+    for(let j=-405;j<418;j+=50){
+     rect(w-53,j,50,5,'#d1ebed');rect(w-48,j+6,44,41,'#81afb0')
+    }
+   }else if(s.id===32){
     for(let i=0;i<8;i++){
      rect(w-55,-360+90*i,55,89,'#749598')
      rect(w-53,-358+90*i,50,68,'#b3d2cb')
@@ -371,7 +457,24 @@ const East=(()=>{
    rect(l,d*(elevated?462:69)-32,r-l,65,'#30465542')
    for(let x=Math.floor(l/360)*360;x<r;x+=360){
     const v=d*(elevated?476:84)
-    if(s.id>=32)canopy(s,x,v,d)
+    if(s.id===31){
+     c.save();c.translate(x,v);c.scale(1,d)
+     rect(0,-27,360,61,'#ece8d9')
+     for(let i=0;i<360;i+=30){
+      rect(i,-26,5,60,'#aaa99e');rect(i+4,-26,6,60,'#fffdf3')
+     }
+     rect(0,30,360,5,'#fcf5e3')
+     for(let i=0;i<2;i++){
+      const a=i*180
+      rect(a-18,-26,36,51,'#155456')
+      for(let j=-15;j<=12;j+=6)rect(a+j,-25,5,49,j%4?'#33877e':'#55a398')
+      rect(a-9,-22,18,37,'#1c6565')
+      for(let k=0;k<4;k++)ellipse(a+Math.sin(k*1.57)*5,-4+Math.cos(k*1.57)*8,3,5,'#d46553')
+      ellipse(a,-4,3,3,'#ebbf60')
+      rect(a+46,17,85,6,'#fffbd9')
+     }
+     c.restore()
+    }else if(s.id>=32)canopy(s,x,v,d)
     else{
     rect(x,v-18,350,37,elevated?'#516e82':'#d7e5df')
     for(let i=0;i<350;i+=25)rect(x+i,v-18,3,37,'#edf6ec8a')

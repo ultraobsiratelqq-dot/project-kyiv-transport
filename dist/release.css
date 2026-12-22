@@ -94,3 +94,5 @@
 .redLine #routeProgress{background:#f55362}
 .redLine .route-caption{color:#ffbdbe}
 @media(max-width:540px){.launchRow{flex-wrap:wrap}.launchRow button{min-width:42%}}
+
+.eastStart{margin:8px 0 12px}.eastStart select{flex:1;min-width:0;background:#11263b;color:white;border:1px solid #7996a8;border-radius:9px;padding:10px;font:inherit}.eastStart button{margin:0}.launch #eastBuild{display:block;color:#a6c8d4;font-size:12px}

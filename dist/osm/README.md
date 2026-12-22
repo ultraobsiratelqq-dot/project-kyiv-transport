@@ -1,4 +1,4 @@
-# М2 і центральна ділянка М1 · дані та імпортер
+# Київ · М1 і М2 · дані та імпортер
 
 © OpenStreetMap contributors
 https://www.openstreetmap.org/copyright
@@ -200,3 +200,37 @@ python importer.py region.geojson output_json "-662,-525,848,712.5"
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.498,50.434,30.503,50.438
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.541,50.450,30.555,50.453
 - https://api.openstreetmap.org/api/0.6/map?bbox=30.542,50.435,30.554,50.438
+
+## 0.5.9 · східна ділянка
+© OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright
+База data.zip також містить eastern.json. Поле approach позначає пішохідний шлях біля фасаду замість непідтвердженого входу. Приміщення умовні. Ключі об’єктів OSM збережені. Берегова лінія відтворена за сегментами відношень 66398, 1601508 та 1601510. На Венеційському мосту 32488744 вода відокремлена від проходу. Додаткові фрагменти API для імпорту
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.552,50.449,30.569,50.456
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.569,50.450,30.580,50.458
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.580,50.436,30.591,50.445
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.591,50.440,30.607,50.446
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.591,50.457,30.604,50.461
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.607,50.442,30.622,50.449
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.622,50.463,30.636,50.468
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.640,50.449,30.652,50.453
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.652,50.454,30.667,50.459
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.667,50.454,30.670,50.470
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.624,50.443,30.640,50.449
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.620,50.437,30.636,50.443
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.618,50.428,30.636,50.437
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.608,50.431,30.618,50.442
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.618,50.443,30.624,50.449
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.636,50.431,30.644,50.443
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.591,50.435,30.608,50.440
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.604,50.457,30.607,50.459
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.636,50.464,30.652,50.470
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.580,50.456,30.591,50.458
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.553,50.432,30.565,50.436
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.618,50.442,30.624,50.443
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.624,50.468,30.636,50.472
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.652,50.470,30.670,50.474
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.608,50.442,30.618,50.446
+- https://api.openstreetmap.org/api/0.6/map?bbox=30.618,50.437,30.620,50.442
+
+Пішохідна смуга мосту Метро проходить уздовж OSM 418131087,
+Русанівського метромосту — 43202195, Венеційського мосту — 32488744.
+Ширина ігрової смуги є наближенням. Дані не є рекомендацією щодо реального проходу.

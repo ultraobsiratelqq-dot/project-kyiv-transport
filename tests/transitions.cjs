@@ -48,6 +48,7 @@ console.log('passages both ways day/night')
 for(const [q,n] of Object.entries({'ул. Крещатик':'вулиця Хрещатик','Льва Толстого':'Площа Українських Героїв','Лыбедская':'Либідська','Гостиный двор':'Гостинний двір','площадь независимости':'Майдан Незалежності','ТРЦ Оушен Плаза':'Ocean Plaza','улица Маршала Малиновского':'вулиця Левка Лукʼяненка','метро Петровка':'Почайна'}))assert.equal(CityMap.matches(q)[0]?.name,n)
 for(const v of CityMap.stationsList)assert.equal(CityMap.matches(v.name)[0].name,v.name)
 for(const v of CityMap.catalog.filter(t=>t.kind==='Орієнтир'||t.key!=null||t.kind==='М2')){
+ if(v.viewOnly){CityMap.choose(v);assert($('startRoute').disabled,v.name);continue}
  const from=Journey.at(Podil.exits.reduce((a,b)=>dist(...Journey.at(a),...v.point)<dist(...Journey.at(b),...v.point)?a:b))
  const path=solve({pairs:[[from,v.point]]}).paths?.[0]
  assert(path,v.name)

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101920"><title>YIV TRANSPORT SIMULATOR 2D — 0.5.8 Pre-Alpha: Central Urban Expansion &amp; Interiors</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="map.css"><link rel="stylesheet" href="release.css"></head>
+<html lang="uk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101920"><title>YIV TRANSPORT SIMULATOR 2D — 0.5.9 Pre-Alpha: Eastern Full Urban Coverage</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="map.css"><link rel="stylesheet" href="release.css"></head>
 <body>
 <main id="game">
 <canvas id="world" aria-label="Ігровий світ метро"></canvas>
@@ -30,18 +30,20 @@
 <div class="message" id="toast" role="status"></div>
 <div class="interaction" id="interaction"><kbd>E</kbd><span>Підійди до дверей вагона</span></div>
 <div class="controls"><div class="desktop-hints"><div><kbd>W</kbd><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div></div><span>Ходити</span><div class="control-divider"></div><kbd>E</kbd><span>Дія</span><div class="control-divider"></div><kbd>SHIFT</kbd><span>Біг</span></div><button id="sprint" aria-pressed="false">Біг</button><div class="dpad" aria-label="Сенсорне керування"><button data-move="up" aria-label="Вгору">▲</button><button data-move="left" aria-label="Ліворуч">◀</button><button data-move="down" aria-label="Вниз">▼</button><button data-move="right" aria-label="Праворуч">▶</button></div><button id="action" class="action"><b>E</b><span id="actionLabel">Дія</span></button></div>
-<div class="game-foot"><span>М1 + М2 <b>0.5.8</b></span><span id="task">Вільна поїздка</span><button id="reset">Почати знову</button></div>
+<div class="game-foot"><span>М1 + М2 <b>0.5.9</b></span><span id="task">Вільна поїздка</span><button id="reset">Почати знову</button></div>
 <div id="welcome" hidden>
  <section class="launch">
   <div class="studio">YAROSLIVKA STUDIOS</div>
   <div class="routeBadge"><span>М2</span><span class="redBadge">М1</span> Через Дніпро</div>
   <h1>YIV TRANSPORT<br>SIMULATOR <em>2D</em></h1>
-  <p>0.5.8 Pre-Alpha: Central Urban Expansion &amp; Interiors</p>
+  <p>0.5.9 Pre-Alpha: Eastern Full Urban Coverage</p>
   <div class="trackArt" aria-hidden="true"></div>
   <div class="branch"><b>М1</b> Лісова ↔ Академмістечко · 18 станцій</div>
-  <ul><li>36 станцій метро</li><li>Інтерактивна карта Києва</li><li>Перехід на Хрещатик</li><li>58,32 км² міста · 125 інтер’єрів</li></ul>
+  <ul><li>36 станцій метро</li><li>Інтерактивна карта Києва</li><li>Перехід на Хрещатик</li><li><span id="coverage"></span> · 159 входів до закладів</li></ul>
   <button id="continueGame">Почати гру</button>
   <div class="launchRow"><button id="redTrip">Нова гра · М1</button><button id="newTrip">Нова гра · М2</button><button id="setOptions">Налаштування</button></div>
+  <div class="launchRow eastStart"><select id="eastStop" aria-label="Початок прогулянки"><option value="30">Дніпро</option><option value="31">Гідропарк</option><option value="32" selected>Лівобережна</option><option value="33">Дарниця</option><option value="34">Чернігівська</option><option value="35">Лісова</option></select><button id="eastTrip">Нова гра · На вулиці</button></div>
+  <small id="eastBuild"></small>
   <details><summary>Історія розробки</summary>
    <p>Прототип · Платформа, двері та поїздка у вагоні.</p>
    <p>0.4.6 · Urban Foundation та імпорт OpenStreetMap.</p>
@@ -58,6 +60,7 @@
    <p>0.5.3 · Нивки, Святошин, Житомирська та Академмістечко. 19 поїздів на М1.</p>
    <p>0.5.4 · Арсенальна, Дніпро та Гідропарк. Міст Метро й перші відкриті платформи. 25 поїздів на М1.</p>
    <p>0.5.5 · Лівобережна, Дарниця, Чернігівська та Лісова. Русанівський метроміст і 32 поїзди на М1.</p>
+   <p>0.5.9 · Пішохідні маршрути від Дніпра до Лісової, острови Гідропарку та квартали лівого берега.</p>
    <p>0.5.8 · Від Академмістечка до Теремків пішки. 45 нових інтер’єрів, вокзальний конкорс і Басейна.</p>
    <p>0.5.7 · Від Академмістечка до КПІ пішки. 35 нових інтер’єрів. Щоб знайти відчинені двері, введіть «заклади» на карті й перевірте години роботи.</p>
    <p>0.5.6 · Обкатка М1 та М2. Відновлення на ескалаторах, виправлення виходів і навігації, оптимізація набережної.</p>

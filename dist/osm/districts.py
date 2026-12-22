@@ -82,7 +82,7 @@ def station_districts(base,ways,nodes,relations,available,xy):
   if not t.get('building') or len(ids)<4 or ids[0]!=ids[-1]:continue
   if not all(i in nodes for i in ids):continue
   x,y=nodes[ids[0]]
-  if not ((1600<x<10000 and -600<y<3300) or (-3700<x<2950 and 900<y<3900) or (-12600<x<-2220 and -1050<y<2700)):continue
+  if not ((1600<x<10600 and -940<y<3890) or (-3700<x<2950 and 900<y<3900) or (-12600<x<-2220 and -1050<y<2700)):continue
   geom=make_valid(Polygon([nodes[i] for i in ids]))
   if geom.area:roofs.append(geom)
   if osm_id==150632557:landmarks[3]=geom
@@ -134,9 +134,78 @@ def station_districts(base,ways,nodes,relations,available,xy):
    surface=unary_union([surface,*add])
   surface=Polygon(surface.exterior)
   assert available.buffer(.01).covers(surface)
+  if 23110295 in ways and 3803636265 in nodes:
+   def path(*ids):
+    return linemerge([[nodes[n] for n in ways[i][0]] for i in ids])
+   def side(ids,x):
+    seq=list(path(*ids).coords)
+    return make_valid(Polygon(seq+[(x,seq[-1][1]),(x,seq[0][1])]))
+   def largest(g):
+    return max(getattr(g,'geoms',[g]),key=lambda v:v.area)
+   def finish(g):
+    g=largest(g.intersection(available.buffer(-1)))
+    for _ in range(50):
+     extras=[roofs[j].buffer(1.3,quad_segs=2) for j in tree.query(g.boundary,predicate='intersects') if not g.covers(roofs[j]) and available.covers(roofs[j].buffer(1.3))]
+     if not extras:break
+     g=largest(unary_union([g,*extras]))
+    return Polygon(g.exterior)
+   strip=LineString([nodes[i] for i in [3804612585,3804139642]]).buffer(715)
+   right=finish(unary_union([surface,circles[4],strip.intersection(side([120735924,120735950],0).buffer(-1))]))
+   # Complete the southern edge well outside the playable buffer.
+   seq=list(path(141119305,120735941,30053891,114929831,120735933).coords)
+   venus=make_valid(Polygon(seq+[(seq[-1][0],4500),(seq[0][0],4500)]))
+   dolo=Polygon(path(114929824,23591762,114929829).coords)
+   venice=LineString([nodes[n] for n in ways[32488744][0]]).buffer(6)
+   park=Point(nodes[3803423898]).buffer(715).union(box(3880,1440,4640,2000))
+   island=finish(unary_union([park.intersection(venus.buffer(-1)),park.intersection(dolo.buffer(-1)),venice,circles[5]]))
+   left=LineString([nodes[i] for i in [3803383803,3803601761,3803615569,3803636265]]).buffer(715)
+   gashek=unary_union([LineString([nodes[n] for n in ids]) for ids,t in ways.values() if 'Гашека' in t.get('name','') and t.get('highway')])
+   approach=LineString([(6915,1110),(7280,1770),(7460,2450),(7930,2695),(8120,3190)])
+   coast=side([37834880,549011117,120735920,120735930],12500)
+   bank=finish(unary_union([*circles[6:],left.intersection(coast.buffer(-1)),gashek.buffer(285),approach.buffer(310),box(8330,960,8920,1440)]))
+   group=[right,bank,island]
+   # One surveyed pedestrian deck per crossing, including its shore approach.
+   # The second parallel sidewalk would enclose the motorway in an exterior-only ring.
+   decks=[]
+   for wid in (458264618,418131087,704402947,1212576920,43202195,127748447):
+    ids,t=ways[wid]
+    assert t.get('foot')=='designated' and t.get('access') not in ('no','private')
+    decks.append(LineString([nodes[n] for n in ids]).buffer(3.2))
+   area=unary_union(group+decks)
+   print('bridge union',area.geom_type,area.area,flush=True)
+   assert area.geom_type=='Polygon' and not area.interiors
+   print('catchments',[(g.bounds,g.area) for g in group],flush=True)
+   assert area.is_valid and available.buffer(.01).covers(area)
+   return area,[g.area for g in group]
   return MultiPolygon([surface,*sorted(circles[4:],key=lambda p:-p.area)]),[surface.area,*[z.area for z in circles[4:]]]
  result=unary_union([base,*circles])
  parts=sorted(result.geoms,key=lambda z:-z.area)
  assert len(parts)==len(circles)
  merged=MultiPolygon([Polygon(z.exterior) for z in parts])
  return merged,[round(z.area,2) for z in circles]
+def island_water(nodes,ways):
+ # OSM shorelines of Dolobetskyi and Venetian islands. Only the water
+ # outside the walkable outline is painted, below the elevated road.
+ def chain(*ids):
+  return list(linemerge([[nodes[n] for n in ways[i][0]] for i in ids]).coords)
+ rim=chain(114929824,23591762,114929827,114929831,30053891)
+ if rim[0][1]>rim[-1][1]:rim.reverse()
+ water=make_valid(Polygon(rim+[(3150,rim[-1][1]),(3150,rim[0][1])])).intersection(box(3400,1300,4698,2200))
+ return [list(g.exterior.coords) for g in getattr(water,'geoms',[water]) if g.area>1]
+
+def approach_landscape(nodes,ways):
+ # Context beyond the clipping boundary near the approach. No new collision
+ # or routing surfaces. Use the same OSM alignment as the playable path.
+ coast=list(linemerge([[nodes[n] for n in ways[i][0]] for i in [37834880,549011117,120735920,120735930]]).coords)
+ land=make_valid(Polygon(coast+[(6200,coast[-1][1]),(6200,coast[0][1])])).intersection(box(4780,1400,5500,2180))
+ result=[['bank',list(land.exterior.coords)]]
+ for i,(ids,t) in sorted(ways.items()):
+  if len(ids)<2 or not (4550<nodes[ids[0]][0]<5750 and 1230<nodes[ids[0]][1]<2400):continue
+  kind=t.get('highway')
+  if t.get('natural')=='wood' or t.get('landuse') in ('forest','grass'):kind='wood'
+  if kind not in ('wood','primary','primary_link','service','footway','path','cycleway','residential'):continue
+  if t.get('bridge') or t.get('tunnel'):continue
+  pts=[nodes[n] for n in ids]
+  g=Polygon(pts) if kind=='wood' and len(pts)>3 and ids[0]==ids[-1] else LineString(pts)
+  if g.intersects(land):result.append([kind,pts])
+ return result

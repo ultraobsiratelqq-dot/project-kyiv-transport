@@ -66,7 +66,8 @@ const CityKit=(()=>{
   const floors=Math.min(24,Number(o.dir)||3)
   const shop=['retail','commercial','kiosk','shop'].includes(type)
   const flat=!model&&(floors>=6||shop||['office','industrial','apartments','government'].includes(type))
-  const wall=model==='academy'?'#e1b356':model==='arcade'?'#c3aea0':model==='contracts'?'#e6d9bb':model==='dome'?'#ce8665':type==='office'?'#86a2a3':type==='government'?'#d2b88a':shop?'#ac7556':flat?'#bebcb3':['#c58a66','#dfbf80','#a4b9ac','#c3ab97','#e5d6b7'][i%5]
+  const leftBank=x>KyivGeo.world([5070,0])[0]
+  const wall=leftBank&&type==='apartments'?(floors>12?['#adc1c9','#cfac84','#b3babd'][i%3]:['#c9bba8','#b08166','#b4b5ac','#baaf99'][i%4]):model==='academy'?'#e1b356':model==='arcade'?'#c3aea0':model==='contracts'?'#e6d9bb':model==='dome'?'#ce8665':type==='office'?'#86a2a3':type==='government'?'#d2b88a':shop?'#ac7556':flat?'#bebcb3':['#c58a66','#dfbf80','#a4b9ac','#c3ab97','#e5d6b7'][i%5]
   const roof=model==='dome'?'#855047':flat?['#8a8e8d','#757d82','#8d857b'][i%3]:['#647874','#81675b','#69757c','#955e4b','#737669'][i%5]
   const [a,d]=o.axis
   c.save();c.clip(o.path,'evenodd')
@@ -74,6 +75,13 @@ const CityKit=(()=>{
   if(q){
    c.save();c.translate((x+r)/2,(y+b)/2);c.rotate(Math.atan2(d,a))
    const s=Math.hypot(r-x,b-y)/2
+   if(leftBank&&type==='apartments'){
+    for(let j=-s;j<s;j+=floors>12?119:80){
+     rect(j,-s,3,2*s,'#454e5955')
+     rect(j,-23,54,46,floors>12?'#75909b':'#9d9688')
+     rect(j+2,-19,49,11,'#ffffff3b')
+    }
+   }
    if(!flat)rect(-s,-s,2*s,s,'#fff5ce2f')
    const pitch=flat?66:13
    for(let j=-s;j<s;j+=pitch)rect(j,-s,1.4,2*s,'#1f272c40')

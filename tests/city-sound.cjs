@@ -16,7 +16,7 @@ async function test(){
   const b=fs.readFileSync(root+a.file)
   assert.equal(b.toString('ascii',0,4),'RIFF')
   assert.deepEqual([b.readUInt16LE(20),b.readUInt16LE(22),b.readUInt32LE(24),b.readUInt16LE(34)],[1,1,22050,16])
-  const s={hour:13,zone:'inside',building:a.building,x:a.x,y:a.y}
+  const s={hour:13,zone:a.street?'street':'inside',building:a.building,x:a.x,y:a.y}
   assert.equal(cityMix(a,s).gain,a.volume)
   assert.equal(cityMix(a,{...s,x:a.x+a.radius}),null)
   assert.equal(cityMix(a,{...s,paused:true}),null)
@@ -28,7 +28,7 @@ async function test(){
   }
   console.log(a.id,(b.length-44)/44100)
  }
- assert.equal(loads,2);assert.equal(starts,4);assert.equal(stops,4)
+ assert.equal(loads,new Set(cityRecordings.map(a=>a.file)).size);assert.equal(starts,2*cityRecordings.length);assert.equal(stops,starts)
  console.log('PASS PCM, lazy loading, reuse, attenuation, pan, shutdown (mock audio graph)')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

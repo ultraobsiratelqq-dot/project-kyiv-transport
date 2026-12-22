@@ -2,7 +2,13 @@
 const vm=require('vm'),fs=require('fs'),{createCanvas,Path2D}=require('@napi-rs/canvas')
 const nodes={},noop=()=>{},el=()=>Object.assign(createCanvas(1000,620),{clientWidth:1000,clientHeight:620,previousElementSibling:{},value:50,style:{},dataset:{},addEventListener:noop,setAttribute:noop,add:noop,append:noop,appendChild:noop,replaceChildren:noop,remove:noop,querySelector:()=>({}),querySelectorAll:()=>[],classList:{add:noop,remove:noop,toggle:noop},getBoundingClientRect:()=>({width:1000,height:620})})
 const read=f=>fs.readFileSync('dist/'+f,'utf8')
-const ctx=vm.createContext({console,performance,Path2D,Option:class{},Image:class{},localStorage:{getItem:()=>null},addEventListener:noop,devicePixelRatio:1,matchMedia:()=>({matches:false}),setTimeout:noop,requestAnimationFrame:noop,document:{createElement:el,body:el(),getElementById:id=>nodes[id]??=el(),querySelectorAll:()=>[],querySelector:el,addEventListener:noop,head:{append(t){vm.runInContext(read(t.src),ctx);t.onload()}}}})
+const ctx=vm.createContext({collect:global.gc??noop,console,performance,Path2D,Option:class{},Image:class{},localStorage:{getItem:()=>null},addEventListener:noop,devicePixelRatio:1,matchMedia:()=>({matches:false}),setTimeout:noop,requestAnimationFrame:noop,document:{createElement:()=>Object.assign(el(),{width:1,height:1}),body:el(),getElementById:id=>nodes[id]??=el(),querySelectorAll:()=>[],querySelector:el,addEventListener:noop,head:{append(t){loadScript(t.src);t.onload()}}}})
+// Reuse compiled static scripts like the browser cache during this synchronous tour.
+const scripts=new Map()
+function loadScript(path){
+ if(!scripts.has(path))scripts.set(path,new vm.Script(read(path),{filename:path}))
+ scripts.get(path).runInContext(ctx)
+}
 ctx.window=ctx
 for(const [,f]of read('index.html').matchAll(/script src="([^"]+)"/g))vm.runInContext(read(f),ctx,{filename:f})
 for(const mobile of [false,true]){
@@ -28,18 +34,20 @@ vm.runInContext(`
 size()
 $('streetStart').onclick()
 assert.equal(Podil.nearest(player.y),0)
+let loads=0
 function loadAt(p){
+ if(++loads%12===0)collect()
  enter('street',...p);Podil.update()
  assert(Podil.ready&&Podil.live<=10)
  assert(!blocked(...p),p.join(','))
 }
 function advanceTransition(){
- for(let n=0;n<16;n++)update(.035)
+ update(.035,.56)
 }
 for(const e of Podil.exits){
- loadAt(e.at);const a=Podil.action();assert(a&&a[0].includes(names[e.station]),e.id)
+ loadAt(e.at);const a=Podil.action();if(e.outOnly){assert(a[0].includes('Лише вихід'));continue}assert(a&&a[0].includes(names[e.station]),e.id)
  a[1]();advanceTransition();assert.equal(zone,'hall');assert.equal(station,e.station)
- assert.deepEqual(Podil.exitFor(station),e.at)
+ assert.deepEqual(Podil.exitFor(station),e.inOnly?Podil.exits.filter(z=>!z.inOnly&&z.station===station).sort((a,b)=>dist(...a.at,...e.at)-dist(...b.at,...e.at))[0].at:e.at)
 }
 console.log(Podil.exits.length,'exits OK')
 daySeconds=43200

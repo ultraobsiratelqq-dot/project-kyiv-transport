@@ -40,7 +40,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
   if(!street&&s.style==="mosaic"&&n>.3){c.save();c.translate(x,y);c.rotate(.785);rect(-5,-5,10,10,s.trim);c.restore()}
  }
  stationBands(s,w,plat)
- if(area==="hall"&&s.id>=32)East.concourse(s,w)
+ if(area==="hall"&&s.id>=30)East.concourse(s,w)
  c.restore()
  if(plat){
   for(const side of [-1,1]){

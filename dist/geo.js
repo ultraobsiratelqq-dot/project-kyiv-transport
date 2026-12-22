@@ -135,8 +135,12 @@ const Podil=(()=>{
   if(building){
    const variant=osm%3
    if(key>=79){
-    v.central=true
+    v.central=id<30;v.eastern=id>=30
     v.color=({food:'#975322',theatre:'#8c2839',museum:'#3f6563',railHall:'#684931',southHall:'#20657a'})[kind]||v.color
+    if(v.eastern){
+     v.color=({hotel:'#25567a',bazaar:'#a85624',shop:'#457173',books:'#943d38',burger:'#92392e',library:'#416858'})[kind]||v.color
+     if(kind==='hotel'){v.open=0;v.close=24}
+    }
     if(kind==='southHall'||kind==='railHall'){v.open=0;v.close=24}
    }
    const paints={mall:['#9c3842','#276171','#273955'],market:['#276540','#255b97','#a44720'],coffee:['#7c422f','#296454','#4b3648'],shop:['#266381','#907034','#534575']}
@@ -148,12 +152,12 @@ const Podil=(()=>{
  Object.assign(places[7],{id:5,x:coffee[0],y:coffee[1],door:coffee[1]-42})
  let lastExit=main,active=false,debug=false,net=null,visible=[],centerKey='',nav=null,frameTime=0,fps=0,last=0
  const cache=new Map(),pending=new Map(),known=new Set(meta.keys),errors=new Map()
- let buildings=new Map(),loading=false,dirty=false
+ let groundRails=[],raisedPaths=[],buildings=new Map(),loading=false,dirty=false
  let wanted=new Set(),current=new Set()
  const key=(x,y)=>Math.floor(x/250)+'_'+Math.floor(y/250)
  function release(){
   podilFrame=null
-  buildings.clear();cache.clear();visible=[];net=nav=null;centerKey='';wanted.clear();current.clear()
+  groundRails=[];raisedPaths=[];buildings.clear();cache.clear();visible=[];net=nav=null;centerKey='';wanted.clear();current.clear()
   geoTraffic.reset()
  }
  function load(k){
@@ -189,6 +193,8 @@ const Podil=(()=>{
    }
   }
   visible=[...unique.values()].sort((a,b)=>a.order-b.order)
+  groundRails=visible.filter(o=>o.kind==='rail'&&o.h==='rail'&&!o.level)
+  raisedPaths=visible.filter(o=>o.kind==='path'&&o.level)
  }
  function update(){
   const near=zone==='street'&&player.y>north-1500&&player.y<south+1500
@@ -218,10 +224,10 @@ const Podil=(()=>{
   if(!KyivGeo.contains(...p))return true
   if(!cache.has(key(...p)))return true
   // Stop at ground-level railway tracks. Keep mapped raised crossings and tunnels open.
-  if(p[0]>-2950&&p[0]<-1190&&p[1]>2240&&p[1]<3450){
+  if((p[0]>-2950&&p[0]<-1190&&p[1]>2240&&p[1]<3450)||p[0]>5100){
    const nearby=o=>x>=o.l-70&&x<=o.r+70&&y>=o.u-70&&y<=o.b+70
-   if(visible.some(o=>o.kind==='rail'&&o.h==='rail'&&!o.level&&nearby(o)&&o.distance(x,y)<19)&&
-     !visible.some(o=>o.kind==='path'&&o.level&&nearby(o)&&o.distance(x,y)<68)&&
+   if(groundRails.some(o=>nearby(o)&&o.distance(x,y)<19)&&
+     !raisedPaths.some(o=>nearby(o)&&o.distance(x,y)<68)&&
      !meta.stationCrossings.some(([u,v])=>Math.hypot(u-p[0],v-p[1])<5.5))return true
   }
   for(const o of buildings.get(Math.floor(x/512)+"/"+Math.floor(y/512))||[]){
@@ -292,15 +298,41 @@ const Podil=(()=>{
   $('station').textContent=here<=2?'Оболонь':here===3?'Почайна':here<6?'Поділ':names[here]
   $('direction').textContent=currentStreet()
  }
- let riverMask
+ let riverMask,approach
+ function bankContext(){
+  if(!approach){
+   approach=(meta.approachLandscape||[]).map(([kind,pts])=>{
+    const shape=new Path2D()
+    for(const point of pts)shape.lineTo(...world(point))
+    return {shape,kind}
+   })
+  }
+  if(!approach.length)return
+  c.save()
+  c.clip(approach[0].shape)
+  for(const {kind,shape} of approach){
+   if(kind==='wood'||kind==='bank'){
+    c.fillStyle=kind==='bank'?'#9ea88e':'#749269';c.fill(shape)
+   }
+  }
+  for(const {kind,shape} of approach){
+   if(kind==='wood'||kind==='bank')continue
+   const road=['primary','primary_link','service','residential'].includes(kind)
+   c.strokeStyle=road?'#60696e':'#c9c4ac'
+   c.lineWidth=kind==='primary'?144:road?72:31;c.stroke(shape)
+  }
+  c.restore()
+ }
+
  function draw(){
   if(!centerKey)return
   const dx=width/camera.zoom/2+100,dy=height/camera.zoom/2+100
   const l=cam.x-dx,r=cam.x+dx,u=cam.y-dy,b=cam.y+dy
   if(u>south||b<north)return
   const edge=KyivGeo.touches(...metres(l,u),...metres(r,b))
-  if(edge&&metres(r,b)[0]>=2800&&metres(l,u)[0]<=4720&&metres(r,b)[1]>=1910&&metres(l,u)[1]<=3190){
-   if(!riverMask)riverMask=meta.crossing.water.map(ring=>{
+  if(edge&&metres(r,b)[0]>=2800&&metres(l,u)[0]<=5350&&metres(r,b)[1]>=1300&&metres(l,u)[1]<=3190){
+   if(metres(r,b)[0]>4800&&metres(l,u)[1]<2180)bankContext()
+   if(!riverMask)riverMask=meta.crossing.water.concat(meta.east.water,meta.channelWater||[]).map(ring=>{
     const path=new Path2D()
     for(const p of ring)path.lineTo(...world(p))
     path.closePath()

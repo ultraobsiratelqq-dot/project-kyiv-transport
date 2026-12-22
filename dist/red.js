@@ -160,6 +160,9 @@ function redWall(s,side,l,r){
 
 // Landmark roofs in local metres. The source polygon supplies both the mask and the collision hull.
 const redRoofs=new Map([
+ [45041666,[5408,1499,-.446,'МВЦ']],
+ [298139211,[8584,1205,.24,'ПРОСПЕКТ']],
+ [107096702,[9028,502,.02,'ДАРИНОК']],
  [35486454,[5909,1379,-.455,'КОМОД']],
  [997873200,[5798,1682,-.606,'ТУРИСТ']],
  [23650489,[7010,808,-.39,'ДИТЯЧИЙ СВІТ']],
@@ -203,7 +206,33 @@ function redBuilding(o,q,night){
  }
  rect(-125,-100,250,200,'#887c71');ribs(110,90,2,'#aea293')
  const accent={'КОМОД':'#ad4536','ТУРИСТ':'#256282','ДИТЯЧИЙ СВІТ':'#a47821','АРСЕНАЛ':'#953e29','АРСЕНАЛЬНА':'#174d69','KYIV FOOD MARKET':'#823729','GENESIS':'#346b8b','МІНІМАРКЕТ':'#b32c32','ХІТ MALL':'#cd5823','БАУЛ':'#208263'}[type]
- if(type==='library'){
+ if(type==='МВЦ'){
+  rect(-240,-240,480,480,'#9babb0')
+  for(let n=-4;n<=4;n++){
+   const j=n*52
+   rect(-164,j-22,328,44,'#e1e2d9')
+   for(let a=-152;a<161;a+=16)rect(a,j-21,2.4,42,'#afb6b6')
+   rect(-143,j-4,286,8,light)
+  }
+  rect(-37,-10,74,20,'#255176');center('М В Ц',0,0,8,'#fbfff4')
+ }else if(type==='ПРОСПЕКТ'||type==='ДАРИНОК'){
+  const mall=type==='ПРОСПЕКТ'
+  rect(-260,-185,520,370,mall?'#7b888c':'#b0a393')
+  for(let i=-240;i<237;i+=16){
+   rect(i,-181,14,362,mall?'#bec9ce':i%32?'#e1af77':'#a35a3a')
+   for(let j=-150;j<166;j+=36)rect(i+3,j,8,25,light)
+  }
+  rect(-72,-18,144,36,mall?'#475461':'#7f3024')
+  for(let j=0;j<7;j++)rect(-72+j*20,-18,19,4,['#ffac29','#d85334','#a5b958'][j%3])
+  center(type,0,1,9,ivory)
+  if(mall){
+   rect(-124,-13,82,26,'#eee8df')
+   for(let i=0;i<5;i++){
+    c.save();c.translate(-103+i*8,0);c.rotate(.54)
+    rect(-4,-10,7,20,['#e03d39','#7a246c','#e59128','#8fb040','#4baad1'][i]);c.restore()
+   }
+  }
+ }else if(type==='library'){
   rect(-31,-44,62,88,'#d4cfc3')
   for(let i=-38;i<=38;i+=7){
    rect(-25,i,32,5.6,'#adaca1')
