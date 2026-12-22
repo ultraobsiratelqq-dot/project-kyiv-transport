@@ -7,26 +7,35 @@ const KyivGeo=(()=>{
  // Both canvases and the save validator share the importer's playable outline.
  const limit=new Path2D(),boundary=new Path2D(),edges=new Map(),borderCells=new Set()
  const rings=osmIndex.outline?[osmIndex.outline,...(osmIndex.islands||[])]:(osmIndex.bands||[osmIndex.bounds]).map(([l,t,r,b])=>[[l,t],[r,t],[r,b],[l,b],[l,t]])
- // Avoid rasterising all remote island outlines for a local shoreline.
- const envelopes=rings.map(ring=>{
-  const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1])
-  return {ring,l:Math.min(...xs),r:Math.max(...xs),t:Math.min(...ys),b:Math.max(...ys)}
- })
+ // Clip the joined OSM boundary outside a padded viewport. The artificial
+ // closing edges stay outside the canvas. Never use this path for collision.
+ let clip
  function visibleBoundary(l,t,r,b){
-  let match
-  for(const a of envelopes){
-   if(a.r<l||a.l>r||a.b<t||a.t>b)continue
-   if(match)return boundary
-   match=a
+  if(clip&&l>=clip.l&&t>=clip.t&&r<=clip.r&&b<=clip.b)return clip.path
+  const path=new Path2D()
+  clip={l:l-85,t:t-85,r:r+85,b:b+85,path}
+  for(let points of rings){
+   for(const [axis,edge,sign] of [[0,clip.l,1],[0,clip.r,-1],[1,clip.t,1],[1,clip.b,-1]]){
+    if(!points.length)break
+    const out=[]
+    let a=points.at(-1),inside=(a[axis]-edge)*sign>=0
+    for(const z of points){
+     const next=(z[axis]-edge)*sign>=0
+     if(next!==inside){
+      const f=(edge-a[axis])/(z[axis]-a[axis])
+      out.push([a[0]+f*(z[0]-a[0]),a[1]+f*(z[1]-a[1])])
+     }
+     if(next)out.push(z)
+     a=z;inside=next
+    }
+    points=out
+   }
+   if(points.length<3)continue
+   path.moveTo(...world(points[0]))
+   for(let i=1;i<points.length;i++)path.lineTo(...world(points[i]))
+   path.closePath()
   }
-  if(!match)return boundary
-  if(!match.path){
-   match.path=new Path2D()
-   match.path.moveTo(...world(match.ring[0]))
-   for(let i=1;i<match.ring.length;i++)match.path.lineTo(...world(match.ring[i]))
-   match.path.closePath()
-  }
-  return match.path
+  return path
  }
  for(const ring of rings){
   limit.moveTo(...ring[0]);boundary.moveTo(...world(ring[0]))
