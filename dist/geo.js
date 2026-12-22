@@ -370,7 +370,7 @@ const Podil=(()=>{
   East.surface()
   // Surface road decks are painted after the street. Keep the two
   // pedestrian decks visible above them in their own OSM alignment.
-  for(const o of seen)if(o.kind==='path'&&(o.id===418131087||o.id===43202195)){
+  for(const o of seen)if(o.kind==='path'&&(o.seed===418131087||o.seed===43202195)){
    c.save()
    c.lineJoin='round'
    c.strokeStyle='#4b6269';c.lineWidth=101;c.stroke(o.path)
