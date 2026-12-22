@@ -368,6 +368,17 @@ const Podil=(()=>{
   }
   if(edge)c.restore()
   East.surface()
+  // Surface road decks are painted after the street. Keep the two
+  // pedestrian decks visible above them in their own OSM alignment.
+  for(const o of seen)if(o.kind==='path'&&(o.id===418131087||o.id===43202195)){
+   c.save()
+   c.lineJoin='round'
+   c.strokeStyle='#4b6269';c.lineWidth=101;c.stroke(o.path)
+   c.strokeStyle='#e1ddc2';c.lineWidth=90;c.stroke(o.path)
+   c.strokeStyle='#b8b8ac';c.lineWidth=75;c.stroke(o.path)
+   c.strokeStyle='#f9f0c4';c.lineWidth=3;c.setLineDash([25,38]);c.stroke(o.path)
+   c.restore()
+  }
   if(edge){c.save();c.clip(localBoundary)}
   if(edge){c.save();c.strokeStyle='#405962';c.lineWidth=12;c.setLineDash([25,15]);c.stroke(localBoundary);c.restore()}
   Arcade.markers(l,u,r,b)
