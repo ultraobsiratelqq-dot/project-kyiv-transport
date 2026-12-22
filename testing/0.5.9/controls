@@ -1,0 +1,75 @@
+{
+  i: 30,
+  j: 31,
+  meters: 1592,
+  steps: 3401,
+  wait: 141,
+  cells: 10,
+  peak: 10
+}
+{
+  i: 31,
+  j: 32,
+  meters: 2139,
+  steps: 4625,
+  wait: 215,
+  cells: 11,
+  peak: 10
+}
+{
+  i: 29,
+  j: 30,
+  meters: 1341,
+  steps: 2804,
+  wait: 2,
+  cells: 7,
+  peak: 10
+}
+{ i: 31, j: -2, meters: 315, steps: 652, wait: 0, cells: 3, peak: 10 }
+{ i: 31, j: -3, meters: 873, steps: 1798, wait: 0, cells: 6, peak: 10 }
+{ i: 31, j: -4, meters: 910, steps: 1878, wait: 0, cells: 6, peak: 10 }
+{
+  i: 32,
+  j: 33,
+  meters: 1527,
+  steps: 3291,
+  wait: 148,
+  cells: 7,
+  peak: 10
+}
+{
+  i: 33,
+  j: 34,
+  meters: 1598,
+  steps: 3309,
+  wait: 9,
+  cells: 8,
+  peak: 10
+}
+{
+  i: 34,
+  j: 35,
+  meters: 1419,
+  steps: 3008,
+  wait: 74,
+  cells: 8,
+  peak: 10
+}
+{
+  i: 32,
+  j: 35,
+  meters: 4565,
+  steps: 9507,
+  wait: 77,
+  cells: 21,
+  peak: 10
+}
+{
+  i: 33,
+  j: -5,
+  meters: 3555,
+  steps: 7801,
+  wait: 463,
+  cells: 18,
+  peak: 10
+}

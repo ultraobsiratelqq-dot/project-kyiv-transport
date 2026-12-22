@@ -1,0 +1,9 @@
+{
+  i: 32,
+  j: 35,
+  meters: 4565,
+  steps: 9513,
+  wait: 84,
+  cells: 21,
+  peak: 10
+}
