@@ -1,0 +1,172 @@
+{
+  i: 28,
+  j: 27,
+  meters: 1918,
+  steps: 4121,
+  wait: 219,
+  cells: 10,
+  peak: 10
+}
+{
+  i: 27,
+  j: 26,
+  meters: 1967,
+  steps: 4354,
+  wait: 351,
+  cells: 10,
+  peak: 10
+}
+{
+  i: 26,
+  j: 25,
+  meters: 975,
+  steps: 2054,
+  wait: 74,
+  cells: 5,
+  peak: 10
+}
+{
+  i: 25,
+  j: 24,
+  meters: 1287,
+  steps: 2837,
+  wait: 225,
+  cells: 7,
+  peak: 10
+}
+{
+  i: 24,
+  j: 23,
+  meters: 2796,
+  steps: 6255,
+  wait: 522,
+  cells: 14,
+  peak: 10
+}
+{
+  i: 23,
+  j: 22,
+  meters: 1751,
+  steps: 3727,
+  wait: 148,
+  cells: 9,
+  peak: 10
+}
+{
+  i: 22,
+  j: 21,
+  meters: 3097,
+  steps: 6679,
+  wait: 300,
+  cells: 15,
+  peak: 10
+}
+{
+  i: 21,
+  j: 20,
+  meters: 1628,
+  steps: 3606,
+  wait: 236,
+  cells: 8,
+  peak: 10
+}
+{
+  i: 20,
+  j: 19,
+  meters: 1222,
+  steps: 2651,
+  wait: 152,
+  cells: 5,
+  peak: 10
+}
+{
+  i: 19,
+  j: 18,
+  meters: 1025,
+  steps: 2189,
+  wait: 73,
+  cells: 5,
+  peak: 10
+}
+{
+  i: 18,
+  j: 29,
+  meters: 1777,
+  steps: 3938,
+  wait: 225,
+  cells: 9,
+  peak: 10
+}
+{
+  i: 29,
+  j: 30,
+  meters: 1341,
+  steps: 2803,
+  wait: 1,
+  cells: 7,
+  peak: 10
+}
+{
+  i: 30,
+  j: 31,
+  meters: 1591,
+  steps: 3335,
+  wait: 76,
+  cells: 10,
+  peak: 10
+}
+{
+  i: 31,
+  j: 32,
+  meters: 2139,
+  steps: 4972,
+  wait: 562,
+  cells: 11,
+  peak: 10
+}
+{
+  i: 32,
+  j: 33,
+  meters: 1527,
+  steps: 3219,
+  wait: 75,
+  cells: 7,
+  peak: 10
+}
+{
+  i: 33,
+  j: 34,
+  meters: 1599,
+  steps: 3376,
+  wait: 74,
+  cells: 8,
+  peak: 10
+}
+{
+  i: 34,
+  j: 35,
+  meters: 1421,
+  steps: 3016,
+  wait: 77,
+  cells: 8,
+  peak: 10
+}
+{
+  i: 18,
+  j: -1,
+  meters: 1376,
+  steps: 2905,
+  wait: 68,
+  cells: 7,
+  peak: 10
+}
+{ i: 31, j: -2, meters: 315, steps: 655, wait: 3, cells: 3, peak: 10 }
+{
+  i: 32,
+  j: 35,
+  meters: 4566,
+  steps: 9715,
+  wait: 282,
+  cells: 21,
+  peak: 10
+}
