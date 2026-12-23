@@ -404,7 +404,7 @@ const CityMap=(()=>{
  }
  addEventListener('resize',resize)
  addEventListener('keydown',e=>{
-  if(e.code!=='KeyM'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target===search)return
+  if(e.code!=='KeyM'||e.target?.tagName==='TEXTAREA'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target===search)return
   e.preventDefault();sheet.open?close():open()
  })
  let showMini=true

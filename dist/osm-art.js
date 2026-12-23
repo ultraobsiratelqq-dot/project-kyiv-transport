@@ -21,9 +21,10 @@ function osmShape([kind,id,raw,name,lanes,dir,level,h,crossing]){
   let best=Infinity
   for(const ring of rings)for(let i=1;i<ring.length;i++){
    const [a,b]=ring[i-1],dx=ring[i][0]-a,dy=ring[i][1]-b,t=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1),0,1)
-   best=Math.min(best,Math.hypot(x-a-dx*t,y-b-dy*t))
+   const u=x-a-dx*t,v=y-b-dy*t
+   best=Math.min(best,u*u+v*v)
   }
-  return best
+  return Math.sqrt(best)
  }
  const seed=Number(id.match(/\d+/)[0])
  const dots=[]

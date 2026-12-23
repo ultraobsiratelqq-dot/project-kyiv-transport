@@ -5,6 +5,7 @@ function enter(place,x,y){
 
  if(zone==='street'&&place!=='street')clearStreet()
  if(place!=='inside'&&zone==='inside')venue=null
+ if(typeof Comfort!=='undefined')Comfort.reset()
  zone=place;seat=null;player={x,y};cam={x,y};objects=[]
  function add(type,x,y,w,h,extra={}){objects.push({type,x,y,w,h,...extra})}
  function access(y){

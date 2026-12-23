@@ -27,12 +27,12 @@ const Session=(()=>{
  }
  function snapshot(){
   const target=Journey.active?.target
-  return {version:1,sitting:zone==='inside'&&seat?[player.x,player.y]:null,incline:incline(),order:1,line:lineOf(station).id,direction:ride?.dir,station,zone,at:seat||player,angle:Journey.facing,clock:state.clock,daySeconds,trips:state.trips,money,tickets,
+  return {version:1,lift:transfer?.sound==='lift'?[transfer.next,transfer.left]:null,sitting:seat?[player.x,player.y]:null,incline:incline(),order:1,line:lineOf(station).id,direction:ride?.dir,station,zone,at:seat||player,angle:Journey.facing,clock:state.clock,daySeconds,trips:state.trips,money,tickets,
    ride:ride?.id,car:ride?car:0,venue:venue?.key,passage:venue?.k,floorNo,exit:Podil.lastId(),
    trains:trains.map(t=>[t.index,t.t,t.model.id]),selected,target,mode:Journey.active?.mode}
  }
  function save(){
-  if((transfer&&incline()===undefined)||pending||!$('welcome').hidden)return
+  if((transfer&&transfer.sound!=="lift"&&incline()===undefined)||pending||!$('welcome').hidden)return
   try{
    const json=JSON.stringify(snapshot())
    const last=localStorage.getItem(key)
@@ -42,7 +42,7 @@ const Session=(()=>{
  }
  function safe(i){
   ride=null;venue=null;floorNo=1;transfer=null;station=safeIndex(i)?i:0
-  enter('platform',-135,-171)
+  enter('platform',-135,-boardingY(station))
   showToast('Позицію відновлено на платформі · '+names[station])
  }
  function check(){
@@ -51,14 +51,22 @@ const Session=(()=>{
   if(zone==='street'&&!Podil.ready)return
   const point=pending;pending=null
   if(blocked(player.x,player.y)){
+   Comfort.record('Позиція в перешкоді · '+zone+' '+player.x+' / '+player.y)
    if(zone==='street'){
     const e=Journey.exit(Podil.nearest(player.y),Journey.location())
     station=e.station;enter('street',...e.at)
    }else safe(station)
   }
-  if(zone==='inside'&&Array.isArray(point.sitting)){
+  if(zone!=='street'&&Array.isArray(point.sitting)){
+   if(ride){
+    const place=seats.find(s=>s.x===point.sitting[0]&&s.y===point.sitting[1])
+    if(place&&!occupied(ride,car,place)&&dist(player.x,player.y,place.x,place.y)<58){
+     seat=player;player={...place}
+    }
+   }else{
    const chair=objects.find(o=>['chair','bench'].includes(o.type)&&o.x===point.sitting[0]&&o.y===point.sitting[1])
    if(chair&&dist(player.x,player.y,chair.x,chair.y)<180){seat=player;player={x:chair.x,y:chair.y}}
+   }
   }
   if(point.target)Journey.build(point.target,point.mode==='metro'?'metro':'walk')
  }
@@ -126,7 +134,14 @@ const Session=(()=>{
   if(ride)station=ride.s
   venue=s.zone==='inside'?interior:null;floorNo=venue?s.floorNo:1
   transfer=null;seat=null;goal=null;hudAt=-1;roofTime=-1
-  enter(s.zone,s.at.x,s.at.y);restoreIncline(s.incline);pending=s;check()
+  enter(s.zone,s.at.x,s.at.y);restoreIncline(s.incline)
+  if(venue&&Array.isArray(s.lift)){
+   const [to,left]=s.lift
+   if(Number.isInteger(to)&&to>=1&&to<=venue.floors&&to!==floorNo&&Number.isFinite(left)&&left>0&&left<=.42&&objects.some(o=>o.type==='lift')){
+    changeFloor(to,0,'Ліфт')[1]();transfer.left=left
+   }
+  }
+  pending=s;check()
  }
  function resume(){
   let candidate,found=false
@@ -160,6 +175,13 @@ const Session=(()=>{
   pending=null;resetGame(true,id);save();showToast(names[id]+' · М1')
  }
  $('setOptions').onclick=()=>{launch.hidden=true;setHelp(true)}
+ for(const id of ['redTrip','newTrip','reset','podilStart','southStart','heartStart','streetStart']){
+  const start=$(id).onclick
+  $(id).onclick=()=>{
+   if((saved||launch.hidden)&&!confirm('Почати нову гру замість поточної поїздки?'))return
+   start()
+  }
+ }
  addEventListener('pagehide',save)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
  return {tick,snapshot,restore,save,resume,reset(){pending=null}}

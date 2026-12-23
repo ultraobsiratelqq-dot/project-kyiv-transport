@@ -164,16 +164,33 @@ const Podil=(()=>{
  let groundRails=[],raisedPaths=[],buildings=new Map(),loading=false,dirty=false
  let wanted=new Set(),current=new Set()
  const key=(x,y)=>Math.floor(x/250)+'_'+Math.floor(y/250)
+ // Duplicate OSM references share one Path2D only while their chunks are resident.
+ const shapes=new Map()
+ function acquire(feature){
+  const key=feature[0]+':'+feature[1]
+  let entry=shapes.get(key)
+  if(!entry)shapes.set(key,entry={shape:osmShape(feature),users:0})
+  entry.users++
+  return entry.shape
+ }
+ function evict(k){
+  const block=cache.get(k)
+  if(Array.isArray(block))for(const o of block){
+   const key=o.kind+':'+o.id
+   if(!--shapes.get(key).users)shapes.delete(key)
+  }
+  cache.delete(k)
+ }
  function release(){
   podilFrame=null
-  groundRails=[];raisedPaths=[];buildings.clear();cache.clear();visible=[];net=nav=null;centerKey='';wanted.clear();current.clear()
+  groundRails=[];raisedPaths=[];buildings.clear();shapes.clear();cache.clear();visible=[];net=nav=null;centerKey='';wanted.clear();current.clear()
   geoTraffic.reset()
  }
  function load(k){
   if(cache.has(k)||pending.has(k)||performance.now()<(errors.get(k)||0))return
   const tag=document.createElement('script')
   tag.src='osm/'+k+'.js';tag.async=true
-  tag.onload=tag.onerror=()=>{pending.delete(k);tag.remove();if(!cache.has(k)&&wanted.has(k)){errors.set(k,performance.now()+1200);centerKey=''}}
+  tag.onload=tag.onerror=()=>{pending.delete(k);tag.remove();if(!cache.has(k)&&wanted.has(k)){Comfort.record('Чанк не завантажено · '+k);errors.set(k,performance.now()+1200);centerKey=''}}
   pending.set(k,tag);document.head.append(tag)
  }
  function receive(k,data){
@@ -186,7 +203,8 @@ const Podil=(()=>{
    data.mask=mask;net=data;nav=null;geoTraffic.init(data)
    cache.set(k,true)
   }else{
-   cache.set(k,data.map(osmShape));dirty=true;if(!loading&&k===centerKey)rebuild()
+   if(cache.has(k))evict(k)
+   cache.set(k,data.map(acquire));dirty=true;if(!loading&&k===centerKey)rebuild()
   }
  }
  function rebuild(){
@@ -224,7 +242,7 @@ const Podil=(()=>{
    const k=(a+i)+'_'+(b+j)
    if(known.has(k)){wanted.add(k);current.add(k)}
   }
-  for(const k of cache.keys())if(!wanted.has(k))cache.delete(k)
+  for(const k of cache.keys())if(!wanted.has(k))evict(k)
   loading=true;try{for(const k of wanted)load(k)}finally{loading=false}
   rebuild()
  }
@@ -343,12 +361,16 @@ const Podil=(()=>{
    if(metres(r,b)[0]>4800&&metres(l,u)[1]<2180)bankContext()
    if(!riverMask)riverMask=meta.crossing.water.concat(meta.east.water,meta.channelWater||[]).map(ring=>{
     const path=new Path2D()
-    for(const p of ring)path.lineTo(...world(p))
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+    for(const p of ring){
+     const [x,y]=world(p);path.lineTo(x,y)
+     left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y)
+    }
     path.closePath()
-    return path
+    return {path,left,top,right,bottom}
    })
    c.fillStyle='#538ea6'
-   for(const path of riverMask)c.fill(path)
+   for(const o of riverMask)if(o.left<=r&&o.right>=l&&o.top<=b&&o.bottom>=u)c.fill(o.path)
   }
   const localBoundary=edge&&KyivGeo.visibleBoundary(...metres(l,u),...metres(r,b))
   c.save();if(edge)c.clip(localBoundary)
@@ -417,7 +439,7 @@ const Podil=(()=>{
    }
    rect(x-26,y-14,50,28,'#465461')
    for(let i=-4;i<=4;i++)rect(x+i*5,y-14,3,28,'hsl(205 8% '+(51+i*6)+'%)')
-   if(e.outOnly||e.inOnly)plaque(x,y+30,78,e.outOnly?'Вихід':'Вхід',ink,ivoryRed,13)
+   if(e.station<25&&(e.outOnly||e.inOnly))plaque(x,y+30,78,e.outOnly?'Вихід':'Вхід',ink,ivoryRed,13)
    if(e.station===0){
     rr(x-41,y-28,82,16,5,'#973e33','#e0c3a2',2)
     for(let j=-35;j<=35;j+=10)rect(x+j,y-26,3,12,'#c87352')
@@ -426,7 +448,7 @@ const Podil=(()=>{
     for(let i=-1;i<=1;i++)rect(x+i*29-2,y-22,4,43,'#acc4ca')
    }
    if(e.station>=25){
-    plaque(x,y+36,84,'Вихід '+e.number,ink,gold,12)
+    plaque(x,y+36,84,(e.inOnly?'Вхід ':'Вихід ')+e.number,ink,gold,12)
    }
    if(e.station>=32){
     const s=stations[e.station]
@@ -438,8 +460,17 @@ const Podil=(()=>{
      rect(x+j,y-11,2,24,s.trim)
     }
    }else if(e.station===31){
-    rr(x-42,y-22,84,12,3,'#628b83','#efe9cd',2)
-    for(let j=-38;j<=38;j+=13)rect(x+j,y-20,4,10,'#cee5d7')
+    // Hydropark: pale projecting fascia, ribbon glazing and paired posts.
+    rect(x-49,y-21,102,24,'#1b303c66')
+    rr(x-52,y-26,104,15,3,'#d7cfb5','#fff5d5',2)
+    for(let j=-46;j<46;j+=12){
+     rect(x+j,y-24,10,11,'#94aaa4')
+     rect(x+j,y-11,10,8,darkness()>.45?'#ffde95':'#407c82')
+    }
+    for(const j of [-44,-30,30,44]){
+     rect(x+j-2,y-14,4,30,'#efe8cf')
+     rect(x+j-3,y+14,6,3,'#716656')
+    }
    }else if(e.station===30){
     rect(x-38,y-23,76,8,'#62a6ae');rect(x-34,y-16,68,31,'#70bfd873')
    }else if(e.station===28){
@@ -487,14 +518,13 @@ const Podil=(()=>{
   fps=Math.round(frameTime*1000/(now-last));last=now;frameTime=0
   const el=$('osmStats');el.hidden=!debug
   if(!debug)return
-  const [lng,lat]=inverse(player.x,player.y)
-  el.textContent=fps+' FPS · Chunks '+(cache.size-(net?1:0))+' · Будівлі '+visible.filter(o=>o.kind==='house').length+
-   '\nNPC '+walkers.length+' · Авто '+motors.length+' · XY '+Math.round(player.x)+' / '+Math.round(player.y)+
-   (active?'\n'+lat.toFixed(6)+', '+lng.toFixed(6)+' · '+names[nearest(player.y)]+'\nАвто — блакитний · Пішоходи — рожевий':'\nПоза географічною ділянкою')
+  el.textContent=Comfort.details()+'\nNPC '+walkers.length+' · Авто '+motors.length+' · Чанки '+cache.size
  }
  $('devGeo').onchange=e=>debug=e.target.checked
  addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();$('devGeo').checked=debug=!debug}})
  return {lastId:()=>lastExit.id,restoreExit:id=>{lastExit=exits.find(e=>e.id===id)||main},currentStreet,nearest,shops,strip,exitFor,north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
+ get chunk(){return centerKey||'—'},get fps(){return fps},
+ get level(){return raisedPaths.find(o=>player.x>=o.l-35&&player.x<=o.r+35&&player.y>=o.u-35&&player.y<=o.b+35&&o.distance(player.x,player.y)<35)?.level||0},
  get active(){return active},get net(){return net},get list(){return visible},get exit(){return lastExit.at},get live(){return cache.size},get ready(){if(dirty)rebuild();return net&&[...current].every(k=>cache.has(k))}}
 })()
 

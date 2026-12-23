@@ -127,7 +127,8 @@ function makeCityAudio(ctx,bus,noise,source,filter,osc,gain,level,tone,burst){
   }
   if((cafe||kind==='mall')&&time>=beat){
    const f=[293.66,349.23,440,523.25,392,329.63,261.63,329.63][note%8]*(venue.id===2?1.12:1)
-   tone(f,.83,0,kind==='mall'?.016:.041,f,direct);if(note%2===0)tone(f/2,1.3,0,.029,f/2,direct)
+   const volume=typeof Comfort==='undefined'?1:Comfort.values.music/100
+   if(volume)tone(f,.83,0,volume*(kind==='mall'?.016:.041),f,direct);if(volume&&note%2===0)tone(f/2,1.3,0,.029*volume,f/2,direct)
    note++;beat=time+.51
   }
  }

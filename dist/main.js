@@ -35,13 +35,17 @@ function update(dt,elapsed=dt){
  if(zone==='street'){streamCity();if(Podil.active)geoTraffic.tick(dt);else advanceStreet(dt)}
  if(seat||$('cityMap').open||mapPanel.open||$("liftPanel").open)return
  let x=+isDown('right')-isDown('left'),y=+isDown('down')-isDown('up')
- if(!x&&!y){walk=0;footTime=0;return}
+ if(!x&&!y){Comfort.idle();walk=0;footTime=0;return}
  Journey.turn(Math.atan2(y,x))
  const prev={...player}
- const speed=((isDown('run')||running)?220:138)*dt/Math.hypot(x,y)
+ const speed=((isDown('run')||running)?220:zone==="street"?Comfort.values.pace:138)*dt/Math.hypot(x,y)
  const clear=(x,y)=>!blocked(x,y)&&(zone!=="street"||!motors.some(a=>!(a.level<0)&&!a.elevated&&nearBody(a,x,y)))
- if(clear(player.x+x*speed,player.y))player.x+=x*speed
- if(clear(player.x,player.y+y*speed))player.y+=y*speed
+ const slices=Math.ceil(speed/9)||1,dx=x*speed/slices,dy=y*speed/slices
+ for(let n=0;n<slices;n++){
+  if(dx&&clear(player.x+dx,player.y))player.x+=dx
+  if(dy&&clear(player.x,player.y+dy))player.y+=dy
+ }
+ Comfort.track(prev,dt)
  if(prev.x===player.x&&prev.y===player.y)return
  walk+=dt*13;if(y)p.side=Math.sign(y)
  if(footTime<=0){footTime=(isDown('run')||running)?.235:.37;soundscape.step((isDown('run')||running))}footTime-=dt
@@ -87,8 +91,10 @@ function draw(dt){
   y=clamp(y,-edge,edge)
  }
  if(ride)y*=.25
- cam.x=lerp(cam.x,player.x,1-Math.exp(-dt*8))
- cam.y=lerp(cam.y,y,1-Math.exp(-dt*8))
+ // Settle at subpixel precision so the terrain projection cache can be reused.
+ const blend=Comfort.values.ease?1-Math.exp(-dt*8):1
+ cam.x=Math.abs(cam.x-player.x)<.04?player.x:lerp(cam.x,player.x,blend)
+ cam.y=Math.abs(cam.y-y)<.04?y:lerp(cam.y,y,blend)
  c.setTransform(dpr,0,0,dpr,0,0)
  rect(0,0,width,height,'#101d27')
  c.save();c.translate(width/2-cam.x*z,height*.52-cam.y*z);c.scale(z,z)

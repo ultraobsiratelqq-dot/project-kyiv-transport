@@ -96,3 +96,26 @@
 @media(max-width:540px){.launchRow{flex-wrap:wrap}.launchRow button{min-width:42%}}
 
 .eastStart{margin:8px 0 12px}.eastStart select{flex:1;min-width:0;background:#11263b;color:white;border:1px solid #7996a8;border-radius:9px;padding:10px;font:inherit}.eastStart button{margin:0}.launch #eastBuild{display:block;color:#a6c8d4;font-size:12px}
+
+/* M1 · quiet walks keep the map, action prompt and controls reachable */
+.quiet :is(.brand,.location,.desktop-hints,.game-foot,.travel),.quiet #interaction:not(.ready){display:none!important}
+.quiet .hud{justify-content:flex-end;background:none;box-shadow:none;border:0}
+.quiet .route{visibility:hidden}
+:is(.location,.travel,.interaction,.desktop-hints,.dialog){zoom:var(--ui,1)}
+#comfort{padding:14px;background:#102331;border:1px solid #375465;border-radius:14px;margin:12px 0}
+#comfort :is(label,summary){display:block;font:500 15px/1.45 system-ui;padding:9px 0;cursor:pointer;color:#eef8ff}
+#comfort input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:#58d4ba}
+#comfort input[type=range]{display:block;width:100%;height:30px;accent-color:#58d4ba}
+#comfort output{float:right;color:#7be4cd;font-variant-numeric:tabular-nums}
+#comfort button{background:#215362;color:white;border:1px solid #477787;padding:10px 12px;border-radius:10px;width:100%;font-size:15px;min-height:44px}
+#comfort button:disabled{opacity:.55}
+#comfort details{border-top:1px solid #375465;margin-top:12px}
+#comfort summary:before{content:'+  ';color:#7be4cd}
+#comfort details[open] summary:before{content:'−  '}
+#comfort textarea{width:100%;min-height:86px;font:16px system-ui;border-radius:8px;color:#eff8ff;background:#172e40;padding:9px;margin-bottom:10px;user-select:text;touch-action:auto}
+#comfort #issueResult{height:170px}
+#osmStats{white-space:pre-wrap;max-width:min(360px,92vw);overflow-wrap:anywhere}
+@media(pointer:coarse){.dialog :is(button,select),.round{min-height:44px;min-width:44px}}
+@media(max-width:480px){.dialog{padding:14px}.location{max-width:72vw}#comfort{padding:10px}}
+#backToTrip{float:right;position:sticky;top:0;z-index:2;min-height:44px;padding:0 12px;border-radius:12px;background:#96e9d1;color:#102631;font-weight:700;box-shadow:0 2px 6px #0005}
+#comfort{clear:both}
