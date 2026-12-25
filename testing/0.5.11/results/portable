@@ -1,0 +1,35 @@
+Round trip 0 car  undefined
+Round trip 31 street  undefined
+Round trip 31 street seat undefined
+Round trip 29 platform  undefined
+Round trip 29 platform  9
+Round trip 29 rotunda  undefined
+Round trip 21 inside  undefined
+Round trip 21 inside  0.24
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(roomLayer.canvas)
+
+    at evalmachine.<anonymous>:39:1
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at run (/workspace/game/tests/harness.cjs:14:29)
+    at Object.<anonymous> (/workspace/game/tests/portable.cjs:4:1)
+    at Module._compile (node:internal/modules/cjs/loader:1929:14)
+    at Object..js (node:internal/modules/cjs/loader:2060:10)
+    at Module.load (node:internal/modules/cjs/loader:1651:32)
+    at Module._load (node:internal/modules/cjs/loader:1443:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
