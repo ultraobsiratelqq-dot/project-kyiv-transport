@@ -4,6 +4,7 @@ let gateEffect=null
 function enter(place,x,y){
 
  if(zone==='street'&&place!=='street')clearStreet()
+ if(zone==='inside')roomLayer=null
  if(place!=='inside'&&zone==='inside')venue=null
  if(typeof Comfort!=='undefined')Comfort.reset()
  zone=place;seat=null;player={x,y};cam={x,y};objects=[]

@@ -13,7 +13,7 @@ const CityMap=(()=>{
   marker('А-БА-БА-ГА-ЛА-МА-ГА · Басейна, 1/2','Орієнтир',[562,2653],{viewOnly:true,aliases:'видавництво самовивіз абабагаламага'}),
   ...KyivAtlas.sights.map(([name,x,y])=>marker(name,'Орієнтир',[x,y])),...Southern.sights.map(v=>marker(v.name,'Орієнтир',Journey.at(v),{station:v.id})),
   ...Arcade.groups.flatMap(g=>g.doors.map(d=>marker(g.name+' · '+d.label,'Перехід',Journey.at(d),{door:d.osm,station:g.id}))),
-  ...Podil.exits.map(e=>marker((e.number?'Вхід '+e.number+' · ':e.outOnly?'Вихід · ':'Вхід · ')+names[e.station],e.outOnly?'Вихід М1':e.station>=18?'Вхід М1':'Вхід М2',Journey.at(e),{station:e.station,exit:e.id}))]
+  ...Podil.exits.map(e=>marker(((e.outOnly?'Вихід ':'Вхід ')+(e.number||'')+' · ')+names[e.station],e.outOnly?'Вихід М1':e.station>=18?'Вхід М1':'Вхід М2',Journey.at(e),{station:e.station,exit:e.id}))]
  const catalog=pins.filter(t=>!t.exit)
  const known=new Set(catalog.map(t=>normalize(t.name)))
  for(const [name,type,x,y,alias] of KyivAtlas.search){

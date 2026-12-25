@@ -185,10 +185,18 @@ const geoTraffic=(()=>{
   }
   if(timer<=0)timer=.16
  }
+ const bridgeDecks=new WeakMap()
  function draw(debug){
   const seen=o=>Math.abs(cam.x-o.x)<width/camera.zoom/2+140&&Math.abs(cam.y-o.y)<height/camera.zoom/2+140
-  const spans=Podil.list.filter(o=>o.kind==='road'&&o.level>0&&deck.has(o.seed))
-  const covered=a=>!a.level&&spans.some(o=>o.distance(a.x,a.y)<podilWidth(o)/2)
+  let spans=bridgeDecks.get(Podil.list)
+  if(!spans){
+   spans=Podil.list.filter(o=>o.kind==='road'&&o.level>0&&deck.has(o.seed))
+   bridgeDecks.set(Podil.list,spans)
+  }
+  const covered=a=>!a.level&&spans.some(o=>{
+   const pad=podilWidth(o)/2
+   return a.x>=o.l-pad&&a.x<=o.r+pad&&a.y>=o.u-pad&&a.y<=o.b+pad&&o.distance(a.x,a.y)<pad
+  })
   for(const a of motors)if(seen(a)&&!(a.level<0)&&!covered(a))vehicle(a)
   for(const w of walkers)if(seen(w)&&!covered(w)){
    if(w.id%3===0&&w.x<-21000&&w.y>60900&&w.y<73500){

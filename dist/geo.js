@@ -182,7 +182,7 @@ const Podil=(()=>{
   cache.delete(k)
  }
  function release(){
-  podilFrame=null
+  podilFrame=null;viewport=roadLabel=null
   groundRails=[];raisedPaths=[];buildings.clear();shapes.clear();cache.clear();visible=[];net=nav=null;centerKey='';wanted.clear();current.clear()
   geoTraffic.reset()
  }
@@ -312,13 +312,16 @@ const Podil=(()=>{
   const a=Math.round(Math.atan2(y-player.y,x-player.x)*4/Math.PI)
   return '→↘↓↙←↖↑↗'[(a+8)%8]+'  '+name+' · '+Math.round(dist(player.x,player.y,...end)/S)+' м'
  }
+ let roadLabel,viewport
  function currentStreet(){
+  if(roadLabel?.source===visible&&roadLabel.x===player.x&&roadLabel.y===player.y)return roadLabel.name
   let best=650,street=''
   for(const o of visible)if(o.kind==='road'&&o.name&&o.level>=0&&o.l<player.x+650&&o.r>player.x-650&&o.u<player.y+650&&o.b>player.y-650){
    const d=o.distance(player.x,player.y)+o.level*85
    if(d<best){best=d;street=o.name}
   }
-  return street||names[nearest(player.y)]
+  roadLabel={source:visible,x:player.x,y:player.y,name:street||names[nearest(player.y)]}
+  return roadLabel.name
  }
  function hud(){
   const here=nearest(player.y)
@@ -376,7 +379,10 @@ const Podil=(()=>{
   c.save();if(edge)c.clip(localBoundary)
   rect(l,u,r-l,b-u,'#c7c4b8')
 
-  const seen=visible.filter(o=>o.r>l-145&&o.l<r+145&&o.u<b+145&&o.b>u-145)
+  if(viewport?.source!==visible||viewport.l!==l||viewport.r!==r||viewport.u!==u||viewport.b!==b){
+   viewport={source:visible,l,r,u,b,items:visible.filter(o=>o.r>l-145&&o.l<r+145&&o.u<b+145&&o.b>u-145)}
+  }
+  const seen=viewport.items
   osmPaint(seen,l,u,r,b,debug,visible)
   if(active)geoTraffic.draw(debug)
   if(station===23||nearest(player.y)===23){
@@ -511,19 +517,21 @@ const Podil=(()=>{
   }
   c.restore()
  }
+ let frameMs=0
  function stats(){
-  const now=performance.now();frameTime++
+  const now=performance.now()
+  if(!last){last=now;frameTime=0}else frameTime++
   $('osmCredit').hidden=!centerKey
-  if(now-last<450)return
-  fps=Math.round(frameTime*1000/(now-last));last=now;frameTime=0
+  if(!frameTime||now-last<450)return
+  frameMs=((now-last)/frameTime).toFixed(1);fps=Math.round(frameTime*1000/(now-last));last=now;frameTime=0
   const el=$('osmStats');el.hidden=!debug
   if(!debug)return
-  el.textContent=Comfort.details()+'\nNPC '+walkers.length+' · Авто '+motors.length+' · Чанки '+cache.size
+  el.textContent=Comfort.details()
  }
  $('devGeo').onchange=e=>debug=e.target.checked
  addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();$('devGeo').checked=debug=!debug}})
  return {lastId:()=>lastExit.id,restoreExit:id=>{lastExit=exits.find(e=>e.id===id)||main},currentStreet,nearest,shops,strip,exitFor,north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
- get chunk(){return centerKey||'—'},get fps(){return fps},
+ get chunk(){return centerKey||'—'},get fps(){return fps},get frameMs(){return frameMs},
  get level(){return raisedPaths.find(o=>player.x>=o.l-35&&player.x<=o.r+35&&player.y>=o.u-35&&player.y<=o.b+35&&o.distance(player.x,player.y)<35)?.level||0},
  get active(){return active},get net(){return net},get list(){return visible},get exit(){return lastExit.at},get live(){return cache.size},get ready(){if(dirty)rebuild();return net&&[...current].every(k=>cache.has(k))}}
 })()

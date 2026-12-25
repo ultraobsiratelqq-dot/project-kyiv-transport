@@ -57,6 +57,10 @@ const Session=(()=>{
     station=e.station;enter('street',...e.at)
    }else safe(station)
   }
+  if(zone==='street'&&Array.isArray(point.sitting)){
+   const bench=Podil.list.find(o=>o.kind==='bench'&&o.l===point.sitting[0]&&o.u===point.sitting[1])
+   if(bench&&dist(player.x,player.y,bench.l,bench.u)<44){seat=player;player={x:bench.l,y:bench.u}}
+  }
   if(zone!=='street'&&Array.isArray(point.sitting)){
    if(ride){
     const place=seats.find(s=>s.x===point.sitting[0]&&s.y===point.sitting[1])
@@ -112,6 +116,7 @@ const Session=(()=>{
    }
   }
   if(s.zone==='street'&&!KyivGeo.contains(...KyivGeo.metres(s.at.x,s.at.y)))throw Error('bounds')
+  if(s.zone==='inside'&&!Number.isInteger(s.passage??s.venue))throw Error('interior id')
   const interior=s.passage==null?places[s.venue]:Arcade.groups[s.passage]
   if(s.zone==='inside'&&(!interior||!Number.isInteger(s.floorNo)||s.floorNo<1||s.floorNo>interior.floors))throw Error('venue')
   if(s.zone==='car'&&(!trains[s.ride]||!cars.includes(s.car)))throw Error('car')
@@ -160,7 +165,7 @@ const Session=(()=>{
   if(!paused&&performance.now()>=due){due=performance.now()+5000;save()}
  }
  const launch=$('welcome')
- launch.hidden=false;paused=true
+ $('bootNotice').hidden=true;launch.hidden=false;paused=true
  const saved=resume()
  $('continueGame').textContent=saved?'Продовжити гру':'Почати гру'
  $('continueGame').onclick=()=>{launch.hidden=true;setHelp(false);last=performance.now()}
@@ -184,5 +189,5 @@ const Session=(()=>{
  }
  addEventListener('pagehide',save)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
- return {tick,snapshot,restore,save,resume,reset(){pending=null}}
+ return {portable:()=>!pending&&(!transfer||transfer.sound==="lift"||incline()!==undefined),tick,snapshot,restore,save,resume,reset(){pending=null}}
 })()

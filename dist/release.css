@@ -119,3 +119,20 @@
 @media(max-width:480px){.dialog{padding:14px}.location{max-width:72vw}#comfort{padding:10px}}
 #backToTrip{float:right;position:sticky;top:0;z-index:2;min-height:44px;padding:0 12px;border-radius:12px;background:#96e9d1;color:#102631;font-weight:700;box-shadow:0 2px 6px #0005}
 #comfort{clear:both}
+#bootNotice:not([hidden]){position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:14px;background:#101920;color:#f5fbff;font:16px system-ui;z-index:100}
+#bootNotice strong{letter-spacing:.08em}
+#bootNotice span{color:#8edbc9}
+.linesStatus{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;font-weight:650;margin:10px 0}
+.linesStatus span{padding-left:7px;border-left:3px solid #f65461}
+.linesStatus span:nth-child(2){border-color:#39acff}
+.linesStatus span:last-child{border-color:#54ad91;color:#c1d9d2}
+#tripFile{display:block;width:100%;margin-top:8px;font-size:14px}
+#tripFile::file-selector-button{padding:10px;border-radius:8px;background:#bfebde;color:#123238;border:0;min-height:44px}
+#tripStatus{color:#b4eddf;font:14px/1.5 system-ui}
+@media(max-width:480px){
+ .launchRow:not(.eastStart){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #welcome .launchRow:not(.eastStart) button{margin:0;min-height:44px;padding:8px 4px}
+ #setOptions{grid-column:1/-1}
+ .launch .routeBadge{font-size:13px}
+ .launch .studio{letter-spacing:1.6px}
+}

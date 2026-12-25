@@ -365,8 +365,7 @@ function shoppingGallery(v,h){
   c.restore()
  }
 }
-function drawInterior(){
- if(venue.kind==='passage')return Arcade.draw(venue)
+function paintRoomBase(){
  const [w,h]=bounds,v=venue,k=v.kind,wood=['home','coffee','books'].includes(k)
  rr(-w-12,-h-12,2*w+24,2*h+24,13,v.color,ink,5)
  rect(-w,-h,2*w,2*h,wood?'#ae7958':k==='mall'?(v.osm&&v.id<9?'#dfcdb0':v.id===17?'#d8cde0':'#a7c7d2'):'#dfd9c7')
@@ -479,7 +478,37 @@ function drawInterior(){
   plaque(0,-h+19,Math.min(w*1.6,Math.max(238,12*title.length)),title,v.color)
  }
  if(settings44.light)for(let d of [-1,1])for(let f of [-1,1])glow(d*w*.55,f*h*.55,Math.min(280,h*.7),wood?'255,202,115':'255,255,225')
- for(const o of objects)if(Math.abs(o.x-cam.x)<width/camera.zoom/2+o.w/2+90)interiorFixture(o)
+}
+// Only cache the static backdrop at a settled, pixel-identical projection.
+// Moving doors, seats, escalators, posters and people are rendered live.
+let roomLayer=null
+function drawInterior(){
+ if(venue.kind==='passage')return Arcade.draw(venue)
+ const [w,h]=bounds,v=venue,k=v.kind
+ const screen=c,W=c.canvas.width,H=c.canvas.height
+ const m=c.getTransform?.()
+ const cacheable=m&&W*H<=1500000&&(k==='mall'||railwayRoom(v))
+ if(!cacheable)paintRoomBase()
+ else{
+  const key=[v.key,floorNo,settings44.light,settings44.quality,W,H,m.a,m.d,m.e,m.f].join('/')
+  if(roomLayer?.key!==key)roomLayer={key,count:0}
+  if(++roomLayer.count<3)paintRoomBase()
+  else{
+   if(!roomLayer.canvas){
+    const el=document.createElement('canvas')
+    el.width=W;el.height=H
+    try{
+     c=el.getContext('2d')
+     c.setTransform(m.a,m.b,m.c,m.d,m.e,m.f)
+     paintRoomBase()
+    }finally{c=screen}
+    roomLayer.canvas=el
+   }
+   c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(roomLayer.canvas,0,0);c.restore()
+  }
+ }
+ for(const o of objects)if(Math.abs(o.x-cam.x)<width/camera.zoom/2+o.w/2+90&&
+  Math.abs(o.y-cam.y)<height/camera.zoom*.53+o.h/2+180)interiorFixture(o)
  if(floorNo===1){
   rect(-79,h-11,158,24,ink);const gap=Math.abs(player.x)<108&&player.y>h-129?54:2
   for(let d of [-1,1])rect(d<0?-78:gap,h-10,78-gap,17,'#88bdcf')
