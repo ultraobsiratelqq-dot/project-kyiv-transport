@@ -2,7 +2,7 @@
 const East=(()=>{
  const deck=osmIndex.crossing
  const levels={tunnel:-2,concourse:-1,land:0,water:0,road:1,viaduct:2}
- const open=s=>s>=30
+ const open=s=>s>=30&&s<=35
  const ramp=(v,a,b)=>clamp((v-a)/(b-a),0,1)
  function field(t){
   if(!t)return zone==='platform'&&open(station)?1:0
@@ -12,7 +12,7 @@ const East=(()=>{
   return 1-ramp(t.s===30?t.distance:t.leg.m-t.distance,65,155)
  }
  function chain(t){
-  if(t.s<29)return 0
+  if(t.s<29||t.s>35)return 0
   if(t.s>=31)return eastStops[t.s-31]-t.leg.dir*t.distance
   if(t.leg.kind!=='run')return 0
   return t.s===30?-t.dir*t.distance:t.distance-t.leg.m
@@ -227,7 +227,7 @@ const East=(()=>{
   }
   rect(l,-1500,r-l,3100,'rgba(6,19,49,'+n*.57+')')
   if(distance>75)for(const other of t.line.fleet){
-   if(other.dir===t.dir||other.s<31||other.leg.kind!=='run')continue
+   if(other.dir===t.dir||other.s<31||other.s>35||other.leg.kind!=='run')continue
    const x0=origin-chain(other)*PX
    for(const a of cars)if(Math.abs(x0+a-cam.x)<half+578){
     c.save();c.translate(x0+a,t.dir*gauge/2);carriage(other,a);c.restore()
@@ -430,15 +430,17 @@ const East=(()=>{
   c.restore()
  }
  function rotunda(){
+  const golden=station===39
   rect(-620,-400,1240,800,'#302822')
   for(const [a,b,col] of [[432,308,'#eadcbd'],[417,292,'#946d50'],[410,285,'#bfaa94'],[335,223,'#887361'],[328,217,'#bda795']])ellipse(0,0,a,b,col)
   for(let j=0;j<36;j++){
    const w=Math.PI*j/18,x=388*Math.cos(w),y=259*Math.sin(w)
+   if(golden){c.save();c.translate(x*.79,y*.79);c.rotate(w);rect(-20,-16,40,32,"#863c26");rect(-17,-13,34,26,"#e7b650");ellipse(0,0,10,10,"#224745");c.restore()}
    line(x,y,x*.85,y*.85,'#85675466',2)
    ellipse(x,y,7,7,ivoryRed);glow(x,y,44,'255,225,171')
   }
   for(const o of objects){
-   c.save();c.translate(o.x,o.y);fixture(o,stations[29],'rotunda');c.restore()
+   c.save();c.translate(o.x,o.y);fixture(o,stations[station],'rotunda');c.restore()
    plaque(-114,o.y,192,o.y<0?'↑   До вестибюля':'↓   На платформу',o.y<0?gold:ink,o.y<0?ink:'white')
   }
   plaque(-117,0,222,'ПРОМІЖНИЙ ЗАЛ','#70473b')

@@ -4,17 +4,18 @@ size()
 {
 const red=[35,34,33,32,31,30,29,18,19,20,21,22,23,24,25,26,27,28]
 const blue=Array.from({length:18},(_,i)=>i)
-const order=i=>i<18?blue:red
-const totals=[0,0,0]
-for(const a of [...red,...blue]){
+const green=[38,39,40,41],order=i=>i<18?blue:i<36?red:green
+const totals=[0,0,0,0,0]
+for(const a of [...red,...blue,...green]){
  resetGame(false,a)
- for(const b of [...red,...blue]){
+ for(const b of [...red,...blue,...green]){
   if(a===b)continue
   Journey.build(CityMap.stationsList[b],'metro')
   const plan=Journey.active
   assert(plan.rail&&plan.platform&&plan.status==='ok'&&plan.from===a&&plan.to===b)
   const via=order(a)!==order(b)
-  const segments=via?[[a,a<18?7:18],[b<18?7:18,b]]:[[a,b]]
+  const [x,y]=[[7,18],[8,40],[19,39]].flatMap(([a,b])=>[[a,b],[b,a]]).find(([i,j])=>order(i)===order(a)&&order(j)===order(b))||[]
+  const segments=via?[[a,x],[y,b]]:[[a,b]]
   const expected=[]
   for(const [from,to] of segments){
    const list=order(from)
@@ -36,10 +37,10 @@ for(const a of [...red,...blue]){
   assert(points.flat().every(Number.isFinite))
   Journey.tick()
   assert(!/NaN|Infinity/.test($('guideTime').textContent))
-  totals[via?2:a<18?1:0]++
+  totals[a>=38||b>=38?via?4:3:via?2:a<18?1:0]++
  }
 }
-assert.deepEqual(totals,[306,306,648])
+assert.deepEqual(totals,[306,306,648,12,288])
 console.log('PASS pairs',totals)
 }
 `)

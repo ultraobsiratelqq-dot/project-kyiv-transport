@@ -18,6 +18,7 @@ const Journey=(()=>{
    for(const edge of transfers){points.push(...railPath(a,edge.from));a=edge.to}
    return points.concat(railPath(a,b))
   }
+  if(lineOf(a).id==='M3')return Array.from({length:Math.abs(rank(a)-rank(b))+1},(_,n)=>stops[along(a,n*heading(a,b))])
   if(lineOf(a).id==='M1'){
    const dir=heading(a,b),points=[stops[a]]
    for(let i=a;i!==b;i=along(i,dir)){
@@ -38,7 +39,7 @@ const Journey=(()=>{
   return a<b?segments:segments.reverse()
  }
  function location(){
-  if(zone==='link')return stops[7].map((x,i)=>lerp(x,stops[18][i],clamp((player.x+1110)/2220,0,1)))
+  if(zone==='link')return stops[Link.end(-1)].map((x,i)=>lerp(x,stops[Link.end(1)][i],clamp((player.x+1110)/2220,0,1)))
   if(zone==='street')return pos()
   if(insideCity()){
    if(venue.kind!=='passage')return KyivGeo.metres(venue.x,venue.door+42)
@@ -286,7 +287,7 @@ const Journey=(()=>{
    if(venue.link&&(leg||accessDoor())?.inlet.osm===venue.link&&floorNo===1)return '↑ Увійдіть у підземний перехід'
    return floorNo>1?(venue.building&&venue.kind==='home'?'↑ Сходи · 1 поверх':'↑ Ліфт · 1 поверх'):'↓ Вийдіть на вулицю'
   }
-  if(zone==='link')return a.to>=18?'Ідіть праворуч до М1 · Хрещатик →':'← Ідіть ліворуч до М2 · Майдан Незалежності'
+  if(zone==='link')return (Link.side(a.to)<0?'← ':'→ ')+lineLabel(junction(a.to))+' · '+names[junction(a.to)]
   if(ride){
    const direction=names[endOf(station,ride.dir)],stop=a.rail?nextGoal(station,a.to):station
    if(ride.s===stop&&doorsOpen(ride))return seat?'Встаньте та прямуйте до дверей':'Вийдіть на станції «'+names[stop]+'»'
@@ -299,7 +300,7 @@ const Journey=(()=>{
    if(a.platform&&station===a.to){a.arrived=true;return 'Ви прибули · '+names[station]}
    if(a.rail&&station===stopHere&&station!==a.to)return (player.x<Link.portal(station)?'→ ':'← ')+'Перехід на '+interchanges[station].line+' · '+interchanges[station].to
    if(!leave&&station===30&&heading(station,stopHere)*player.y>0)return 'Сходами через вестибюль до іншої колії'
-   if(leave&&station>=30)return 'Сходами до вестибюля'
+   if(leave&&(station>=30&&station<=35))return 'Сходами до вестибюля'
    if(leave)return 'Підніміться до вестибюля · ескалатор у центрі'
    const dir=heading(station,stopHere)
    const info=boardInfo(station,dir)
@@ -308,7 +309,7 @@ const Journey=(()=>{
   if(zone==='rotunda')return leave?'Другий ескалатор ↑ до виходу':'Другий ескалатор ↓ до поїздів'
   if(!a.rail&&station===8&&player.y>0&&(passage()||accessDoor())?.group.k===2)return "Увійдіть у підземний перехід праворуч"
   if(leave)return player.y<0?'Пройдіть через турнікети до виходу':'↓ Скористайтеся виходом зі станції'
-  return player.y<0?(station>=30?'↑ Сходами на платформу':'↑ Спустіться на платформу'):tickets?'↑ Прикладіть квиток до турнікета':'Купіть квиток у касі або терміналі'
+  return player.y<0?((station>=30&&station<=35)?'↑ Сходами на платформу':'↑ Спустіться на платформу'):tickets?'↑ Прикладіть квиток до турнікета':'Купіть квиток у касі або терміналі'
  }
  function estimate(){
   const a=active
@@ -321,7 +322,7 @@ const Journey=(()=>{
    const speed=running?220:138
    const first=zone==='link'?junction(a.to):ride?ride.s:a.leg?station:a.from
    let access=(a.leg?Math.max(0,indoorPath().length-1)*10/KyivGeo.scale:a.left??a.paths[0][0][4])*KyivGeo.scale/speed
-   if(first===29&&!ride&&zone!=='platform')access+=zone==='rotunda'?12:22
+   if(twinIncline(first)&&!ride&&zone!=='platform')access+=zone==='rotunda'?12:22
    if(zone==='link'){seconds+=1.35+Link.portal(first)/speed}
    function segment(i,to,train){
     const dir=heading(i,to),line=lineOf(i)

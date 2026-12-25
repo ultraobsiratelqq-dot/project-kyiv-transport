@@ -63,7 +63,7 @@ const Comfort=(()=>{
  }
  function details(){
   const i=zone==='street'?Podil.nearest(player.y):station
-  return ['YIV 0.5.12 · M3-0512 · '+osmIndex.build+' · '+zone,
+  return ['YIV 0.6.0 · M3-060 · '+osmIndex.build+' · '+zone,
    (zone==='street'?Podil.currentStreet()||'Вулиця':venue?.name||'Метро')+' · '+names[i],
    'XY '+Math.round(player.x)+' / '+Math.round(player.y)+' · чанк '+Podil.chunk,FrameStats.report(),
    'Чанки '+Podil.tiles+' · NPC '+(zone==='street'?walkers.length:FrameStats.people)+' · Потяги '+trains.length+' · Авто '+motors.length+(performance.memory?' · JS '+Math.round(performance.memory.usedJSHeapSize/1048576)+' MiB':''),

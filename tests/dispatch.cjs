@@ -31,7 +31,7 @@ for(let i=1;i<=36000;i++){
  }
  const blocks=new Set()
  for(const t of trains){
-  for(const s of stations){
+  for(const s of stations){if(!s)continue
    if(Math.abs(offset(t,s.id))>5850)continue
    const key=platformKey(s.id,t.dir)
    assert(!blocks.has(key),'collision '+key)

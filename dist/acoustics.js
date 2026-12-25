@@ -10,7 +10,7 @@ function escalatorField(){
  if(zone==='link')return clamp((Math.abs(player.x)-810)/320,0,1)
  if(transfer?.duration>=10)return 1
  if(zone==='rotunda')return .65
- if(station>=30)return 0
+ if((station>=30&&station<=35))return 0
  if(zone!=='hall'&&zone!=='platform')return 0
  if(transfer?.duration===1.35)return 1
  const d=Math.hypot(player.x-100,player.y+(zone==='hall'?310:0))
@@ -50,7 +50,7 @@ function voiceSpace(ctx,spatial,pa,gain,level,low,high){
  }
  const early=send(.91,.018),late=send(3.65,.048)
  return (distance,preview)=>{
-  const base=acousticZones[preview?'car':zone==='platform'&&station>=30?'open':zone==='platform'&&station===29?'deep':zone]
+  const base=acousticZones[preview?'car':zone==='platform'&&(station>=30&&station<=35)?'open':zone==='platform'&&station===29?'deep':zone]
   const target=ride?acousticZones.tunnel:acousticZones.escalator
   const mix=preview?0:ride?tunnelField():escalatorField()
   const at=i=>base[i]+(target[i]-base[i])*mix

@@ -1,7 +1,10 @@
 // The connecting gallery has its own walkable level in the paid area.
 const Link={
  portal:i=>300+2*stations[i].pitch,
- side:i=>i<18?-1:1,
+ get ends(){return transferPlan.find(l=>l.open&&l.ends.includes(station))?.ends||[7,18]},
+ get label(){return this.ends.map(lineLabel).join(' ↔ ')},
+ end(x){return this.ends[+(x>0)]},
+ side(i){return this.end(-1)===junction(i)?-1:1},
  layout(add){
   bounds=[1300,154]
   for(const d of [-1,1]){
@@ -16,7 +19,7 @@ const Link={
    return travel('Перехід на '+interchanges[station].line+' · '+(y<0?'Сходи':'Ескалатор'),'link',d*1110,y<0?-74:74,y<0?.65:1.35)
   }
   if(zone==='link'&&Math.abs(x)>1080){
-   const dest=x<0?7:18
+   const dest=this.end(x)
    return travel('На платформу '+lineOf(dest).id+' · '+names[dest],'platform',this.portal(dest),y<0?-148:148,y<0?.65:1.35,dest)
   }
  },
@@ -26,12 +29,12 @@ const Link={
   for(let x=-1300;x<1300;x+=50)rect(x,-154,2,308,'#897f76')
   for(let i=-3;i<=3;i++)rect(-1300,i*40,2600,2,'#897f76')
   for(const d of [-1,1]){
-   const color=d>0?'#cc3238':'#14579c'
+   const dest=this.end(d),color=lineOf(dest).color
    rect(-1300,d*138-8,2600,16,color)
    for(let x=-940;x<1100;x+=470){
     rect(x-47,d*145-4,94,8,'#fff6db')
     if(settings44.light)glow(x,d*134,123,'255,233,193')
-    plaque(x,d*110,231,d>0?'М1   Хрещатик   →':'←   М2   Майдан Незалежності',color,'white',13)
+    plaque(x,d*110,278,(d<0?'← ':'')+lineLabel(dest)+'  '+names[dest]+(d>0?' →':''),color,'white',12)
    }
    for(let j=0;j<8;j++){
     const x=d*((state.clock*(82+j%3*7)+j*304)%2290-1145)
@@ -50,10 +53,10 @@ const Link={
     }
     rect(o.x-63,-3,126,6,gold)
     plaque(o.x,-81,104,'Сходи',ink,ivoryRed,12);plaque(o.x,80,104,'Ескалатор',ink,ivoryRed,12)
-    plaque(o.x,0,108,o.x<0?'← М2':'М1 →',o.x<0?'#14579c':'#cc3238')
+    plaque(o.x,0,108,(o.x<0?'← ':'')+lineLabel(this.end(o.x))+(o.x>0?' →':''),lineOf(this.end(o.x)).color)
    }
   }
-  plaque(0,0,209,'М2  ←   Перехід   →  М1',ink)
+  plaque(0,0,209,this.label,ink)
  }
 }
 function redFloor(s,w,plat){

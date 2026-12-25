@@ -10,8 +10,8 @@ function enter(place,x,y){
  zone=place;seat=null;player={x,y};cam={x,y};objects=[]
  function add(type,x,y,w,h,extra={}){objects.push({type,x,y,w,h,...extra})}
  function access(y){
-  if(station!==29)add('stairs',-100,y,160,100)
-  add(station>=30?'stairs':'escalator',100,y,146,100)
+  if(!twinIncline(station))add('stairs',-100,y,160,100)
+  add((station>=30&&station<=35)?'stairs':'escalator',100,y,146,100)
  }
  if(zone==='link'){Link.layout(add)
  }else if(zone==='rotunda'){
@@ -86,6 +86,7 @@ function interaction(){
  }
  if(zone==='hall'&&Math.abs(x)<248&&Math.abs(y)<80&&Math.abs(x-Math.round(x/100)*100)<34){
   const out=y<0
+  if(!surfaceOpen(station))return [out?'До кас · Вихід у місто закрито':'Назад до поїздів',()=>{player.y=out?66:-66;soundscape.gate(true)}]
   return [out?'Пройти до виходу':'Прикласти квиток',()=>{
    if(!out&&!tickets)return soundscape.gate(false),showToast('Купіть квиток у касі або терміналі')
    if(!out)tickets--
@@ -98,7 +99,7 @@ function interaction(){
  }
  const distanceTo=o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.w/2),Math.max(0,Math.abs(y-o.y)-o.h/2))
  for(let o of objects.filter(o=>["bench","entry","exit","landing","machine","kiosk","stairs","escalator"].includes(o.type)).sort((a,b)=>distanceTo(a)-distanceTo(b))){
-  if(station<29&&((o.type==="stairs"&&x>0)||(o.type==="escalator"&&x<=0)))continue
+  if((station<29||station>=38)&&((o.type==="stairs"&&x>0)||(o.type==="escalator"&&x<=0)))continue
   if(distanceTo(o)>53)break
   switch(o.type){
    case 'seat':case 'bench':return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y}}]
@@ -111,7 +112,7 @@ function interaction(){
     money-=8;tickets++;chime();showToast('Квиток придбано')
    }]
    case 'stairs':case 'escalator':{
-    if(station===29){
+    if(twinIncline(station)){
      const leg=deepFlight(zone,o.y)
      return travel('Ескалатор · '+leg.label,leg.place,100,leg.y,leg.duration)
     }

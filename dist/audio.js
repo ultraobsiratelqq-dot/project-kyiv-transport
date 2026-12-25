@@ -164,7 +164,7 @@ const soundscape=(()=>{
   const street=zone==='street',platform=zone==='platform',time=state.clock
   const id=street?(Podil.active?Podil.nearest(player.y):district(player.y)):station
   const air=East.field(ride),span=ride?East.bridge(East.chain(ride)):0
-  const hub=station>=32?[.036,.025,.048,.041][station-32]:0
+  const hub=station>=32&&station<=35?[.036,.025,.048,.041][station-32]:0
   level(roomNoise.gain,street||ride||insideCity()?0:.058);level(bed.frequency,(street?[540,890,1640,360,600,1080,2250,740,490,1380,835,270,427,1930,715,1450,680,820]:[410,930,510,660,460,735,1000,345,572,705,355,855,542,634,380,708,459,889])[id%18]+34*Math.sin(time*(.51+id/16)))
   level(hiss.gain,street||ride||insideCity()?0:.013+.008*Math.sin(time*.7+id))
   level(wind.gain,air?air*(.095+span*.045):street||ride||insideCity()?0:stations[station].ambience)
@@ -178,7 +178,7 @@ const soundscape=(()=>{
   }
   if(!street)nextBird=time+1
   const d=Math.hypot(player.x-100,player.y+(platform?0:310))
-  level(escalatorPan.pan,clamp(((zone==='link'?Math.sign(player.x)*1170:100)-player.x)/400,-.85,.85));level(escalator.gain,station>=30?0:station===29&&escalatorField()>0 ? .53*escalatorField():zone==='link'?.43*escalatorField():platform||zone==='hall'?.37*falloff(d,167)+.18*escalatorField():0,.18)
+  level(escalatorPan.pan,clamp(((zone==='link'?Math.sign(player.x)*1170:100)-player.x)/400,-.85,.85));level(escalator.gain,station>=30&&station<=35?0:station===29&&escalatorField()>0 ? .53*escalatorField():zone==='link'?.43*escalatorField():platform||zone==='hall'?.37*falloff(d,167)+.18*escalatorField():0,.18)
   const local=ride?[ride]:zone==='platform'?trains.filter(t=>Math.abs(offset(t,station)-player.x)<6400).sort((a,b)=>proximity(b)-proximity(a)):[]
   for(const [slot,e] of engines){
    const t=local[slot]

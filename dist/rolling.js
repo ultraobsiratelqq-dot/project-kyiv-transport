@@ -100,7 +100,7 @@ function lineMap(t){
  const paper=[2,4].includes(t.model.id)
  rr(-229,-203,458,90,10,paper?'#f0eada':'#102633','#638094',2)
  center(t.line.id+' · Тип №'+t.model.id+' · Вагон '+(cars.indexOf(car)+1)+'   •   '+target,0,-188,13,paper?'#123e64':'#ffdc8c')
- const red=t.line.id==='M1'
+ const red=t.line.id==='M1',green=t.line.id==='M3'
  line(-197,-159,197,-159,red?'#81888b':t.line.color,5)
  if(red){
   line(-197+394*(stations[t.line.first].number-1)/17,-159,-197+394*(stations[t.line.last].number-1)/17,-159,t.line.color,5)
@@ -111,7 +111,7 @@ function lineMap(t){
  }
  names.forEach((name,i)=>{
   if(lineOf(i)!==t.line)return
-  const x=-197+394*(red?stations[i].number-1:i)/17
+  const x=-197+394*(green?rank(i)*17/(t.line.order.length-1):red?stations[i].number-1:i)/17
   ellipse(x,-159,6,6,t.s===i?'#82ffcb':nextStop===i?gold:paper?'#446076':'white')
   if(interchanges[i]){rect(x-6,-176,12,4,interchanges[i].color);line(x-5,-171,x+5,-177,paper?ink:'white',1.5)}
   center(stations[i].number||i+1,x,-136,13,paper?ink:"white")

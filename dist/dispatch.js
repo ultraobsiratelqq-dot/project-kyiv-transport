@@ -101,7 +101,7 @@ function updateTrain(t,dt){
   locks.set(destination,t);t.wait=false
  }
  // Clear the last riders before the doors close for the non-passenger move.
- if(ride===t&&(r.s===28&&r.dir===1||r.s===35&&r.dir===-1)&&r.kind==='stop'&&old+dt>=r.duration-5){
+ if(ride===t&&(r.s===28&&r.dir===1||r.s===35&&r.dir===-1||t.line.id==="M3"&&terminal(r.s,r.dir))&&r.kind==='stop'&&old+dt>=r.duration-5){
   const door=portals.reduce((a,b)=>Math.abs(a-player.x)<Math.abs(b-player.x)?a:b)
   ride=null;enter('platform',car+door,-175*r.dir)
   showToast(names[r.s]+' · Кінцева. Посадка на протилежній колії')

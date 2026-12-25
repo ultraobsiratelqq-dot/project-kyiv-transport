@@ -9,7 +9,7 @@ const CityMap=(()=>{
  const normalize=s=>s.toLowerCase().replace(/ё/g,'е').replace(/і/g,'и').replace(/ї/g,'и').replace(/є/g,'е').replace(/ы/g,'и').replace(/[ʼ’'ьъ«»".-]/g,'').trim()
  const venues=places.map(v=>marker(v.name,'Заклад',KyivGeo.metres(v.x,v.door+42),{key:v.key,station:v.id,floors:v.floors,category:venueTypes[v.kind],aliases:names[v.id]}))
  const stationsList=names.map((name,i)=>marker(name,lineLabel(i),surfaceOpen(i)?KyivGeo.metres(...entrances[i]):centers[i],{station:i,aliases:terms[i]||['крещатик','театральная','университет','вокзальная','политехнический институт кпи кпі','шулявская','берестейская','нивки','святошин святошино','житомирская','академгородок академместечко','арсенальная','днепр','гидропарк','левобережная','дарница','черниговская','лесная'][i-18]}))
- const pins=[...stationsList,...venues,
+ const pins=[...stationsList.filter(Boolean),...venues,
   marker('А-БА-БА-ГА-ЛА-МА-ГА · Басейна, 1/2','Орієнтир',[562,2653],{viewOnly:true,aliases:'видавництво самовивіз абабагаламага'}),
   ...KyivAtlas.sights.map(([name,x,y])=>marker(name,'Орієнтир',[x,y])),...Southern.sights.map(v=>marker(v.name,'Орієнтир',Journey.at(v),{station:v.id})),
   ...Arcade.groups.flatMap(g=>g.doors.map(d=>marker(g.name+' · '+d.label,'Перехід',Journey.at(d),{door:d.osm,station:g.id}))),
@@ -175,7 +175,8 @@ const CityMap=(()=>{
   }
   line(g,Journey.railPath(35,28),'#c72b38',(small?2:3)/s)
   if(!small&&s>.22&&l<3550&&r>3550)areas.push(['Міст Метро',...xy([3550,2520]),'road'])
-  g.setLineDash([4/s,3/s]);line(g,[centers[7],centers[18]],'#713ba1',2/s);g.setLineDash([])
+  g.setLineDash([4/s,3/s]);for(const link of transferPlan)if(link.open)line(g,link.ends.map(i=>centers[i]),'#713ba1',2/s);g.setLineDash([])
+  line(g,Journey.railPath(38,41),'#167550',(small?2:3)/s)
   for(const path of tracks)line(g,path,'#1266c7',(small?2:3)/s)
   if(edge){g.save();g.strokeStyle='#46716b';g.lineWidth=3/s
   g.setLineDash([7/s,4/s]);g.stroke(KyivGeo.limit);g.restore()}
@@ -194,7 +195,7 @@ const CityMap=(()=>{
    if(!m&&s<.26||small&&!m&&!t.exit&&!t.door&&!t.category||t.exit&&s<.55&&!small)continue
    const [X,Y]=xy(m?centers[t.station]:t.point)
    if(X<-15||X>w+15||Y<-12||Y>h+12)continue
-   const color=t.category?'#12685c':t.station>=18?'#c72b38':m||t.exit?'#075eb8':t.door?'#7154aa':t.kind==='Орієнтир'?'#95632e':'#167267'
+   const color=t.category?'#12685c':t.station>=38?'#167550':t.station>=18?'#c72b38':m||t.exit?'#075eb8':t.door?'#7154aa':t.kind==='Орієнтир'?'#95632e':'#167267'
    dot(g,X,Y,m?small?5:8:small?3.5:6,color)
    if(!small){
     visiblePins.push({t,X,Y})
@@ -252,7 +253,7 @@ const CityMap=(()=>{
   const signs={landing:'Перехід',corridor:interchanges[station]?.open?'Перехід':'Зачинено',exit:surfaceOpen(station)?'Вихід':'Зачинено',kiosk:'Каса',machine:'Квитки',stairs:'Сходи',escalator:'Ескалатор',lift:'Ліфт',flight:'↕',stairwell:'Вихід'}
   for(const o of objects){
    const [x,y]=point(o.x,o.y)
-   const title=o.type==='landing'?(o.i?'Вихід '+o.i:o.x<0?'М2':'М1'):signs[o.type]
+   const title=o.type==='landing'?(o.i?'Вихід '+o.i:lineLabel(Link.end(o.x))):signs[o.type]
    g.fillStyle=title?'#61c4ac':o.type==='pass'?'#ffa34d':'#7290a1'
    g.fillRect(x-o.w*s/2,y-o.h*s/2,Math.max(1,o.w*s),Math.max(1,o.h*s))
    if(title&&!small)text(g,title,x,y,11,'white','#184755')
@@ -277,15 +278,15 @@ const CityMap=(()=>{
  }
  function matches(q){
   const term=normalize(q)
-  if(['станції метро','метро','станции метро'].map(normalize).includes(term))return stationsList
+  if(['станції метро','метро','станции метро'].map(normalize).includes(term))return stationsList.filter(Boolean)
   if(term===normalize('пляжі'))return catalog.filter(t=>t.kind==='Пляж')
   const groups={'ринки':['bazaar'],'готелі':['hotel'],'театри':['theatre'],'музеї':['museum'],'вокзали':['railHall','southHall'],'парки':['park'],'доступні інтер’єри':null,'інтер’єри':null,'заклади':null,'аптеки':['pharmacy'],'кафе':['coffee'],'ресторани':['burger','food'],'рестораны':['burger'],'супермаркети':['market'],'супермаркеты':['market'],'торгові центри':['mall'],'торговые центры':['mall'],'тц':['mall'],'трц':['mall'],'магазини':['shop','tech','books'],'під’їзди':['home']}
   for(const [label,kinds] of Object.entries(groups))if(normalize(label)===term)return label==='парки'?catalog.filter(t=>t.kind==='Парк'):venues.filter(t=>!kinds||kinds.includes(places[t.key].kind))
-  const words=normalize(q).split(/\s+/).filter(w=>!['ул','вул','улица','вулиця','ст','метро','м1','м2','трц','тц','просп','проспект'].includes(w))
+  const words=normalize(q).split(/\s+/).filter(w=>!['ул','вул','улица','вулиця','ст','метро','м1','м2','м3','трц','тц','просп','проспект'].includes(w))
   const key=words.join(' ')
   const road=/^(ул|вул|улица|вулиця)\s/.test(normalize(q))
   const exact=normalize(q)
-  const score=t=>normalize(t.name)===exact?(t.category?6:5):road&&t.kind==='Вулиця'?4:normalize(t.name)===key?3:normalize(t.name).startsWith(key)?2:(t.kind==='М2'||t.kind==='М1')?1.5:t.kind==='Вулиця'?1:0
+  const score=t=>normalize(t.name)===exact?(t.category?6:5):road&&t.kind==='Вулиця'?4:normalize(t.name)===key?3:normalize(t.name).startsWith(key)?2:(t.kind==='М3'||t.kind==='М2'||t.kind==='М1')?1.5:t.kind==='Вулиця'?1:0
   return catalog.filter(t=>words.every(word=>t.tokens.includes(word))).sort((a,b)=>score(b)-score(a))
  }
  function list(){
@@ -334,7 +335,7 @@ const CityMap=(()=>{
   if(!sheet.open)return
   $('layers').hidden=zone==='street'
   $('layers').textContent=level?'Місто':'Схема'
-  $('layerTitle').textContent=level?(insideCity()?venue.name+' · '+floorNo+' поверх':zone==='link'?'Перехід М2 ↔ М1':names[station]+' · '+(ride?'У поїзді':zone==='hall'?'Вестибюль':zone==='rotunda'?'Проміжний зал':'Платформа')):'Київ · М1 + М2'
+  $('layerTitle').textContent=level?(insideCity()?venue.name+' · '+floorNo+' поверх':zone==='link'?'Перехід '+Link.label:names[station]+' · '+(ride?'У поїзді':zone==='hall'?'Вестибюль':zone==='rotunda'?'Проміжний зал':'Платформа')):'Київ · М1 + М2 + М3'
   paint(canvas);dirty=false
  }
  const pointers=new Map()
@@ -418,7 +419,7 @@ const CityMap=(()=>{
   $('miniMap').hidden=!showMini||paused
   if(sheet.open&&(dirty||stamp!==key&&now-lastRender>160)){render();stamp=key;lastRender=now}
   if(!sheet.open&&showMini&&!paused&&stamp!==key&&now-lastRender>110){
-   paint(mini,true);$('miniLabel').textContent=zone==='street'?Podil.currentStreet():insideCity()?venue.name:zone==='link'?'М2 ↔ М1':ride?'До '+names[endOf(station,ride.dir)]:names[station]
+   paint(mini,true);$('miniLabel').textContent=zone==='street'?Podil.currentStreet():insideCity()?venue.name:zone==='link'?Link.label:ride?'До '+names[endOf(station,ride.dir)]:names[station]
    stamp=key;lastRender=now
   }
  }

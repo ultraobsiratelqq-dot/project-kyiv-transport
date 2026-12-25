@@ -12,12 +12,14 @@ const mapNodes=[]
 for(const i of lines.flatMap(l=>l.order)){
  const s=stations[i]
  const b=document.createElement('button')
- b.innerHTML='<b>'+String(s.number||i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+(interchanges[i].open?'':' — зачинено'):'')+'</small></span><em></em>'
- b.classList.toggle('redStation',i>=18)
+ b.innerHTML='<b>'+String(s.number||i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(surfaceOpen(i)?'':' · Вихід у місто закрито')+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+(interchanges[i].open?'':' — зачинено'):'')+'</small></span><em></em>'
+ b.classList.toggle('redStation',lineOf(i).id==='M1')
+ if(i>=38)b.style.borderLeft='4px solid #42bd8d'
  if(i===lineOf(i).first){
   const head=document.createElement('h3')
-  head.textContent=i?'М1 · Реалізована · 18 з 18 станцій':'М2 · Реалізована · 18 станцій'
-  head.style.color=i?'#ff8b89':'#7fcaff';$('mapList').append(head)
+  head.textContent=i===38?'М3 · 4 з 16 станцій':i?'М1 · Реалізована · 18 з 18 станцій':'М2 · Реалізована · 18 станцій'
+  head.style.color=i===38?'#62dcaa':i?'#ff8b89':'#7fcaff';$('mapList').append(head)
+  if(i===38)plannedGreen(0,2)
   if(lineOf(i).id==='M1')futureStops(0,s.number-1)
  }
  b.onclick=()=>{Journey.cancel();selected=i;Journey.build(CityMap.stationsList[i],zone==='street'&&i<18?'walk':'metro');hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}
@@ -25,10 +27,15 @@ for(const i of lines.flatMap(l=>l.order)){
  if(i===metroIndex.byId.get('M1').last)futureStops(s.number,redScheme.length)
  mapNodes[i]=b
 }
-const greenNote=document.createElement('h3')
-greenNote.textContent='М3 · Запланована · '+greenPlan.length+' станцій зачинено'
-greenNote.style.color='#8caaa0'
-$('mapList').append(greenNote)
+function plannedGreen(a,b){
+ for(const n of greenPlan.slice(a,b)){
+  const btn=document.createElement('button')
+  btn.disabled=true;btn.style.opacity='.55'
+  btn.innerHTML='<b>'+String(n.number).padStart(2,'0')+'</b><span>'+n.name+'<small>У розробці</small></span><em></em>'
+  $('mapList').append(btn)
+ }
+}
+plannedGreen(6,16)
 function showMap(){
  if(paused)return
  listPlaces();mapPanel.showModal();keys.clear();touch.clear();refreshMap(positionM2);mapPanel.scrollTop=0
@@ -71,3 +78,9 @@ function routeAdvice(){
  if(selected===station)return 'Ваша станція · Вихід у центрі'
  return (heading(station,nextGoal(station,selected))>0?'↑ Колія 1':'↓ Колія 2')+' · '+names[selected]
 }
+greenSection.forEach((id,i)=>{
+ const dot=document.createElement('i')
+ dot.className='nodeM2 greenNode';dot.style.left=100*i/(greenSection.length-1)+'%'
+ dot.title=names[id]
+ document.querySelector('.route-line').append(dot)
+})

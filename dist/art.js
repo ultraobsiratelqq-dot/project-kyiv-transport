@@ -13,7 +13,7 @@ function plaque(x,y,w,t,bg=ink,fg='white',size=14){
 function room(area=zone,size=bounds,items=objects,stationId=station){
  const station=stationId
  const s=stations[station],[w,h]=size,plat=area==='platform',street=area==='street'
- if(plat&&station>=30)return East.platform(s,items)
+ if(plat&&(station>=30&&station<=35))return East.platform(s,items)
  if(street){
   if(Podil.active){Podil.draw();return}
   streetBase()
@@ -40,7 +40,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
   if(!street&&s.style==="mosaic"&&n>.3){c.save();c.translate(x,y);c.rotate(.785);rect(-5,-5,10,10,s.trim);c.restore()}
  }
  stationBands(s,w,plat)
- if(area==="hall"&&s.id>=30)East.concourse(s,w)
+ if(area==="hall"&&s.id>=30&&s.id<=35)East.concourse(s,w)
  c.restore()
  if(plat){
   for(const side of [-1,1]){
@@ -77,7 +77,7 @@ function room(area=zone,size=bounds,items=objects,stationId=station){
   }
  }else{
   plaque(0,-423,388,s.name.toUpperCase(),s.trim,'white',19)
-  for(const sign of [-1,1])plaque(440*sign,382,310,'↓   '+s.street,gold,ink)
+  for(const sign of [-1,1])plaque(440*sign,382,310,surfaceOpen(station)?'↓   '+s.street:'Вихід у місто закрито',gold,ink)
   for(const side of [-1,1])gallery.display('hall/'+stationId,side<0?2:3,side*350,-197,210,side===1)
   if(interchanges[station])plaque(410,-346,318,'→   '+interchanges[station].line+' · '+interchanges[station].to+(interchanges[station].open?'   /   На платформі':'   /   Зачинено'),interchanges[station].color)
   plaque(0,-153,225,'↑   До поїздів   ·   '+lineOf(station).id,lineOf(station).color)

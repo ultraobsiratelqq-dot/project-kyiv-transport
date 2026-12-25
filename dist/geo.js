@@ -96,6 +96,12 @@ const Podil=(()=>{
  for(const [id,x,y,u,v] of meta.redAccess){
   exits.push({id,outOnly:[1727103251,1727103255,1793734139,9872205231,9876721735,1302493955,7625853988,3109221972].includes(id),inOnly:[1011176934,1670473289,1152597360,9872205234,9876721734,1302493986,7625853987,3080215266].includes(id),station:doors.get(id)??meta.redDoors[id],at:world([u,v]),pin:world([x,y])})
  }
+ // OSM subway entrance nodes on the existing walkable surface only.
+ for(const [id,station,lon,lat,u,v] of [
+  [3541551451,39,30.5135285,50.4484644,-110,1932],[1662636989,39,30.5139657,50.448067,-76,1978],
+  [581314064,40,30.5209747,50.4378584,418,3114],[581314048,40,30.5206007,50.4380583,392,3092],
+  [581314087,40,30.5211484,50.4381214,430,3086],[581314178,40,30.5208038,50.438359,406,3058]
+ ])exits.push({id,station,pin:KyivGeo.project(lon,lat),at:world([u,v])})
  for(let i=25;i<stations.length;i++){
   exits.filter(e=>e.station===i).sort((a,b)=>a.at[0]-b.at[0]||a.at[1]-b.at[1]).forEach((e,j)=>e.number=j+1)
  }
@@ -456,7 +462,7 @@ const Podil=(()=>{
    if(e.station>=25){
     plaque(x,y+36,84,(e.inOnly?'Вхід ':'Вихід ')+e.number,ink,gold,12)
    }
-   if(e.station>=32){
+   if(e.station>=32&&e.station<=35){
     const s=stations[e.station]
     rect(x-42,y-26,84,12,s.trim)
     for(let j=-38;j<38;j+=13){
@@ -489,7 +495,7 @@ const Podil=(()=>{
      line(x-35,y+d*20,x+35,y+d*20,ivoryRed,1)
     }
    }
-   rr(x-15,y-43,30,27,6,e.station>=18?'#ca2538':'#06845d','white',2);center('М',x,y-30,18)
+   rr(x-15,y-43,30,27,6,e.station>=38?'#167550':e.station>=18?'#ca2538':'#06845d','white',2);center('М',x,y-30,18)
   }
   const [x,y]=coffee
   const [doorX,doorY]=world(meta.cafe)

@@ -6,12 +6,12 @@ const Session=(()=>{
  // Only persist the remaining time. Rebuild endpoints from trusted station layout.
  function incline(){
   if(!transfer)return
-  if(station===29&&['hall','platform','rotunda'].includes(zone)&&transfer.duration>=10)return transfer.left
-  if(station<29&&['hall','platform','link'].includes(zone)&&transfer.duration===1.35)return transfer.left
+  if(twinIncline(station)&&['hall','platform','rotunda'].includes(zone)&&transfer.duration>=10)return transfer.left
+  if((station<29||station>=38)&&['hall','platform','link'].includes(zone)&&transfer.duration===1.35)return transfer.left
  }
  function restoreIncline(left){
   if(left===undefined)return
-  if(!Number.isFinite(left)||left<=0||station>=30||!['platform','hall','rotunda','link'].includes(zone))throw Error('incline')
+  if(!Number.isFinite(left)||left<=0||(station>=30&&station<=35)||!['platform','hall','rotunda','link'].includes(zone))throw Error('incline')
   const link=Link.action()
   if(link){
    link[1]()
@@ -21,7 +21,7 @@ const Session=(()=>{
   }
   if(zone==='link')throw Error('link landing')
   const up=zone==='platform'
-  const leg=station===29?deepFlight(zone,player.y):{place:up?'hall':'platform',y:up?-214:95,duration:1.35}
+  const leg=twinIncline(station)?deepFlight(zone,player.y):{place:up?'hall':'platform',y:up?-214:95,duration:1.35}
   if(left>leg.duration||zone==='hall'&&player.y>=0)throw Error('incline phase')
   transfer={left,duration:leg.duration,x:100,y:leg.y,place:leg.place,target:station}
  }
@@ -81,8 +81,8 @@ const Session=(()=>{
  function restore(s){
   if(!s||!Array.isArray(s.trains)||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car','rotunda','link'].includes(s.zone)||
     ![s.at?.x,s.at?.y,s.clock,s.daySeconds,s.money,s.tickets,s.trips].every(Number.isFinite)||
-    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![metroIndex.byId.get('M2').fleet.length,36,43,50,56,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
-  if(s.zone==='rotunda'&&s.station!==29)throw Error('level')
+    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![metroIndex.byId.get('M2').fleet.length,36,43,50,56,63,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
+  if(s.zone==='rotunda'&&!twinIncline(s.station))throw Error('level')
   if(!s.order&&s.trains.length===36){
    // 0.5.0 numbered the four platforms west to east. Rotate the train cycle half a period.
    const reverse=i=>i>=18&&i<=21?39-i:i
@@ -124,6 +124,10 @@ const Session=(()=>{
   if(s.trains.length===metroIndex.byId.get('M2').fleet.length){
    resetDispatch()
    s.trains.push(...metroIndex.byId.get('M1').fleet.map(t=>[t.index,t.t,t.model.id]))
+  }
+  if(s.trains.length===63){
+   resetDispatch()
+   s.trains.push(...metroIndex.byId.get('M3').fleet.map(t=>[t.index,t.t,t.model.id]))
   }
   locks.clear()
   for(const t of trains){
@@ -169,6 +173,10 @@ const Session=(()=>{
  const saved=resume()
  $('continueGame').textContent=saved?'Продовжити гру':'Почати гру'
  $('continueGame').onclick=()=>{launch.hidden=true;setHelp(false);last=performance.now()}
+ $('greenTrip').onclick=()=>{
+  if(saved&&!confirm('Почати нову гру замість поточного збереження?'))return
+  pending=null;resetGame(false,38);save()
+ }
  $('redTrip').onclick=()=>{pending=null;resetGame(false,18);save()}
  $('newTrip').onclick=()=>{pending=null;resetGame(false);save()}
  $('coverage').textContent=(osmIndex.area/1e6).toFixed(2).replace('.',',')+' км² міста'

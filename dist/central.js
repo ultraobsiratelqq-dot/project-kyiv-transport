@@ -135,7 +135,7 @@ function drawIncline(){
   plaque(0,115,268,'Глибина ≈ '+Math.round(depth)+' м · '+Math.ceil(transfer.left)+' с',ink,ivoryRed,16)
  }
  person(up?71:-71,0,'#ffb833',1,0,false,up?-1:1)
- plaque(0,-91,295,transfer.place==='rotunda'?'Проміжний зал · Арсенальна':transfer.place==='link'?'До переходу  •  '+interchanges[station].line:zone==='link'?'До платформи  •  '+lineOf(transfer.target).id:up?'↑   До вестибюля':'↓   На платформу')
+ plaque(0,-91,295,transfer.place==='rotunda'?'Проміжний зал · '+names[station]:transfer.place==='link'?'До переходу  •  '+interchanges[station].line:zone==='link'?'До платформи  •  '+lineOf(transfer.target).id:up?'↑   До вестибюля':'↓   На платформу')
  c.restore()
 }
 // The same corridor descriptors supply road geometry and future stop clearances.
@@ -221,6 +221,7 @@ function centralLights(s,x){
 }
 
 function centralWall(s,side,left,right){
+ if(s.id>=38)return greenWall(s,side,left,right)
  if(s.id>=18)return redWall(s,side,left,right)
  if(s.id>=12)return southWall(s,side,left,right)
  const y=side*467

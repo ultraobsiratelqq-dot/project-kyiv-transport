@@ -77,6 +77,7 @@ function updateHUD(){
  $('lineName').textContent=line.name+' · СХЕМА'
  $('fromLabel').textContent=names[line.first];$('toLabel').textContent=names[line.last]
  document.body.classList.toggle('redLine',line.id==='M1')
+ document.body.classList.toggle('greenLine',line.id==='M3')
  $('routeProgress').style.width=pos*100+'%'
  $('routeTrain').style.left='calc('+pos*100+'% - '+pos*21+'px)'
  $('speed').innerHTML=Math.round(ride?ride.speed*3.6:0)+' <small>км/год</small>'

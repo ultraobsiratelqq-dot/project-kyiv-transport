@@ -36,7 +36,7 @@ function follow(re){
 }
 function board(dir){
  moveTo(-135,-boardingY(station)*dir)
- for(let j=0;j<470&&!interaction()?.[0].startsWith('У вагон');j++)step(.5)
+ for(let j=0;j<520&&!interaction()?.[0].startsWith('У вагон');j++)step(.5)
  act(/У вагон/);assert.equal(zone,'car');assert.equal(ride.dir,dir)
 }
 function rideTo(stop){
@@ -59,10 +59,10 @@ function reload(){
  assert(Session.resume())
  assert.equal(JSON.stringify(Session.snapshot()),before)
 }
-assert.equal(stations.length,36)
+assert.equal(stations.filter(Boolean).length,40)
 assert.equal(lines[0].fleet.length,31);assert.equal(lines[1].fleet.length,32)
 assert.equal(Podil.exits.filter(e=>e.station<18).length,110)
-assert.equal(Podil.exits.filter(e=>e.station>=18).length,82)
+assert.equal(Podil.exits.filter(e=>e.station>=18&&e.station<36).length,82)
 assert.equal(cars.length,5)
 const counts={}
 for(let i=0;i<10000;i++){const id=dispatchFleet(1,'M1',(i+.5)/10000)[0].id;counts[id]=(counts[id]||0)+1}
@@ -84,7 +84,7 @@ function linkTo(to){
  const before=[money,tickets]
  follow(/Перехід/)
  assert.equal(zone,'link')
- const dir=to===18?1:-1
+ const dir=Link.side(to)
  assert.equal(Math.sign(player.x),-dir)
  assert(blocked(155,0)&&blocked(-155,0))
  const path=Journey.indoorPath()
@@ -134,7 +134,7 @@ for(const i of [7,18]){
  moveTo(-Link.side(i)*1110,-74);act(/На платформу/)
  assert.equal(station,i===7?18:7)
 }
-assert.equal(interchanges[19].open,undefined)
-assert.equal(interchanges[8].open,undefined)
-console.log('PASS M1 launch, map and stairs, open exits and closed M3')
+assert.equal(interchanges[19].open,true)
+assert.equal(interchanges[8].open,true)
+console.log('PASS M1 launch, map and stairs, open exits and central M3')
 `)

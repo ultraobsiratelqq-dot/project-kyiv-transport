@@ -5,13 +5,13 @@ Function('assert','days','const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));\n'+cod
 function simulate(){
  zone='street'
  const ids=trains.slice(),initial=trains.map(t=>t.leg.start+t.t)
- assert.equal(ids.length,63)
+ assert.equal(ids.length,68)
  const data=lines.map(()=>({arr:0,dep:0,turn:0,cycles:0,wait:0,min:Infinity,max:0,sum:0,count:0,drift:0})),last=new Map()
  const strain=new Map(),dt=1
  for(let now=dt;now<=days*86400;now+=dt){
   strain.clear()
   for(const t of trains){
-   const d=data[t.line===lines[0]?0:1],before=t.leg,expected=nextLeg(t)
+   const d=data[lines.indexOf(t.line)],before=t.leg,expected=nextLeg(t)
    updateTrain(t,dt)
    if(t.wait)d.wait++
    if(t!==ids[t.id]||t.speed&&aperture(t))throw Error('identity or doors')
@@ -43,7 +43,7 @@ function simulate(){
    }
   }
   if(now%86400===0){
-   assert.equal(strain.size,locks.size);assert.equal(trains.length,63)
+   assert.equal(strain.size,locks.size);assert.equal(trains.length,68)
    console.log(now/86400,JSON.stringify(data.map(d=>({...d,mean:d.sum/d.count}))))
    for(const d of data){assert.equal(d.wait,0);assert(d.drift<1e-5)}
   }
