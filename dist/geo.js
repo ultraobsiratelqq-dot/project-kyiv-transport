@@ -188,9 +188,9 @@ const Podil=(()=>{
  }
  function load(k){
   if(cache.has(k)||pending.has(k)||performance.now()<(errors.get(k)||0))return
-  const tag=document.createElement('script')
+  const started=performance.now(),tag=document.createElement('script')
   tag.src='osm/'+k+'.js';tag.async=true
-  tag.onload=tag.onerror=()=>{pending.delete(k);tag.remove();if(!cache.has(k)&&wanted.has(k)){Comfort.record('Чанк не завантажено · '+k);errors.set(k,performance.now()+1200);centerKey=''}}
+  tag.onload=tag.onerror=()=>{if(cache.has(k))FrameStats.loaded(performance.now()-started);pending.delete(k);tag.remove();if(!cache.has(k)&&wanted.has(k)){Comfort.record('Чанк не завантажено · '+k);errors.set(k,performance.now()+1200);centerKey=''}}
   pending.set(k,tag);document.head.append(tag)
  }
  function receive(k,data){
@@ -533,7 +533,7 @@ const Podil=(()=>{
  return {lastId:()=>lastExit.id,restoreExit:id=>{lastExit=exits.find(e=>e.id===id)||main},currentStreet,nearest,shops,strip,exitFor,north,south,west,east,coffee,main,exits,reset,update,draw,stats,action,hint,hud,blocked,inBand,receive,
  get chunk(){return centerKey||'—'},get fps(){return fps},get frameMs(){return frameMs},
  get level(){return raisedPaths.find(o=>player.x>=o.l-35&&player.x<=o.r+35&&player.y>=o.u-35&&player.y<=o.b+35&&o.distance(player.x,player.y)<35)?.level||0},
- get active(){return active},get net(){return net},get list(){return visible},get exit(){return lastExit.at},get live(){return cache.size},get ready(){if(dirty)rebuild();return net&&[...current].every(k=>cache.has(k))}}
+ get active(){return active},get net(){return net},get list(){return visible},get exit(){return lastExit.at},get tiles(){return cache.size-(net?1:0)},get live(){return cache.size},get ready(){if(dirty)rebuild();return net&&[...current].every(k=>cache.has(k))}}
 })()
 
 // Weighted A* on precomputed clearance. Prefer surveyed footways and marked crossings.

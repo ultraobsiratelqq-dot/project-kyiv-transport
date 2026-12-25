@@ -1,4 +1,10 @@
 // Web Audio. All buffers are bundled, including the Ukrainian PA voice.
+function pcmBytes(data){
+ if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(data)
+ const str=atob(data),raw=new Uint8Array(str.length)
+ for(let i=0;i<str.length;i++)raw[i]=str.charCodeAt(i)
+ return raw
+}
 const soundscape=(()=>{
  let ctx,master,env,pa,speakers,railBus,hallBus,townBus,escalatorPan,noise,wind,escalator,city,rumble
  let urbanAudio;let roomNoise,bed,hiss,nextBird=0
@@ -52,7 +58,7 @@ const soundscape=(()=>{
  function sample(id){
    if(buffers[id])return buffers[id]
    const data=samples[id]
-   const raw=Uint8Array.from(atob(data),c=>c.charCodeAt(0)),view=new DataView(raw.buffer)
+   const raw=pcmBytes(data),view=new DataView(raw.buffer)
    // Supplied files are mono, 16-bit PCM.
    let start=12
    while(view.getUint32(start)!==0x64617461)start+=8+view.getUint32(start+4,true)

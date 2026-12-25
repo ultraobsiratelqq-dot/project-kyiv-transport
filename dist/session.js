@@ -79,17 +79,17 @@ const Session=(()=>{
    (t.station==null||safeIndex(t.station))&&(t.floor==null||[1,2,3].includes(t.floor))
  }
  function restore(s){
-  if(!s||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car','rotunda','link'].includes(s.zone)||
+  if(!s||!Array.isArray(s.trains)||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car','rotunda','link'].includes(s.zone)||
     ![s.at?.x,s.at?.y,s.clock,s.daySeconds,s.money,s.tickets,s.trips].every(Number.isFinite)||
-    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![lines[0].fleet.length,36,43,50,56,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
+    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![metroIndex.byId.get('M2').fleet.length,36,43,50,56,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
   if(s.zone==='rotunda'&&s.station!==29)throw Error('level')
   if(!s.order&&s.trains.length===36){
    // 0.5.0 numbered the four platforms west to east. Rotate the train cycle half a period.
    const reverse=i=>i>=18&&i<=21?39-i:i
    s.station=reverse(s.station);s.selected=reverse(s.selected)
    if(s.target?.station>=18)s.target.station=reverse(s.target.station)
-   const {start}=lines[1],size=16,end=start+size
-   for(const t of s.trains.slice(lines[0].fleet.length)){
+   const {start}=metroIndex.byId.get('M1'),size=16,end=start+size
+   for(const t of s.trains.slice(metroIndex.byId.get('M2').fleet.length)){
     if(t[0]<start||t[0]>=end)throw Error('legacy train')
     t[0]=start+(t[0]-start+size/2)%size
    }
@@ -99,7 +99,7 @@ const Session=(()=>{
   if([36,43,50,56].includes(s.trains.length)){
    const oldHalf=s.trains.length===56?28:s.trains.length===36?8:s.trains.length===43?14:22,extension=22-oldHalf
    // Anchor the new timetable to the occupied consist. Retain the existing liveries.
-   const line=lines[1],base=lines[0].fleet.length
+   const line=metroIndex.byId.get('M1'),base=metroIndex.byId.get('M2').fleet.length
    const slot=s.zone==='car'&&s.ride>=base?s.ride-base:0
    const [old,seconds]=s.trains[base+slot],leg=old-line.start
    if(!Number.isInteger(leg)||leg<0||leg>=2*oldHalf||!Number.isFinite(seconds)||seconds<0)throw Error('legacy phase')
@@ -120,10 +120,10 @@ const Session=(()=>{
   const interior=s.passage==null?places[s.venue]:Arcade.groups[s.passage]
   if(s.zone==='inside'&&(!interior||!Number.isInteger(s.floorNo)||s.floorNo<1||s.floorNo>interior.floors))throw Error('venue')
   if(s.zone==='car'&&(!trains[s.ride]||!cars.includes(s.car)))throw Error('car')
-  if(s.zone==='link'&&![7,18].includes(s.station))throw Error('link')
-  if(s.trains.length===lines[0].fleet.length){
+  if(s.zone==='link'&&!transferPlan.some(l=>l.open&&l.ends.includes(s.station)))throw Error('link')
+  if(s.trains.length===metroIndex.byId.get('M2').fleet.length){
    resetDispatch()
-   s.trains.push(...lines[1].fleet.map(t=>[t.index,t.t,t.model.id]))
+   s.trains.push(...metroIndex.byId.get('M1').fleet.map(t=>[t.index,t.t,t.model.id]))
   }
   locks.clear()
   for(const t of trains){

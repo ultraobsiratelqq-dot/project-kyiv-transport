@@ -14,9 +14,8 @@ const geoTraffic=(()=>{
   function graph(edges){
    const g=new Map()
    function edge(a,b,id,level,lanes,service,one){
-    const [x,y]=nodes.get(a),[u,v]=nodes.get(b)
     if(!g.has(a))g.set(a,[])
-    g.get(a).push({a,b,id,level,lanes,service,one,len:Math.hypot(u-x,v-y),angle:Math.atan2(v-y,u-x)})
+    g.get(a).push({a,b,id,level,lanes,service,one})
    }
    for(const [a,b,id,d,l,n,m] of edges){
     if(d>=0)edge(a,b,id,l,n,m,d)
@@ -50,7 +49,8 @@ const geoTraffic=(()=>{
   for(let n=0;n<65&&total<4600;n++){
    const [x,y]=nodes.get(edge.a),[u,v]=nodes.get(edge.b)
    const shift=car?(edge.one?(Math.floor(lane*edge.lanes)-(edge.lanes-1)/2)*53.6:edge.lanes<2?0:(.5+Math.floor(lane*Math.floor(edge.lanes/2)))*53.6):0
-   const dx=-Math.sin(edge.angle)*shift,dy=Math.cos(edge.angle)*shift
+   const angle=shift?Math.atan2(v-y,u-x):0
+   const dx=-Math.sin(angle)*shift,dy=Math.cos(angle)*shift
    const dest=[u+dx,v+dy]
    if(!prev)points.push({x:x+dx,y:y+dy,s:0})
    const last=points.at(-1),len=Math.hypot(dest[0]-last.x,dest[1]-last.y)
@@ -207,9 +207,15 @@ const geoTraffic=(()=>{
    if(w.activity==='shop')rr(w.x+6,w.y,10,12,2,'#bc7f38',ink,1)
    person(w.x,w.y,w.activity==='run'?'#f87047':colors[w.id%colors.length],0,w.speed?state.clock*9:0,false,Math.sign(Math.sin(w.angle))||1)
   }
-  if(debug&&nodes)for(const g of [roads,paths,rails])for(const [id,edges] of g){
+  if(debug&&nodes){
+   const px=Math.floor(player.x/1200),py=Math.floor(player.y/1200)
+   for(const g of [roads,paths,rails])for(let i=px-1;i<=px+1;i++)for(let j=py-1;j<=py+1;j++)
+   for(const id of sectors.get(i+'/'+j)||[]){
+   const edges=g.get(id)
+   if(!edges)continue
    const [x,y]=nodes.get(id)
    if(dist(x,y,player.x,player.y)<1100)ellipse(x,y,edges.length>2?7:4,4,g===roads?'cyan':g===paths?'#fb75d2':'gold')
+   }
   }
  }
  return {obstructed,init,tick,draw,green,reset,allowed,get rails(){return rails},get roads(){return roads}}

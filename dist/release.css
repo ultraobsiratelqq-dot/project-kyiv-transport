@@ -136,3 +136,5 @@
  .launch .routeBadge{font-size:13px}
  .launch .studio{letter-spacing:1.6px}
 }
+#osmStats{left:10px;max-width:min(445px,calc(100vw - 42px));max-height:48vh;overflow:auto;line-height:1.32}
+@media(max-height:500px){#osmStats{top:12%;max-height:66vh;font-size:10px}}

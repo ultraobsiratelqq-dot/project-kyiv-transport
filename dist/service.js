@@ -1,7 +1,8 @@
 let viewX=0
 function drawTrainAt(t,s){
- warmStock(t,s)
  const dx=offset(t,s)
+ if(!Number.isFinite(dx))return
+ warmStock(t,s)
  for(const x of cars){
   if(Math.abs(x+dx-viewX)>width/camera.zoom/2+595)continue
   c.save();c.translate(x+dx,-stations[s].platformY*t.dir)
@@ -71,11 +72,11 @@ function updateHUD(){
  $('direction').textContent=moving&&r.kind==='turn'?'Оборот за станцією':info.end?('Кінцева станція'):'Наступна · '+names[along(station,dir)]+(ride?' · До '+info.dest:'')
  $('clock').textContent=new Date(daySeconds*1000).toISOString().slice(11,16)
  const current=zone==='street'?cityPosition():station
- const line=lineOf(Math.floor(current)),pos=line.first?(stations[Math.round(current)].number-1+(moving&&r.kind==='run'?dir*t.distance/r.m:0))/17:(current+(moving&&r.kind==='run'?dir*t.distance/r.m:0))/lastStop
+ const line=lineOf(Math.floor(current)),pos=(rank(Math.floor(current))+(current-Math.floor(current))+(moving&&r.kind==='run'?dir*t.distance/r.m:0))/(line.order.length-1)
  $('lineBadge').textContent=line.id;$('lineBadge').style.background=line.color
- $('lineName').textContent=line.first?'СВЯТОШИНСЬКО-БРОВАРСЬКА · СХЕМА':'ОБОЛОНСЬКО-ТЕРЕМКІВСЬКА · СХЕМА'
- $('fromLabel').textContent=line.first?'Лісова':names[line.first];$('toLabel').textContent=names[line.last]
- document.body.classList.toggle('redLine',!!line.first)
+ $('lineName').textContent=line.name+' · СХЕМА'
+ $('fromLabel').textContent=names[line.first];$('toLabel').textContent=names[line.last]
+ document.body.classList.toggle('redLine',line.id==='M1')
  $('routeProgress').style.width=pos*100+'%'
  $('routeTrain').style.left='calc('+pos*100+'% - '+pos*21+'px)'
  $('speed').innerHTML=Math.round(ride?ride.speed*3.6:0)+' <small>км/год</small>'

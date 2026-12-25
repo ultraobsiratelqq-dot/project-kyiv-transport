@@ -2,18 +2,18 @@
 const CityMap=(()=>{
  const sheet=$('cityMap'),canvas=$('citySheet'),mini=$('miniCanvas'),search=$('citySearch')
  const {vector,tracks}=KyivAtlas,centers=Journey.stops
- const [leftEdge,north,east,south]=osmIndex.bounds,west=Math.min(leftEdge,centers[lines[1].last][0]-125)
+ const [leftEdge,north,east,south]=osmIndex.bounds,west=Math.min(leftEdge,centers[metroIndex.byId.get('M1').last][0]-125)
  const marker=(name,kind,point,more={})=>({name,kind,point,...more})
  const terms=['героев днепра','минская','оболонь','почайна петровка','тараса шевченко','контрактовая площадь','почтовая площадь','майдан независимости площадь независимости','площадь украинских героев льва толстого','олимпийская','дворец украина','лыбедская','демеевская','голосеевская','васильковская','выставочный центр вднх','ипподром','теремки']
  const aliases={'Соловʼяненка':'вулиця Олександра Бойченка Бойченко','Україна в мініатюрі':'Київ у мініатюрі','Гетьмана Павла Полуботка':'Попудренка','ХІТ MALL':'hit mall','Південний вокзал':'київ пасажирський','Київ-Пасажирський':'центральний залізничний вокзал','Kyiv Food Market':'київський маркет їжі київ фуд маркет','Князів Острозьких':'московська','Павла Полуботка':'Попудренка Попудренко','Гостинний':'гостиный двор гостиний двір','філармонія':'филармония','Києво-Могилянська':'киево могилянская академия могилянка','Головпоштамт':'главпочтамт','Монумент':'монумент независимости','Київський фунікулер':'киевский фуникулер','Річковий':'речной вокзал','річковий вокзал':'речной вокзал','Готель':'гостиница отель','адміністрація':'кмда кгга мэрия','Межигірська':'межигорская','Костянтинівська':'константиновская','Велика Васильківська':'большая васильковская красноармейская','Пасаж':'пассаж','Голосіївський парк':'голосеевский парк','Хрещатик':'крещатик','Голосіїв':'голосеев','Васильківська':'васильковская','Глушкова':'глушкова','Лукʼяненка':'лукьяненко маршала малиновского','Бандери':'бандеры','Героїв Дніпра':'героев днепра','Контрактова':'контрактовая','Бессараб':'бессарабский рынок бессарабская площадь','Європейська':'европейская площадь','Володимирський узвіз':'владимирский спуск','Олімпійський':'олимпийский','Україна':'украина','Заболотного':'заболотного','Оболонський':'оболонский','Антоновича':'антоновича горького','Кільцева':'кольцевая дорога','Сагайдачного':'сагайдачного','Respublika':'республика парк республіка','Ocean Plaza':'океан плаза оушен плаза','Globus':'глобус','Dream':'дрим дрім','Іподром':'ипподром','ВДНГ':'вднх','експоцентр':'выставочный центр','Сільпо':'сильпо','Гастроном':'гастроном'}
  const normalize=s=>s.toLowerCase().replace(/ё/g,'е').replace(/і/g,'и').replace(/ї/g,'и').replace(/є/g,'е').replace(/ы/g,'и').replace(/[ʼ’'ьъ«»".-]/g,'').trim()
  const venues=places.map(v=>marker(v.name,'Заклад',KyivGeo.metres(v.x,v.door+42),{key:v.key,station:v.id,floors:v.floors,category:venueTypes[v.kind],aliases:names[v.id]}))
- const stationsList=names.map((name,i)=>marker(name,i>=18?'М1':'М2',surfaceOpen(i)?KyivGeo.metres(...entrances[i]):centers[i],{station:i,aliases:terms[i]||['крещатик','театральная','университет','вокзальная','политехнический институт кпи кпі','шулявская','берестейская','нивки','святошин святошино','житомирская','академгородок академместечко','арсенальная','днепр','гидропарк','левобережная','дарница','черниговская','лесная'][i-18]}))
+ const stationsList=names.map((name,i)=>marker(name,lineLabel(i),surfaceOpen(i)?KyivGeo.metres(...entrances[i]):centers[i],{station:i,aliases:terms[i]||['крещатик','театральная','университет','вокзальная','политехнический институт кпи кпі','шулявская','берестейская','нивки','святошин святошино','житомирская','академгородок академместечко','арсенальная','днепр','гидропарк','левобережная','дарница','черниговская','лесная'][i-18]}))
  const pins=[...stationsList,...venues,
   marker('А-БА-БА-ГА-ЛА-МА-ГА · Басейна, 1/2','Орієнтир',[562,2653],{viewOnly:true,aliases:'видавництво самовивіз абабагаламага'}),
   ...KyivAtlas.sights.map(([name,x,y])=>marker(name,'Орієнтир',[x,y])),...Southern.sights.map(v=>marker(v.name,'Орієнтир',Journey.at(v),{station:v.id})),
   ...Arcade.groups.flatMap(g=>g.doors.map(d=>marker(g.name+' · '+d.label,'Перехід',Journey.at(d),{door:d.osm,station:g.id}))),
-  ...Podil.exits.map(e=>marker(((e.outOnly?'Вихід ':'Вхід ')+(e.number||'')+' · ')+names[e.station],e.outOnly?'Вихід М1':e.station>=18?'Вхід М1':'Вхід М2',Journey.at(e),{station:e.station,exit:e.id}))]
+  ...Podil.exits.map(e=>marker(((e.outOnly?'Вихід ':'Вхід ')+(e.number||'')+' · ')+names[e.station],(e.outOnly?'Вихід ':'Вхід ')+lineLabel(e.station),Journey.at(e),{station:e.station,exit:e.id}))]
  const catalog=pins.filter(t=>!t.exit)
  const known=new Set(catalog.map(t=>normalize(t.name)))
  for(const [name,type,x,y,alias] of KyivAtlas.search){
@@ -190,7 +190,7 @@ const CityMap=(()=>{
    labels.push([X,Y,a]);used.add(name);text(g,name,X,Y,size,color)
   }
   for(const t of pins){
-   const m=(t.kind==='М2'||t.kind==='М1')
+   const m=t.station!=null&&lineLabel(t.station)===t.kind
    if(!m&&s<.26||small&&!m&&!t.exit&&!t.door&&!t.category||t.exit&&s<.55&&!small)continue
    const [X,Y]=xy(m?centers[t.station]:t.point)
    if(X<-15||X>w+15||Y<-12||Y>h+12)continue

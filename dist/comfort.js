@@ -63,10 +63,10 @@ const Comfort=(()=>{
  }
  function details(){
   const i=zone==='street'?Podil.nearest(player.y):station
-  return ['YIV 0.5.11 Final №32 · M1-0511-FINAL · '+osmIndex.build+' · '+zone,
+  return ['YIV 0.5.12 · M3-0512 · '+osmIndex.build+' · '+zone,
    (zone==='street'?Podil.currentStreet()||'Вулиця':venue?.name||'Метро')+' · '+names[i],
-   'XY '+Math.round(player.x)+' / '+Math.round(player.y)+' · чанк '+Podil.chunk+' · '+Podil.fps+' FPS · '+Podil.frameMs+' мс',
-   'Чанки '+Podil.live+' · NPC '+walkers.length+' · Авто '+motors.length+(performance.memory?' · JS '+Math.round(performance.memory.usedJSHeapSize/1048576)+' MiB':''),
+   'XY '+Math.round(player.x)+' / '+Math.round(player.y)+' · чанк '+Podil.chunk,FrameStats.report(),
+   'Чанки '+Podil.tiles+' · NPC '+(zone==='street'?walkers.length:FrameStats.people)+' · Потяги '+trains.length+' · Авто '+motors.length+(performance.memory?' · JS '+Math.round(performance.memory.usedJSHeapSize/1048576)+' MiB':''),
    'Рівень '+(zone==='street'?Podil.level:zone==='inside'?floorNo:zone)+(ride?' · №'+ride.id+' / '+car:''),
    ...log].join('\n')
  }

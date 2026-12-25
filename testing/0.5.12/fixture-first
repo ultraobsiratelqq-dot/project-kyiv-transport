@@ -1,0 +1,18 @@
+PCM payloads 109 109
+PASS closed registry, audio identity and stalls
+<anonymous_script>:122
+ interchanges[from]={open,line:l.id.replace('M','М'),to:stations[to]?.name??greenPlan.find(s=>s.id===to).name,color:to===18?'#bc3542':l.color}
+                                                                                                        ^
+
+TypeError: Cannot read properties of undefined (reading 'name')
+    at eval (eval at <anonymous> (/workspace/game/tests/foundation.cjs:46:1), <anonymous>:122:105)
+    at Object.<anonymous> (/workspace/game/tests/foundation.cjs:60:3)
+    at Module._compile (node:internal/modules/cjs/loader:1929:14)
+    at Object..js (node:internal/modules/cjs/loader:2060:10)
+    at Module.load (node:internal/modules/cjs/loader:1651:32)
+    at Module._load (node:internal/modules/cjs/loader:1443:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47
+
+Node.js v24.22.3

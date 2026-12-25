@@ -15,7 +15,7 @@ for(const line of lines){
   const platform=platformKey(s,dir)
   route.push({kind:'stop',dir,s,to,duration:cfg.dwell,blocks:[platform]})
   const m=turn?180:stations[dir>0?s:to].meters
-  const duration=turn?(s===28||s===35?82:70):Math.round(m/15)+23
+  const duration=turn?line.turn:Math.round(m/15)+23
   const dest=platformKey(to,turn?-dir:dir)
   route.push({kind:turn?'turn':'run',dir,s,to,m,duration,
    blocks:[platform,turn?'T'+s:'L'+s+'/'+dir,dest]})
@@ -25,12 +25,14 @@ for(const line of lines){
  const legs=route.slice(line.start)
  for(const leg of legs){leg.start=clock;clock+=leg.duration}
  line.period=clock
- const count=Math.floor(clock/Math.max(150,...legs.map(r=>r.duration+1)))
+ const count=Math.floor(clock/Math.max(line.interval??150,...legs.map(r=>r.duration+1)))
+ if(!count)throw Error('Invalid schedule '+line.id)
+ line.offset=route[line.start+2*rank(line.origin??line.first)].start
  line.headway=clock/count
- line.fleet=dispatchFleet(count,line.id).map((model,slot)=>({id:trains.length+slot,model,slot,line}))
+ line.fleet=dispatchFleet(count,line.id).map((model,slot)=>({id:trains.length+slot,key:line.id+'/'+slot,model,slot,line}))
  trains.push(...line.fleet)
 }
-const period=lines[0].period
+const period=metroIndex.byId.get('M2').period
 const nextLeg=t=>t.index+1===t.line.end?t.line.start:t.index+1
 const locks=new Map()
 function entryKeys(r){return r.kind==='run'?r.blocks.slice(0,2):r.blocks}
@@ -46,7 +48,7 @@ function reserve(t,index,elapsed=0){
 function resetDispatch(){
  locks.clear()
  for(const t of trains){
-  let elapsed=(3+t.slot*t.line.headway+(t.line===lines[1]?route[t.line.start+14].start:0))%t.line.period,i=t.line.start
+  let elapsed=(3+t.slot*t.line.headway+t.line.offset)%t.line.period,i=t.line.start
   while(elapsed>=route[i].duration)elapsed-=route[i++].duration
   if(!reserve(t,i,elapsed))throw Error('Недостатній інтервал руху')
   t.cut=null;t.swaps=new Set();t.party=null;t.t=elapsed;motion(t)
@@ -134,6 +136,7 @@ function updateTrain(t,dt){
  }else motion(t)
 }
 // An arrival belongs to a position on the cycle, independent of the listener.
+const runIndex=new Map(route.filter(r=>r.kind==='run').map(r=>[r.blocks[0],r]))
 const cycleStart=[]
 for(const r of route)cycleStart.push(r.start)
 const arrivals=new Map(route.flatMap((r,i)=>r.kind==='stop'?[[r.blocks[0],cycleStart[i]]]:[]))

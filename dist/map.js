@@ -14,19 +14,19 @@ for(const i of lines.flatMap(l=>l.order)){
  const b=document.createElement('button')
  b.innerHTML='<b>'+String(s.number||i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+(interchanges[i].open?'':' — зачинено'):'')+'</small></span><em></em>'
  b.classList.toggle('redStation',i>=18)
- if(i===35||i===0){
+ if(i===lineOf(i).first){
   const head=document.createElement('h3')
   head.textContent=i?'М1 · Реалізована · 18 з 18 станцій':'М2 · Реалізована · 18 станцій'
   head.style.color=i?'#ff8b89':'#7fcaff';$('mapList').append(head)
-  if(i)futureStops(0,s.number-1)
+  if(lineOf(i).id==='M1')futureStops(0,s.number-1)
  }
  b.onclick=()=>{Journey.cancel();selected=i;Journey.build(CityMap.stationsList[i],zone==='street'&&i<18?'walk':'metro');hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}
  $('mapList').append(b)
- if(i===lines[1].last)futureStops(s.number,redScheme.length)
+ if(i===metroIndex.byId.get('M1').last)futureStops(s.number,redScheme.length)
  mapNodes[i]=b
 }
 const greenNote=document.createElement('h3')
-greenNote.textContent='М3 · Запланована · 16 станцій зачинено'
+greenNote.textContent='М3 · Запланована · '+greenPlan.length+' станцій зачинено'
 greenNote.style.color='#8caaa0'
 $('mapList').append(greenNote)
 function showMap(){

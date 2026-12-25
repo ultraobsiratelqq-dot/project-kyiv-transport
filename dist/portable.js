@@ -3,7 +3,7 @@ const Portable=(()=>{
  const key='kyiv.m2.session.1',limit=262144
  function encode(){
   if(!Session.portable())throw Error('Дочекайтеся завершення переходу або завантаження карти.')
-  return JSON.stringify({format:'yiv-trip',revision:1,game:'0.5.11',trip:Session.snapshot()})
+  return JSON.stringify({format:'yiv-trip',revision:1,game:'0.5.12',trip:Session.snapshot()})
  }
  function decode(raw){
   if(typeof raw!=='string'||raw.length>limit)throw Error('Завеликий файл.')

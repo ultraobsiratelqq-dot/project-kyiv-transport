@@ -76,7 +76,7 @@ function contextHUD(info){
 let hudAt=-1,hudZone=null
 function draw(dt){
  if(zone!=="street")Podil.update()
- Podil.stats();soundscape.update()
+ Podil.stats();FrameStats.start();soundscape.update()
  // Keep the train clock, traffic, navigation and audio live behind the modal map.
  if($('cityMap').open){Journey.tick();Session.tick();CityMap.tick();return}
  const base=clamp(Math.min(width/1150,height/730),.78,1.75)

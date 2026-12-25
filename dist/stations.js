@@ -50,19 +50,70 @@ for(const node of [...redScheme.slice(7),...redScheme.slice(0,7).reverse()]){
  node.id=stations.length
  stations.push({id:node.id,number:node.number,name,meters,style,floor,stone,trim,light,street,pitch,ll,xy:[0,0],depth:node.id===29?105.5:0,load:[.73,.95,.8,1,.96,.53,.78,.91,.96,.88,1][node.id-25]??.81,dwell:node.id===28||node.id===35?32:26,ambience:.56,tracks:[1,-1],platformY:node.id===30?111:325})
 }
-const lines=[{id:'M2',first:0,last:lastStop,color:'#075eb8'},{id:'M1',first:35,last:28,color:'#c72b38'}]
-const lineOf=i=>i>lastStop?lines[1]:lines[0]
-// Stable save IDs are independent of timetable order.
-lines[0].order=stations.slice(0,18).map(s=>s.id)
-lines[1].order=redScheme.filter(s=>s.open).map(s=>s.id)
-const rank=i=>lineOf(i).order.indexOf(i)
+// Stable IDs never follow the display order. Closed stations have no runtime objects.
+const greenPlan="Сирець|Дорогожичі|Лук'янівська|Золоті ворота|Палац спорту|Кловська|Печерська|Звіринецька|Видубичі|Славутич|Осокорки|Позняки|Харківська|Вирлиця|Бориспільська|Червоний хутір".split('|').map((name,n)=>({id:36+n,number:n+1,name}))
+const lineCatalog=[
+ {id:'M2',name:'ОБОЛОНСЬКО-ТЕРЕМКІВСЬКА',color:'#075eb8',turn:70,origin:0,order:stations.slice(0,18).map(s=>s.id)},
+ {id:'M1',name:'СВЯТОШИНСЬКО-БРОВАРСЬКА',color:'#c72b38',turn:82,origin:18,order:redScheme.filter(s=>s.open).map(s=>s.id)},
+ {id:'M3',name:'СИРЕЦЬКО-ПЕЧЕРСЬКА',color:'#167550',planned:true,order:greenPlan.map(s=>s.id)}
+]
+const transferPlan=[
+ {id:'centre',ends:[7,18],open:true,length:2220},
+ {id:'golden',ends:[19,39],open:false},
+ {id:'sports',ends:[8,40],open:false}
+]
+function indexMetro(catalog,links){
+ const lines=[],byId=new Map(),owner=new Map(),positions=new Map(),edges=new Map()
+ for(const l of catalog){
+  if(byId.has(l.id)||l.order.length<2)throw Error('Invalid line '+l.id)
+  byId.set(l.id,l)
+  l.order.forEach((s,i)=>{
+   if(!Number.isInteger(s)||s<0||owner.has(s))throw Error('Invalid station '+s)
+   owner.set(s,l);positions.set(s,i)
+  })
+  if(l.planned)continue
+  l.first=l.order[0];l.last=l.order.at(-1)
+  lines.push(l);edges.set(l,[])
+ }
+ const open=s=>edges.has(owner.get(s))
+ const pairs=new Set()
+ for(const link of links){
+  const [a,b]=link.ends
+  if(pairs.has(link.id)||!owner.has(a)||!owner.has(b)||owner.get(a)===owner.get(b))throw Error('Invalid transfer '+link.id)
+  pairs.add(link.id)
+  if(!link.open)continue
+  if(!open(a)||!open(b)||!(link.length>0))throw Error('Closed transfer endpoint')
+  for(const [from,to] of [[a,b],[b,a]])edges.get(owner.get(from)).push({from,to,link})
+ }
+ // Cache the fewest-transfer itinerary per pair of lines, excluding planned links.
+ const paths=new Map()
+ for(const root of lines){
+  const queue=[root],seen=new Map([[root,[]]])
+  for(const l of queue)for(const edge of edges.get(l)){
+   const next=owner.get(edge.to)
+   if(!seen.has(next)){seen.set(next,[...seen.get(l),edge]);queue.push(next)}
+  }
+  paths.set(root,seen)
+ }
+ return {lines,byId,open,positions,lineOf:s=>open(s)?owner.get(s):undefined,
+  path:(a,b)=>paths.get(owner.get(a))?.get(owner.get(b))}
+}
+const metroIndex=indexMetro(lineCatalog,transferPlan)
+const {lines,lineOf}=metroIndex
+const lineLabel=i=>lineOf(i)?.id.replace('M','М')
+const rank=i=>metroIndex.positions.get(i)
 const along=(i,d)=>lineOf(i).order[rank(i)+d]
 const heading=(a,b)=>Math.sign(rank(b)-rank(a))
 const endOf=(i,d)=>d>0?lineOf(i).last:lineOf(i).first
-const junction=i=>i>lastStop?18:7
-const nextGoal=(i,j)=>lineOf(i)===lineOf(j)?j:junction(i)
-const surfaceOpen=i=>i==null||!!stations[i]
-const interchanges={19:{line:'М3',to:'Золоті ворота',color:'#167550'},18:{open:true,line:'М2',to:'Майдан Незалежності',color:'#075eb8'},7:{open:true,line:'М1',to:'Хрещатик',color:'#bc3542'},8:{line:'М3',to:'Палац спорту',color:'#167550'}}
+const junction=(i,at=station)=>transferPlan.find(l=>l.open&&l.ends.includes(at))?.ends.find(s=>lineOf(s)===lineOf(i))
+const nextGoal=(i,j)=>metroIndex.path(i,j)?.[0]?.from??j
+const surfaceOpen=i=>i==null||metroIndex.open(i)
+const interchanges={}
+for(const {ends:[a,b],open} of transferPlan)for(const [from,to] of [[a,b],[b,a]]){
+ if(!metroIndex.open(from))continue
+ const l=lineCatalog.find(l=>l.order.includes(to))
+ interchanges[from]={...(open?{open:true}:{}),line:l.id.replace('M','М'),to:stations[to]?.name??greenPlan.find(s=>s.id===to).name,color:to===18?'#bc3542':l.color}
+}
 const doorSide=s=>s===30?-1:1
 const boardingY=s=>s===30?255:175
 const names=stations.map(s=>s.name)

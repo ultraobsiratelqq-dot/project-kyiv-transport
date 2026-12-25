@@ -1,0 +1,16 @@
+15 metro access points, cafe and foot routes OK
+traffic samples 4273 10703
+74 0 200 ms cold 2.10 ms cached
+74 1 160 ms cold 2.86 ms cached
+190 0 2 ms cold 1.60 ms cached
+190 1 2 ms cold 1.48 ms cached
+144 0 197 ms cold 2.00 ms cached
+144 1 198 ms cold 1.82 ms cached
+337 0 107 ms cold 1.85 ms cached
+337 1 94 ms cold 9.14 ms cached
+195 0 159 ms cold 9.93 ms cached
+195 1 140 ms cold 1.98 ms cached
+202 0 61 ms cold 0.69 ms cached
+202 1 143 ms cold 1.42 ms cached
+100 0 111 ms cold 2.02 ms cached
+100 1 197 ms cold 3.78 ms cached

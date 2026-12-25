@@ -11,8 +11,14 @@ const Journey=(()=>{
  let worker,serial=0,active=null,facing=-Math.PI/2,lastTick=-1,lastZone='',planError=''
  function railPath(a,b){
   if(a===b)return [stops[a]]
-  if(lineOf(a)!==lineOf(b))return [...railPath(a,junction(a)),...railPath(junction(b),b)]
-  if(a>=18){
+  const transfers=metroIndex.path(a,b)
+  if(!transfers)return []
+  if(transfers.length){
+   const points=[]
+   for(const edge of transfers){points.push(...railPath(a,edge.from));a=edge.to}
+   return points.concat(railPath(a,b))
+  }
+  if(lineOf(a).id==='M1'){
    const dir=heading(a,b),points=[stops[a]]
    for(let i=a;i!==b;i=along(i,dir)){
     const j=along(i,dir)
@@ -57,13 +63,14 @@ const Journey=(()=>{
  }
  function cancel(){reset();selected=null;goal=null;hudAt=-1}
  function build(target,mode='walk'){
+  if(target.station!=null&&!metroIndex.open(target.station))return false
   const dest=target.point
   const p=location(),startStation=zone==='street'||insideCity()?byPoint(p).station:station
   const endStation=target.station??byPoint(dest).station
   const aboard=zone==='rotunda'||zone==='car'||zone==='hall'||zone==='platform'||zone==='link'
   if((aboard&&!surfaceOpen(station))||!surfaceOpen(endStation)||zone==='link')mode='metro'
   if(KyivGeo.component(aboard?stops[station]:p)!==KyivGeo.component(dest))mode='metro'
-  const platform=mode==='metro'&&['М1','М2'].includes(target.kind)
+  const platform=mode==='metro'&&lineLabel(endStation)===target.kind
   const rail=mode==='metro'&&(platform||startStation!==endStation||zone==='link')
   const onRail=rail&&aboard
   const entry=surfaceOpen(startStation)?exit(startStation,p):null
@@ -329,20 +336,21 @@ const Journey=(()=>{
      seconds+=wait
     }else if(train.leg.kind==='stop')seconds+=train.leg.duration-train.t
     for(;i!==to;i=along(i,dir)){
-     const leg=route.find(l=>l.kind==='run'&&l.s===i&&l.dir===dir)
+     const leg=runIndex.get(platformKey(i,dir))
      const moving=train?.leg===leg
      meters+=leg.m-(moving?train.distance:0)
      seconds+=leg.duration-(moving?train.t:0)+(along(i,dir)===to?0:stations[along(i,dir)].dwell)
     }
    }
-   const via=nextGoal(first,a.to)
-   segment(first,via,ride)
-   if(via!==a.to){
-    const other=junction(a.to),length=2220+Link.portal(other)+(first===via&&!ride?0:Link.portal(via))
+   let from=first,train=ride
+   for(const edge of metroIndex.path(first,a.to)){
+    segment(from,edge.from,train)
+    const length=edge.link.length+Link.portal(edge.to)+(from===edge.from&&!train?0:Link.portal(edge.from))
     seconds+=length/speed+2.7
     meters+=length/KyivGeo.scale
-    segment(other,a.to,null)
+    from=edge.to;train=null
    }
+   segment(from,a.to,train)
   }
   seconds+=walk*KyivGeo.scale/(running?220:138)
   return ((meters+walk)>1000?((meters+walk)/1000).toFixed(1)+' км':Math.round(meters+walk)+' м')+' · ≈ '+timeText(seconds)

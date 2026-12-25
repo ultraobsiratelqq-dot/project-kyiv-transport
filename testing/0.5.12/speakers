@@ -1,0 +1,22 @@
+PASS [
+  'right',  'rail',    'kids',      'care',     'exit',
+  'gate',   'rules',   'line',      'approach', 'route17',
+  'lean',   'end17',   'arr17',     'thanks',   'route0',
+  'lean',   'last',    'arr0',      'thanks',   'route28',
+  'akEnd',  'route35', 'forestEnd', 'route28',  'route35',
+  'arr0',   'next0',   'arr1',      'next1',    'arr2',
+  'next2',  'arr3',    'next3',     'arr4',     'next4',
+  'arr5',   'next5',   'arr6',      'next6',    'arr7',
+  'next7',  'arr8',    'next8',     'arr9',     'next9',
+  'arr10',  'next10',  'arr11',     'next11',   'arr12',
+  'next12', 'arr13',   'next13',    'arr14',    'next14',
+  'arr15',  'next15',  'arr16',     'next16',   'arr17',
+  'next17', 'arr21',   'next21',    'arr20',    'next20',
+  'arr19',  'next19',  'arr18',     'next18',   'arr22',
+  'next22', 'arr23',   'next23',    'arr24',    'next24',
+  'arr25',  'next25',  'arr26',     'next26',   'arr27',
+  'next27', 'arr28',   'next28',    'arr29',    'next29',
+  'arr30',  'next30',  'arr31',     'next31',   'arr32',
+  'next32', 'arr33',   'next33',    'arr34',    'next34',
+  'arr35',  'next35'
+]
