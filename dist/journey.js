@@ -214,14 +214,14 @@ const Journey=(()=>{
   if(ride)return [portals.reduce((x,y)=>Math.abs(x-player.x)<Math.abs(y-player.x)?x:y),20*ride.dir*doorSide(station)]
   if(zone==='link')return [Link.side(a.to)*1110,75]
   if(zone==='platform'&&a.rail&&station===stopHere&&station!==a.to)return [Link.portal(station)-80,70]
-  if(zone==='rotunda')return [100,leave?-123:123]
+  if(zone==='rotunda')return station===37?[0,20]:[100,leave?-123:123]
   if(zone==='platform'&&station===30&&(leave||heading(station,stopHere)*player.y>0))return [100,Math.sign(player.y)*330]
   if(zone==='platform')return leave?[100,player.y<0?-86:86]:[-135,-boardingY(station)*heading(station,stopHere)]
   if(zone==='hall'){
    if(!a.rail&&station===8&&player.y>0&&(passage()||accessDoor())?.group.k===2)return [315,352]
    if(leave)return player.y<0?[0,-60]:[0,384]
    if(player.y<0)return [station===30?100*heading(station,stopHere):100,-214]
-   return tickets?[0,60]:[154,215]
+   return !surfaceOpen(station)||tickets?[0,60]:[154,215]
   }
   if(venue.kind==='passage'){
    const leg=passage(),d=leg?.group===venue?leg.outlet:nearest(venue.doors,a.target.point)
@@ -306,9 +306,10 @@ const Journey=(()=>{
    const info=boardInfo(station,dir)
    return (info.at&&doorsOpen(info.at)?'Сідайте в поїзд':'Колія '+(dir>0?1:2))+' у напрямку «'+info.dest+'»'
   }
-  if(zone==='rotunda')return leave?'Другий ескалатор ↑ до виходу':'Другий ескалатор ↓ до поїздів'
+  if(zone==='rotunda')return station===37?'↓ До кас і поїздів':leave?'Другий ескалатор ↑ до виходу':'Другий ескалатор ↓ до поїздів'
   if(!a.rail&&station===8&&player.y>0&&(passage()||accessDoor())?.group.k===2)return "Увійдіть у підземний перехід праворуч"
   if(leave)return player.y<0?'Пройдіть через турнікети до виходу':'↓ Скористайтеся виходом зі станції'
+  if(player.y>0&&!surfaceOpen(station))return '↑ До поїздів через турнікети'
   return player.y<0?((station>=30&&station<=35)?'↑ Сходами на платформу':'↑ Спустіться на платформу'):tickets?'↑ Прикладіть квиток до турнікета':'Купіть квиток у касі або терміналі'
  }
  function estimate(){

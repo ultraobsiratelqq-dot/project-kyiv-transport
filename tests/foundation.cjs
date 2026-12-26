@@ -2,12 +2,12 @@ const fs=require('node:fs'),strict=require('node:assert/strict')
 const {run}=require('./harness.cjs')
 run(`
 {
- assert.equal(stations.filter(Boolean).length,40)
+ assert.equal(stations.filter(Boolean).length,42)
  assert.equal(lines.length,3)
  assert.equal(greenPlan.length,16)
  for(const s of greenPlan){
   assert.equal(s.id,35+s.number)
-  if(s.number>=3&&s.number<=6){assert(lineOf(s.id)&&mapNodes[s.id]);continue}
+  if(s.number>=1&&s.number<=6){assert(lineOf(s.id)&&mapNodes[s.id]);continue}
   assert(!surfaceOpen(s.id)&&!lineOf(s.id)&&!metroIndex.path(18,s.id))
   assert.equal(Journey.build({station:s.id,kind:"М3"},"metro"),false)
   assert(!CityMap.stationsList[s.id]&&!mapNodes[s.id])
@@ -19,7 +19,7 @@ run(`
  assert.equal(metroIndex.path(0,35)[0].from,7)
  assert.throws(()=>indexMetro([{id:'X',order:[1,1]}],[]))
  assert.throws(()=>indexMetro(lineCatalog,[{id:'bad',ends:[8,42],open:true,length:1}]))
- assert.equal(new Set(trains.map(t=>t.key)).size,68)
+ assert.equal(new Set(trains.map(t=>t.key)).size,76)
  for(const value of Object.values(samples)){
   const decoded=pcmBytes(value),expected=atob(value)
   assert.equal(decoded.length,expected.length)
@@ -33,7 +33,7 @@ run(`
  assert(FrameStats.report().includes('Пік 567.0'))
  assert(FrameStats.report().includes('1% low 9.0'))
  resetGame(false,30)
- assert(Comfort.details().includes('Потяги 68'))
+ assert(Comfort.details().includes('Потяги 76'))
  console.log('PASS closed registry, audio identity and stalls')
 }
 `)

@@ -4,7 +4,7 @@ size()
 {
 const red=[35,34,33,32,31,30,29,18,19,20,21,22,23,24,25,26,27,28]
 const blue=Array.from({length:18},(_,i)=>i)
-const green=[38,39,40,41],order=i=>i<18?blue:i<36?red:green
+const green=[36,37,38,39,40,41],order=i=>i<18?blue:i<36?red:green
 const totals=[0,0,0,0,0]
 for(const a of [...red,...blue,...green]){
  resetGame(false,a)
@@ -37,10 +37,10 @@ for(const a of [...red,...blue,...green]){
   assert(points.flat().every(Number.isFinite))
   Journey.tick()
   assert(!/NaN|Infinity/.test($('guideTime').textContent))
-  totals[a>=38||b>=38?via?4:3:via?2:a<18?1:0]++
+  totals[a>=36||b>=36?via?4:3:via?2:a<18?1:0]++
  }
 }
-assert.deepEqual(totals,[306,306,648,12,288])
+assert.deepEqual(totals,[306,306,648,30,432])
 console.log('PASS pairs',totals)
 }
 `)

@@ -3,12 +3,12 @@ const Portable=(()=>{
  const key='kyiv.m2.session.1',limit=262144
  function encode(){
   if(!Session.portable())throw Error('Дочекайтеся завершення переходу або завантаження карти.')
-  return JSON.stringify({format:'yiv-trip',revision:1,game:'0.6.0',trip:Session.snapshot()})
+  return JSON.stringify({format:'yiv-trip',revision:1,game:'0.6.1',trip:Session.snapshot()})
  }
  function decode(raw){
   if(typeof raw!=='string'||raw.length>limit)throw Error('Завеликий файл.')
   const file=JSON.parse(raw),s=file?.trip
-  if(file?.format!=='yiv-trip'||file.revision!==1||s?.version!==1||!Array.isArray(s.trains)||![63,trains.length].includes(s.trains.length)||
+  if(file?.format!=='yiv-trip'||file.revision!==1||s?.version!==1||!Array.isArray(s.trains)||![63,68,trains.length].includes(s.trains.length)||
    ![s.station,s.money,s.trips,s.tickets].every(v=>Number.isSafeInteger(v)&&v>=0)||
    ![s.at?.x,s.at?.y,s.clock].every(v=>Number.isFinite(v)&&Math.abs(v)<1e10)||
    (s.zone==='car'&&(!Number.isInteger(s.ride)||!trains[s.ride]))||

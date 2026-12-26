@@ -59,7 +59,7 @@ function reload(){
  assert(Session.resume())
  assert.equal(JSON.stringify(Session.snapshot()),before)
 }
-assert.equal(stations.filter(Boolean).length,40)
+assert.equal(stations.filter(Boolean).length,42)
 assert.equal(lines[0].fleet.length,31);assert.equal(lines[1].fleet.length,32)
 assert.equal(Podil.exits.filter(e=>e.station<18).length,110)
 assert.equal(Podil.exits.filter(e=>e.station>=18&&e.station<36).length,82)

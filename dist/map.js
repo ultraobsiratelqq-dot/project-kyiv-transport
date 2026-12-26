@@ -14,12 +14,11 @@ for(const i of lines.flatMap(l=>l.order)){
  const b=document.createElement('button')
  b.innerHTML='<b>'+String(s.number||i+1).padStart(2,'0')+'</b><span>'+s.name+'<small>'+s.street+(surfaceOpen(i)?'':' · Вихід у місто закрито')+(interchanges[i]?'<br>Перехід на '+interchanges[i].line+' · '+interchanges[i].to+(interchanges[i].open?'':' — зачинено'):'')+'</small></span><em></em>'
  b.classList.toggle('redStation',lineOf(i).id==='M1')
- if(i>=38)b.style.borderLeft='4px solid #42bd8d'
+ if(i>=36)b.style.borderLeft='4px solid #42bd8d'
  if(i===lineOf(i).first){
   const head=document.createElement('h3')
-  head.textContent=i===38?'М3 · 4 з 16 станцій':i?'М1 · Реалізована · 18 з 18 станцій':'М2 · Реалізована · 18 станцій'
-  head.style.color=i===38?'#62dcaa':i?'#ff8b89':'#7fcaff';$('mapList').append(head)
-  if(i===38)plannedGreen(0,2)
+  head.textContent=i===36?'М3 · 6 з 16 станцій':i?'М1 · Реалізована · 18 з 18 станцій':'М2 · Реалізована · 18 станцій'
+  head.style.color=i===36?'#62dcaa':i?'#ff8b89':'#7fcaff';$('mapList').append(head)
   if(lineOf(i).id==='M1')futureStops(0,s.number-1)
  }
  b.onclick=()=>{Journey.cancel();selected=i;Journey.build(CityMap.stationsList[i],zone==='street'&&i<18?'walk':'metro');hudAt=-1;mapPanel.close();showToast('Обрано · '+s.name)}

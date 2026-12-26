@@ -221,7 +221,7 @@ function centralLights(s,x){
 }
 
 function centralWall(s,side,left,right){
- if(s.id>=38)return greenWall(s,side,left,right)
+ if(s.id>=36)return greenWall(s,side,left,right)
  if(s.id>=18)return redWall(s,side,left,right)
  if(s.id>=12)return southWall(s,side,left,right)
  const y=side*467

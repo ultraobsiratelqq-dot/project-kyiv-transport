@@ -5,7 +5,7 @@ Function('assert','days','const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));\n'+cod
 function simulate(){
  zone='street'
  const ids=trains.slice(),initial=trains.map(t=>t.leg.start+t.t)
- assert.equal(ids.length,68)
+ assert.equal(ids.length,76)
  const data=lines.map(()=>({arr:0,dep:0,turn:0,cycles:0,wait:0,min:Infinity,max:0,sum:0,count:0,drift:0})),last=new Map()
  const strain=new Map(),dt=1
  for(let now=dt;now<=days*86400;now+=dt){
@@ -34,7 +34,12 @@ function simulate(){
    const phase=(initial[t.id]+now)%t.line.period
    const err=Math.abs(r.start+t.t-phase)
    d.drift=Math.max(d.drift,Math.min(err,Math.abs(err-t.line.period)))
+   if(r.split&&t.t>=r.duration/2-15){
+    const key=r.blocks[1]+'/B'
+    assert(locks.get(key)===t&&!strain.has(key));strain.set(key,t)
+   }
    for(let j=0;j<r.blocks.length;j++){
+    if(j===1&&r.split&&t.t>=r.duration/2+15)continue
     if(r.kind!=='stop'&&j===0&&t.t>=18)continue
     if(r.kind==='run'&&j===2&&t.t<r.duration-35)continue
     const key=r.blocks[j]
@@ -43,7 +48,7 @@ function simulate(){
    }
   }
   if(now%86400===0){
-   assert.equal(strain.size,locks.size);assert.equal(trains.length,68)
+   assert.equal(strain.size,locks.size);assert.equal(trains.length,76)
    console.log(now/86400,JSON.stringify(data.map(d=>({...d,mean:d.sum/d.count}))))
    for(const d of data){assert.equal(d.wait,0);assert(d.drift<1e-5)}
   }

@@ -10,7 +10,7 @@ for(let i=0;i<6;i++){
  assert.equal(ride.leg.to,saved.order?19:20)
  assert.equal(ride.model.id,model)
  assert(Math.abs(ride.t-at)<.001)
- assert.deepEqual(route.filter(r=>r.kind==='turn').map(r=>r.s),[17,0,28,35,41,38])
+ assert.deepEqual(route.filter(r=>r.kind==='turn').map(r=>r.s),[17,0,28,35,41,36])
  }`)
  console.log('PASS 0.5.'+i)
 }

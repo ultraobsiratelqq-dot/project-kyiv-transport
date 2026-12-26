@@ -54,24 +54,28 @@ for(const node of [...redScheme.slice(7),...redScheme.slice(0,7).reverse()]){
 const greenPlan="Сирець|Дорогожичі|Лук'янівська|Золоті ворота|Палац спорту|Кловська|Печерська|Звіринецька|Видубичі|Славутич|Осокорки|Позняки|Харківська|Вирлиця|Бориспільська|Червоний хутір".split('|').map((name,n)=>({id:36+n,number:n+1,name}))
 // Closed portals are survey anchors, never registered as street destinations.
 const pendingGreenDoors=[
+ // Station reference coordinates only. Closed until individual street doors are surveyed.
+ [36,null,30.43056,50.47611],[37,null,30.44944,50.47361],
  [38,1232861118,30.4818969,50.4625285],
  [41,2023187944,30.5323219,50.4369829],[41,2023187949,30.5315237,50.4371261],[41,2023187932,30.5312971,50.4368656]
 ]
 const greenSection=[
+ [1500,'carmine','#a5a09a','#e0dad1','#a52727','255,238,201','вул. Щусєва',318,[30.43056,50.47611]],
+ [2790,'portico','#a49f91','#f3eee1','#23463e','253,251,231','вул. Олени Теліги',352,[30.44944,50.47361]],
  [3010,'onyx','#ad9b89','#ece0cb','#392b27','255,227,180','Лук’янівська площа',374,[30.48194,50.4625]],
  [1280,'byzantine','#bc9371','#fff1ce','#763923','255,211,113','вул. Володимирська',260,[30.5134785,50.4482462]],
  [950,'arena','#979d9c','#296458','#142e32','213,247,255','Спортивна площа',300,[30.5208694,50.4382891]],
  [0,'alloy','#aaaba0','#eee5cc','#48563d','240,255,194','вул. Леоніда Первомайського',345,[30.5319209,50.4369287]]
 ].map(([meters,style,floor,stone,trim,light,street,pitch,ll],j)=>{
- const n=greenPlan[j+2]
+ const n=greenPlan[j]
  n.open=true
- stations[n.id]={...n,meters,style,floor,stone,trim,light,street,pitch,ll,xy:[0,0],load:[.83,1,.97,.72][j],dwell:j===0||j===3?30:26,ambience:.56,tracks:[1,-1],platformY:325}
+ stations[n.id]={...n,meters,style,floor,stone,trim,light,street,pitch,ll,xy:[0,0],load:[.91,.86,.83,1,.97,.72][j],dwell:j===0||j===5?30:26,ambience:.56,tracks:[1,-1],platformY:325}
  return n.id
 })
 const lineCatalog=[
  {id:'M2',name:'ОБОЛОНСЬКО-ТЕРЕМКІВСЬКА',color:'#075eb8',turn:70,origin:0,order:stations.slice(0,18).map(s=>s.id)},
  {id:'M1',name:'СВЯТОШИНСЬКО-БРОВАРСЬКА',color:'#c72b38',turn:82,origin:18,order:redScheme.filter(s=>s.open).map(s=>s.id)},
- {id:'M3',name:'СИРЕЦЬКО-ПЕЧЕРСЬКА',color:'#167550',turn:82,origin:38,order:greenSection}
+ {id:'M3',name:'СИРЕЦЬКО-ПЕЧЕРСЬКА',color:'#167550',turn:82,origin:36,order:greenSection}
 ]
 const transferPlan=[
  {id:'centre',ends:[7,18],open:true,length:2220},
@@ -127,7 +131,7 @@ function junction(i,at=station){
  return ends.find(s=>lineOf(s)===lineOf(i))??ends.reduce((a,b)=>Math.abs(rank(a)-rank(nextGoal(a,i)))<=Math.abs(rank(b)-rank(nextGoal(b,i)))?a:b)
 }
 const nextGoal=(i,j)=>metroIndex.path(i,j)?.[0]?.from??j
-const surfaceOpen=i=>i==null||metroIndex.open(i)&&i!==38&&i!==41
+const surfaceOpen=i=>i==null||metroIndex.open(i)&&(i<36||i===39||i===40)
 const interchanges={}
 for(const {ends:[a,b],open} of transferPlan)for(const [from,to] of [[a,b],[b,a]]){
  if(!metroIndex.open(from))continue
@@ -154,7 +158,7 @@ function platformLayout(id){
   const spacing=s.pitch||360
   for(let x=300;x<3050;x+=spacing){
    if(id===29&&x>650){add('column',side*x,0,305,210);continue}
-   if(s.pitch&&s.id!==27&&!(interchanges[id]?.open&&side===1&&x===300+2*spacing))for(const y of [-94,94])add('column',side*x,y,[88,46,90,82,48,42,0,0,64][id-8]??({onyx:108,arena:62,byzantine:46,alloy:116,arsenal:126,jade:34,wheat:38,gallery:58,science:82,stripe:74,steel:36,fluted:84}[s.style]||52),s.style==='steel'?36:48)
+   if(s.pitch&&s.id!==27&&!(interchanges[id]?.open&&side===1&&x===300+2*spacing))for(const y of [-94,94])add('column',side*x,y,[88,46,90,82,48,42,0,0,64][id-8]??({carmine:54,portico:112,onyx:108,arena:62,byzantine:46,alloy:116,arsenal:126,jade:34,wheat:38,gallery:58,science:82,stripe:74,steel:36,fluted:84}[s.style]||52),s.style==='steel'?36:48)
    if(interchanges[id]&&side===1&&x===300+2*spacing)add('corridor',x,0,234,68)
    else add('bench',side*x,0,s.style==='brass'?132:112,36)
   }
@@ -168,7 +172,7 @@ function nearbyPlatform(id){
  return platformObjects
 }
 function stationBands(s,w,plat){
- if(s.id>=18)return s.id>=38?greenFloor(s,w,plat):redFloor(s,w,plat)
+ if(s.id>=18)return s.id>=36?greenFloor(s,w,plat):redFloor(s,w,plat)
  if(s.id>=12)return southFloor(s,w,plat)
  if(s.id>=8)return centralFloor(s,w,plat)
  const mid=plat?94:153
@@ -202,7 +206,7 @@ function stationBands(s,w,plat){
 }
 function featureColumn(s,w,h){
  const a=-w/2,b=-h/2
- if(s.id>=18)return s.id>=38?greenColumn(s,w,h):redColumn(s,w,h)
+ if(s.id>=18)return s.id>=36?greenColumn(s,w,h):redColumn(s,w,h)
  if(s.id>=12)return southColumn(s,w,h)
  if(s.id>=8)return centralPylon(s,w,h)
  switch(s.style){

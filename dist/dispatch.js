@@ -17,7 +17,9 @@ for(const line of lines){
   const m=turn?180:stations[dir>0?s:to].meters
   const duration=turn?line.turn:Math.round(m/15)+23
   const dest=platformKey(to,turn?-dir:dir)
-  route.push({kind:turn?'turn':'run',dir,s,to,m,duration,
+  // Long M3 runs have two directional blocks with a 30 s overlap.
+  const split=line.id==='M3'&&!turn&&duration>150?duration/2:0
+  route.push({kind:turn?'turn':'run',dir,s,to,m,duration,split,
    blocks:[platform,turn?'T'+s:'L'+s+'/'+dir,dest]})
  }
 }
@@ -25,7 +27,7 @@ for(const line of lines){
  const legs=route.slice(line.start)
  for(const leg of legs){leg.start=clock;clock+=leg.duration}
  line.period=clock
- const count=Math.floor(clock/Math.max(line.interval??150,...legs.map(r=>r.duration+1)))
+ const count=Math.floor(clock/Math.max(line.interval??150,...legs.map(r=>(r.split?r.split+15:r.duration)+1)))
  if(!count)throw Error('Invalid schedule '+line.id)
  line.offset=route[line.start+2*rank(line.origin??line.first)].start
  line.headway=clock/count
@@ -36,8 +38,13 @@ const period=metroIndex.byId.get('M2').period
 const nextLeg=t=>t.index+1===t.line.end?t.line.start:t.index+1
 const locks=new Map()
 function entryKeys(r){return r.kind==='run'?r.blocks.slice(0,2):r.blocks}
+const secondBlock=r=>r.blocks[1]+'/B'
 function reserve(t,index,elapsed=0){
  const r=route[index],keys=entryKeys(r).filter((_,i)=>i!==0||elapsed<18||r.kind==="stop")
+ if(r.split){
+  if(elapsed>=r.split+15)keys.splice(keys.indexOf(r.blocks[1]),1)
+  if(elapsed>=r.split-15)keys.push(secondBlock(r))
+ }
  if(r.kind==="run"&&elapsed>=r.duration-35)keys.push(r.blocks[2])
  if(keys.some(k=>locks.has(k)&&locks.get(k)!==t))return false
  for(const [k,owner] of locks)if(owner===t)locks.delete(k)
@@ -69,6 +76,7 @@ function motion(t){
  if(kind!=="stop"&&t.t>=18&&locks.get(origin)===t)locks.delete(origin)
  if(kind==='stop')return
  if(kind==='run'){
+  if(t.leg.split&&t.t>=t.leg.split+15&&locks.get(t.leg.blocks[1])===t)locks.delete(t.leg.blocks[1])
   const dest=t.leg.blocks[2]
   if(t.t>=duration-35&&!locks.has(dest))locks.set(dest,t)
   Object.assign(t,profile(t.t,duration,m,23));t.braking=t.t>duration-23
@@ -92,6 +100,11 @@ function aperture(t){
 function audible(t){return ride?ride===t:zone==='platform'&&station===t.s}
 function updateTrain(t,dt){
  const r=t.leg,old=t.t
+ if(r.split&&old+dt>=r.split-15){
+  const key=secondBlock(r)
+  if(locks.has(key)&&locks.get(key)!==t){t.wait=true;t.speed=0;return}
+  locks.set(key,t);t.wait=false
+ }
  // Keep the entire train outside the receiving platform if its block is held.
  if(r.kind==="run"&&old+dt>=r.duration-35){
   const destination=r.blocks[2]

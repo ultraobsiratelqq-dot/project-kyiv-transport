@@ -1,6 +1,7 @@
 // Orthographic cutaways. Keep the two boarding lanes clear and bound ornament to the camera.
 function greenFloor(s,w,platform){
  const l=Math.max(-w,viewX-width/camera.zoom/2-300),r=Math.min(w,viewX+width/camera.zoom/2+300)
+ if(s.id<=37)return northwestBands(s,w,platform,l,r)
  for(const d of [-1,1]){
   const y=d*(platform?94:153)
   if(s.style==='byzantine'){
@@ -48,6 +49,7 @@ function greenFloor(s,w,platform){
  }
 }
 function greenColumn(s,w,h){
+ if(s.id<=37)return northwestPier(s,w,h)
  const x=-w/2,y=-h/2
  if(s.style==='byzantine'){
   for(const [r,color] of [[23,'#632e1c'],[21,'#dfa953'],[18,'#ffefcc'],[14,'#dbc9ae'],[11,'#fff7dd']])ellipse(0,0,r,r,color)
@@ -68,6 +70,7 @@ function greenColumn(s,w,h){
 }
 // Track walls are seen beyond the trains. Mosaic medallions are original pixel motifs.
 function greenWall(s,side,l,r){
+ if(s.id<=37)return northwestWall(s,side,l,r)
  const y=side*467
  rect(l,y-40,r-l,80,s.stone)
  for(let x=Math.floor(l/120)*120;x<r;x+=120){
@@ -91,5 +94,93 @@ function greenWall(s,side,l,r){
    rect(x,y+23,120,14,'#5e3930')
    for(const d of [-1,1])line(x+60,y-23,x+60+d*20,y+15,'#97602d',4)
   }
+ }
+}
+
+// M3 northwest. Marble portals, continuous lighting and granite walkways.
+function northwestBands(s,w,platform,l,r){
+ const syrets=s.id===36
+ if(syrets){
+  for(let x=Math.floor(l/48)*48;x<r;x+=48){
+   for(let j=-1;j<=1;j++)rect(x,j*48-24,47,47,(x/48+j)%2?'#696565':'#cbc5b7')
+  }
+ }
+ for(const side of [-1,1]){
+  const y=side*(platform?94:153)
+  if(syrets){
+   rect(l,y-25,r-l,50,'#c7b497')
+   for(const k of [-22,22])rect(l,y+k-2,r-l,4,'#922f28')
+   for(let x=Math.floor(l/96)*96;x<r;x+=96){
+    rect(x,y-20,1,40,'#88765c')
+    rect(x+10,y-5,76,10,'#fffedc')
+    if(settings44.light)glow(x+48,y,48,s.light)
+   }
+  }else{
+   rect(l,y-30,r-l,60,'#dcd8cb')
+   for(let x=Math.floor(l/30)*30;x<r;x+=30)rect(x,y-30,1,60,'#ada79c')
+   for(const k of [-17,17]){
+    rect(l,y+k-6,r-l,12,'#626455')
+    for(let x=Math.floor(l/80)*80;x<r;x+=80)rect(x+2,y+k-5,76,10,'#fffef1')
+   }
+   for(let x=Math.floor(l/112)*112;x<r;x+=112)rect(x,side*155-25,111,50,'#8e5348aa')
+  }
+  if(!platform){
+   const x=side*495
+   if(syrets){
+    for(let k=0;k<4;k++)ring(x,0,95+k*10,k===3?'#a56b3d':'#dbc89c',5)
+   }else skylight(x,0)
+  }
+ }
+}
+function skylight(x,y){
+ ellipse(x,y,108,83,'#d3e2e0')
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI/12
+  line(x,y,x+108*Math.cos(a),y+83*Math.sin(a),'#88877c',2)
+ }
+ for(let r=1;r<=4;r++){
+  c.beginPath();c.ellipse(x,y,27*r,20.75*r,0,0,Math.PI*2);c.strokeStyle='#827869';c.lineWidth=2;c.stroke()
+ }
+ if(settings44.light)glow(x,y,150,'255,252,205')
+}
+function northwestPier(s,w,h){
+ const x=-w/2,y=-h/2
+ if(s.id===36){
+  rect(x,y,w,h,'#332f30');rect(x+3,y+3,w-6,h-6,'#dfd7cc')
+  for(let j=-1;j<=1;j++)line(x+4,j*10,x+w-5,j*10-6,'#b7b2ac',1)
+  rect(x,-4,w,8,'#a72420');rect(x,-4,w,1,'#ff8366')
+ }else{
+  rr(x,y,w,h,20,'#edeae1','#9d9486',2)
+  rr(x+6,y+5,w-12,h-10,15,'#315446','#fffdf3',3)
+  for(let i=-1;i<=1;i++)line(i*12-w*.22,10,i*12+w*.22,-10,'#698578',2)
+  rect(x+13,13,w-26,5,'#be8854')
+ }
+ return true
+}
+function northwestWall(s,side,l,r){
+ const y=side*467
+ rect(l,y-39,r-l,78,'#e4ded2')
+ for(let x=Math.floor(l/54)*54;x<r;x+=54){
+  rect(x,y-38,1,76,'#b6b0a5')
+  if(s.id===37){
+   rect(x+1,y-29,52,58,'#eee8da')
+   for(let j=-2;j<=2;j++)rect(x+2,y+7*j,50,2,'#d4cbb8')
+  }
+ }
+ rect(l,y+side*30-6,r-l,12,s.id===36?'#b32e24':'#21302d')
+ rect(l,y-side*33-3,r-l,6,'#fffbd9')
+}
+function upperPassage(){
+ rect(-695,-220,1390,440,'#343c39')
+ rect(-680,-205,1360,410,'#b9afa0')
+ for(let i=-680;i<680;i+=40)rect(i,-205,1,410,'#948b7d')
+ for(const d of [-1,1]){
+  skylight(d*415,0)
+  rect(d*640-10,-205,20,410,'#34564c')
+  plaque(d*470,155,255,'Вихід у місто закрито',ink,gold,14)
+ }
+ plaque(0,-164,370,'ДОРОГОЖИЧІ   ·   ПІДЗЕМНИЙ ПЕРЕХІД','#184539')
+ for(const o of objects){
+  c.save();c.translate(o.x,o.y);fixture(o,stations[37],'rotunda');c.restore()
  }
 }

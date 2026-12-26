@@ -176,7 +176,7 @@ const CityMap=(()=>{
   line(g,Journey.railPath(35,28),'#c72b38',(small?2:3)/s)
   if(!small&&s>.22&&l<3550&&r>3550)areas.push(['Міст Метро',...xy([3550,2520]),'road'])
   g.setLineDash([4/s,3/s]);for(const link of transferPlan)if(link.open)line(g,link.ends.map(i=>centers[i]),'#713ba1',2/s);g.setLineDash([])
-  line(g,Journey.railPath(38,41),'#167550',(small?2:3)/s)
+  line(g,Journey.railPath(36,41),'#167550',(small?2:3)/s)
   for(const path of tracks)line(g,path,'#1266c7',(small?2:3)/s)
   if(edge){g.save();g.strokeStyle='#46716b';g.lineWidth=3/s
   g.setLineDash([7/s,4/s]);g.stroke(KyivGeo.limit);g.restore()}
@@ -195,7 +195,7 @@ const CityMap=(()=>{
    if(!m&&s<.26||small&&!m&&!t.exit&&!t.door&&!t.category||t.exit&&s<.55&&!small)continue
    const [X,Y]=xy(m?centers[t.station]:t.point)
    if(X<-15||X>w+15||Y<-12||Y>h+12)continue
-   const color=t.category?'#12685c':t.station>=38?'#167550':t.station>=18?'#c72b38':m||t.exit?'#075eb8':t.door?'#7154aa':t.kind==='Орієнтир'?'#95632e':'#167267'
+   const color=t.category?'#12685c':t.station>=36?'#167550':t.station>=18?'#c72b38':m||t.exit?'#075eb8':t.door?'#7154aa':t.kind==='Орієнтир'?'#95632e':'#167267'
    dot(g,X,Y,m?small?5:8:small?3.5:6,color)
    if(!small){
     visiblePins.push({t,X,Y})

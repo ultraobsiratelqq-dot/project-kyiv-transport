@@ -14,6 +14,9 @@ function enter(place,x,y){
   add((station>=30&&station<=35)?'stairs':'escalator',100,y,146,100)
  }
  if(zone==='link'){Link.layout(add)
+ }else if(zone==='rotunda'&&station===37){
+  bounds=[680,205]
+  for(const x of [-225,0,225])add(x?'stairs':'escalator',x,120,146,100)
  }else if(zone==='rotunda'){
   bounds=[410,285];add('escalator',100,-205,144,82);add('escalator',100,205,144,82)
  }else if(zone==='platform'){
@@ -30,7 +33,9 @@ function enter(place,x,y){
   for(let x=-250;x<=250;x+=100)add('gate',x,0,24,76)
   for(let x=-200;x<=200;x+=100)add('pass',x,0,76,15)
   if(station>=8)centralHall(station,add)
-  add('exit',0,434,286,42)
+  if(station===37){
+   for(const x of [-225,0,225])add(x?'stairs':'escalator',x,390,146,100)
+  }else add('exit',0,434,286,42)
   // Unpaid concourse. Keep the central sign for the routed or return exit.
   if(station>=25){
    const doors=Podil.exits.filter(e=>e.station===station&&!e.inOnly).sort((a,b)=>a.number-b.number)
@@ -55,7 +60,7 @@ function enter(place,x,y){
 }
 function blocked(x,y){
  if(zone==='platform'&&station===30&&Math.abs(y)<229)return true
- if(zone==='rotunda'&&Math.hypot(x/396,y/272)>1)return true
+ if(zone==='rotunda'&&station!==37&&Math.hypot(x/396,y/272)>1)return true
  if(zone==="street")return !Podil.inBand(y)||Podil.blocked(x,y)
  return (zone==="street"?x< -2650||x>7200||y< -400||y>cityEnd+385:Math.abs(x)>bounds[0]-13)||Math.abs(y)>bounds[1]-13||objects.some(o=>Math.abs(o.x-x)<o.w/2+13&&Math.abs(o.y-y)<o.h/2+13)
 }
@@ -99,7 +104,11 @@ function interaction(){
  }
  const distanceTo=o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.w/2),Math.max(0,Math.abs(y-o.y)-o.h/2))
  for(let o of objects.filter(o=>["bench","entry","exit","landing","machine","kiosk","stairs","escalator"].includes(o.type)).sort((a,b)=>distanceTo(a)-distanceTo(b))){
-  if((station<29||station>=38)&&((o.type==="stairs"&&x>0)||(o.type==="escalator"&&x<=0)))continue
+  if(station===37&&o.y>0&&['stairs','escalator'].includes(o.type)&&distanceTo(o)<=53){
+   const up=zone==='hall'
+   return travel((o.x?'Сходи':'Ескалатор')+(up?' · Підземний перехід':' · До кас'),up?'rotunda':'hall',o.x,up?20:320,o.x?.65:1.35)
+  }
+  if((station<29||station>=36)&&((o.type==="stairs"&&x>0)||(o.type==="escalator"&&x<=0)))continue
   if(distanceTo(o)>53)break
   switch(o.type){
    case 'seat':case 'bench':return ['Сісти',()=>{seat=player;player={x:o.x,y:o.y}}]

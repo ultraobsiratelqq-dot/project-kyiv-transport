@@ -139,9 +139,10 @@ function fixture({type,w,h,x,y,i},s,area){
    rect(a+10,yy,w-20,6,moving?steel:'#dad3bc')
    rect(a+10,yy,w-20,2,moving?'#cedbda':'#fff9e6')
   }
-  for(let i of [a+3,-3,-a-9]){rr(i,b,7,h,3,ink);rect(i,b+3,3,h-6,'#d7e3de')}
-  for(let i of [-32,32])center(i<0?'↑':'↓',i,0,27,ink)
-  plaque(0,b+2,w+2,area==='rotunda'?(y<0?'↑ Вихід':'↓ Платформа'):s.id===30&&!up?(x>0?'1 · Захід':'2 · Гідропарк'):s.id===29?'Проміжний зал':up?(surfaceOpen(s.id)?'Вихід у місто':'Вестибюль'):'До поїздів',up?gold:'#145686',up?ink:'white')
+  const four=moving&&(s.id===36||s.id===37)
+  for(let i of four?[a+3,a/2,-3,-a/2-5,-a-9]:[a+3,-3,-a-9]){rr(i,b,7,h,3,ink);rect(i,b+3,3,h-6,'#d7e3de')}
+  for(let i of four?[-50,-17,17,50]:[-32,32])center(i<0?'↑':'↓',i,0,27,ink)
+  plaque(0,b+2,w+2,s.id===37&&y>0?(area==='rotunda'?'До кас':'Перехід'):area==='rotunda'?(y<0?'↑ Вихід':'↓ Платформа'):s.id===30&&!up?(x>0?'1 · Захід':'2 · Гідропарк'):s.id===29?'Проміжний зал':up?(surfaceOpen(s.id)?'Вихід у місто':'Вестибюль'):'До поїздів',up?gold:'#145686',up?ink:'white')
   center(moving?'ЕСКАЛАТОР':'СХОДИ',0,43,11)
   break
  }

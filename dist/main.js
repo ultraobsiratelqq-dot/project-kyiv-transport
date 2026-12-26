@@ -52,14 +52,14 @@ function update(dt,elapsed=dt){
 }
 function contextHUD(info){
  const action=interaction(),outside=zone==='street'||zone==='hall'||insideCity()
- let hint=zone==='rotunda'?'↑ Вестибюль · ↓ Платформа':zone==='platform'&&interchanges[station]?.open&&!seat?(player.x<Link.portal(station)?'→ ':'← ')+'Перехід на '+interchanges[station].line+' · '+interchanges[station].to:zone==='link'?'← '+names[Link.end(-1)]+' · '+names[Link.end(1)]+' →':venue?.kind==='passage'?'↑ Виходи на поверхню':insideCity()?(floorNo===1?'↓  Вихід на вулицю':'↑  Ліфт і сходи'):zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':info.end?(station===lineOf(station).first?'Посадка на колії 1 ↑':'Посадка на колії 2 ↓'):'Посадка біля відчинених дверей'
+ let hint=zone==='rotunda'?(station===37?'↓ До кас':'↑ Вестибюль · ↓ Платформа'):zone==='platform'&&interchanges[station]?.open&&!seat?(player.x<Link.portal(station)?'→ ':'← ')+'Перехід на '+interchanges[station].line+' · '+interchanges[station].to:zone==='link'?'← '+names[Link.end(-1)]+' · '+names[Link.end(1)]+' →':venue?.kind==='passage'?'↑ Виходи на поверхню':insideCity()?(floorNo===1?'↓  Вихід на вулицю':'↑  Ліфт і сходи'):zone==='street'?streetHint():zone==='hall'?player.y<0?'↑ Платформа   ·   ↓ Вихід':tickets?'↑ До турнікетів':'Квитки в касі або терміналі':ride?'Знайдіть вільне місце':info.end?(station===lineOf(station).first?'Посадка на колії 1 ↑':'Посадка на колії 2 ↓'):'Посадка біля відчинених дверей'
  $('interaction').querySelector('span').textContent=action?action[0]:routeAdvice()||hint
  $('interaction').classList.toggle('ready',!!action)
  $('action').classList.toggle('ready',!!action)
  $('action').hidden=!action
  $('actionLabel').textContent=action?action[0].split(' · ')[0]:''
  $('interaction').querySelector('kbd').hidden=!action
- $('placeType').textContent=({rotunda:'Проміжний зал',link:'Пересадка '+Link.label,inside:venue?.kind==='passage'?'Підземний перехід':'Поверх '+floorNo,hall:'Вестибюль',street:'Вулиця',platform:'Платформа',car:'Вагон'})[zone]+(seat?' · Сидите':'')
+ $('placeType').textContent=({rotunda:station===37?'Підземний перехід':'Проміжний зал',link:'Пересадка '+Link.label,inside:venue?.kind==='passage'?'Підземний перехід':'Поверх '+floorNo,hall:'Вестибюль',street:'Вулиця',platform:'Платформа',car:'Вагон'})[zone]+(seat?' · Сидите':'')
  $('task').textContent='Квитки: '+tickets+'   ·   '+money+' ₴'+(state.trips?'   ·   Поїздок: '+state.trips:'')
  document.querySelector('.location').classList.toggle('outside',outside)
  $('travel').style.display=ride?'flex':'none'

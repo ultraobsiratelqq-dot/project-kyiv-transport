@@ -15,7 +15,7 @@ function alighting(t,s){
 }
 function drawScene(){
  viewX=cam.x
- if(zone==='rotunda')return East.rotunda()
+ if(zone==='rotunda')return station===37?upperPassage():East.rotunda()
  if(zone==='link')return Link.draw()
  if(insideCity())return drawInterior()
  if(!ride){

@@ -1,6 +1,6 @@
 const assert=require('node:assert'),fs=require('node:fs'),vm=require('node:vm')
 const read=name=>fs.readFileSync(__dirname+'/../dist/'+name+'.js','utf8')
-vm.runInNewContext(read('stations')+read('samples')+read('pa-clips')+read('center-clips')+read('south-clips')+read('red-clips')+read('west-clips')+read('terminus-clips')+read('dnipro-clips')+read('eastern-clips')+read('green-clips')+read('acoustics')+read('speakers')+`
+vm.runInNewContext(read('stations')+read('samples')+read('pa-clips')+read('center-clips')+read('south-clips')+read('red-clips')+read('west-clips')+read('terminus-clips')+read('dnipro-clips')+read('eastern-clips')+read('green-clips')+read('northwest-clips')+read('acoustics')+read('speakers')+`
 const transfer=null,state={clock:0},clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),log=[],trains=[]
 let player={x:100,y:-225},paused=false,zone="hall",station=0,ride=null,muted=false
 const node=()=>({connect(){},gain:{setTargetAtTime(){}},frequency:{},pan:{},stop(){}})
@@ -39,6 +39,12 @@ for(const dir of [1,-1]){
  assert.equal(log.at(-1),dir===1?'route28':'route35')
 }
 assert(!log.includes('route31')&&!log.includes('eastEnd'))
+for(const dir of [-1,1]){
+ ride={s:38,dir,t:6,leg:{kind:'stop'}};tick(8)
+ assert.equal(log.at(-1),dir<0?'route36':'route41')
+ ride.s=dir<0?36:41;tick(8);assert.equal(log.at(-1),dir<0?'syretsEnd':'greenEnd')
+}
+assert(!log.includes('route38'))
 muted=true;assert(!pa.announce('next',31,true));muted=false
 for(const id of stations.filter(Boolean).map(s=>s.id)){
  for(const key of ['arr','next']){

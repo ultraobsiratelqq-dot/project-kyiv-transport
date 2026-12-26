@@ -93,7 +93,7 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
    if(r.kind==='turn'){announced=false;reminded=false;finish=0;return}
    if(r.kind==='stop'){
     if(terminal(t.s,t.dir)){
-     if(!finish&&t.t>3.7&&t.t<14&&play(t.s>=38?'greenEnd':t.s===28?'akEnd':t.s===35?'forestEnd':t.s>=18?'redEnd':t.s===17?'end17':'last'))finish=1
+     if(!finish&&t.t>3.7&&t.t<14&&play(t.s===36?'syretsEnd':t.s===41?'greenEnd':t.s===28?'akEnd':t.s===35?'forestEnd':t.s>=18?'redEnd':t.s===17?'end17':'last'))finish=1
      if(finish===1&&t.s<18&&t.t>10&&t.t<17&&play('thanks'))finish=2
     }else if(!announced&&t.t>4&&t.t<13)announced=play('route'+endOf(t.s,t.dir))
    }else{
@@ -103,8 +103,8 @@ function createSpeakers(ctx,pa,sample,gain,source,filter,level){
    return
   }
   // A passenger can step out during the first sentence at the terminus.
-  if(zone==='platform'&&(station===28||station===35||station===38||station===41)&&trip?.s===station&&terminal(station,trip.dir)&&trip.leg.kind==='stop'&&!finish&&trip.t<14){
-   if(trip.t>3.7&&play(station>=38?'greenEnd':station===35?'forestEnd':'akEnd',2))finish=1
+  if(zone==='platform'&&(station===28||station===35||station===36||station===41)&&trip?.s===station&&terminal(station,trip.dir)&&trip.leg.kind==='stop'&&!finish&&trip.t<14){
+   if(trip.t>3.7&&play(station===36?'syretsEnd':station===41?'greenEnd':station===35?'forestEnd':'akEnd',2))finish=1
    return
   }
   trip=null

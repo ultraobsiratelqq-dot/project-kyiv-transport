@@ -7,11 +7,17 @@ const Session=(()=>{
  function incline(){
   if(!transfer)return
   if(twinIncline(station)&&['hall','platform','rotunda'].includes(zone)&&transfer.duration>=10)return transfer.left
-  if((station<29||station>=38)&&['hall','platform','link'].includes(zone)&&transfer.duration===1.35)return transfer.left
+  if((station<29||station>=36)&&['hall','platform','link','rotunda'].includes(zone)&&transfer.duration===1.35)return transfer.left
  }
  function restoreIncline(left){
   if(left===undefined)return
   if(!Number.isFinite(left)||left<=0||(station>=30&&station<=35)||!['platform','hall','rotunda','link'].includes(zone))throw Error('incline')
+  if(station===37&&(zone==='rotunda'||zone==='hall'&&player.y>0)){
+   const up=zone==='hall'
+   if(left>1.35||Math.abs(player.x)>86)throw Error('upper passage')
+   transfer={left,duration:1.35,x:0,y:up?20:320,place:up?'rotunda':'hall',target:37}
+   return
+  }
   const link=Link.action()
   if(link){
    link[1]()
@@ -81,8 +87,8 @@ const Session=(()=>{
  function restore(s){
   if(!s||!Array.isArray(s.trains)||s.version!==1||!safeIndex(s.station)||!['inside','platform','hall','street','car','rotunda','link'].includes(s.zone)||
     ![s.at?.x,s.at?.y,s.clock,s.daySeconds,s.money,s.tickets,s.trips].every(Number.isFinite)||
-    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![metroIndex.byId.get('M2').fleet.length,36,43,50,56,63,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
-  if(s.zone==='rotunda'&&!twinIncline(s.station))throw Error('level')
+    s.clock<0||s.daySeconds<0||s.daySeconds>=86400||![metroIndex.byId.get('M2').fleet.length,36,43,50,56,63,68,trains.length].includes(s.trains?.length)||!validTarget(s.target))throw Error('checkpoint')
+  if(s.zone==='rotunda'&&s.station!==37&&!twinIncline(s.station))throw Error('level')
   if(!s.order&&s.trains.length===36){
    // 0.5.0 numbered the four platforms west to east. Rotate the train cycle half a period.
    const reverse=i=>i>=18&&i<=21?39-i:i
@@ -124,6 +130,22 @@ const Session=(()=>{
   if(s.trains.length===metroIndex.byId.get('M2').fleet.length){
    resetDispatch()
    s.trains.push(...metroIndex.byId.get('M1').fleet.map(t=>[t.index,t.t,t.model.id]))
+  }
+  if(s.trains.length===68){
+   // The old 16-leg timetable starts at Lukianivska. Preserve the occupied
+   // train's phase and ID, then space all M3 slots around it.
+   const l=metroIndex.byId.get('M3'),base=l.fleet[0].id
+   const slot=s.zone==='car'&&s.ride>=base?s.ride-base:0
+   if(slot>=5)throw Error('legacy M3 slot')
+   const [index,elapsed]=s.trains[base+slot],leg=index-l.start
+   if(!Number.isInteger(leg)||leg<0||leg>=16||!Number.isFinite(elapsed)||elapsed<0)throw Error('legacy M3 phase')
+   const anchor=route[l.start+(leg===15?4:leg+4)]
+   const phase=anchor.start+(leg===15?0:Math.min(elapsed,anchor.duration-.001))
+   for(const t of l.fleet){
+    let sec=(phase+(t.slot-slot)*l.headway+l.period)%l.period,i=l.start
+    while(sec>=route[i].duration)sec-=route[i++].duration
+    s.trains[t.id]=[i,sec,s.trains[t.id]?.[2]??t.model.id]
+   }
   }
   if(s.trains.length===63){
    resetDispatch()
@@ -175,7 +197,7 @@ const Session=(()=>{
  $('continueGame').onclick=()=>{launch.hidden=true;setHelp(false);last=performance.now()}
  $('greenTrip').onclick=()=>{
   if(saved&&!confirm('Почати нову гру замість поточного збереження?'))return
-  pending=null;resetGame(false,38);save()
+  pending=null;resetGame(false,36);save()
  }
  $('redTrip').onclick=()=>{pending=null;resetGame(false,18);save()}
  $('newTrip').onclick=()=>{pending=null;resetGame(false);save()}
